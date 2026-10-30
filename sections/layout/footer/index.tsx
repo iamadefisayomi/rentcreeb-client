@@ -111,7 +111,7 @@ const ContactInfo: React.FC = memo(() => (
     <div className="flex flex-col gap-4 md:gap-3">
       <Logo isDark />
       <p className="text-xs text-slate-400">
-       Nigeria’s most trusted platform for buying, renting, and listing properties — offering a seamless experience that connects you with verified agents, quality homes, and the best real estate deals nationwide.
+       Rentcreeb connects landlords, renters and skilled artisans through digital property management, reliable maintenance services and RentKeepa, our rental savings platform. We’re building a simpler, more transparent way to manage properties, maintain homes and prepare for rent.
       </p>
     </div>
 

@@ -5,6 +5,10 @@ export const navConfig = [
     title: "Home",
     href: Routes.home,
   },
+   {
+    title: "About Us",
+    href: Routes.aboutUs,
+  },
   {
     title: "Listings",
     menu: {
@@ -13,6 +17,10 @@ export const navConfig = [
       shortLet: { label: "Short Let", href: Routes.shortLet },
       land: { label: "Land", href: Routes.land },
     },
+  },
+  {
+    title: "Services",
+    href: Routes.services,
   },
   // {
   //   title: "Neighborhoods",
@@ -29,19 +37,16 @@ export const navConfig = [
   //     calculator: { label: "Mortgage Calculator", href: Routes.calculator },
   //   },
   // },
-  {
-    title: "Resources",
-    menu: {
-      blog: { label: "Blog", href: Routes.blog },
-      faq: { label: "FAQ", href: Routes.faq },
-      // careers: { label: "Careers", href: Routes.careers },
-      services: { label: "Services", href: Routes.services },
-    },
-  },
-  {
-    title: "About Us",
-    href: Routes.aboutUs,
-  },
+  // {
+  //   title: "Resources",
+  //   menu: {
+  //     blog: { label: "Blog", href: Routes.blog },
+  //     faq: { label: "FAQ", href: Routes.faq },
+  //     // careers: { label: "Careers", href: Routes.careers },
+  //     services: { label: "Services", href: Routes.services },
+  //   },
+  // },
+ 
   {
     title: "Contact",
     href: Routes.contact,

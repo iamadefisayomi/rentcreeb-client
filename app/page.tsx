@@ -65,7 +65,10 @@ export default async function Index() {
   );
 
   const exploreResult = await getExploreProperties(featuredIds, 4);
-  const exploreProperties = exploreResult?.properties ?? [];
+  const exploreProperties =
+    "properties" in exploreResult && exploreResult.success
+      ? exploreResult.properties
+      : [];
 
   return (
     <BaseLayout>
@@ -85,15 +88,13 @@ export default async function Index() {
               <h1
                 className={`${notoSerif.className} text-5xl md:text-7xl font-medium text-white capitalize leading-tight`}
               >
-                Find your perfect
-                <br />
-                home with ease
+                A Better Way to Rent. A <br /> Smarter Way to Manage.
               </h1>
 
               <p className="text-sm font-light text-white">
-                Discover verified properties across Nigeria.
-                <br />
-                Rent or buy safely with RentCreeb.
+                Rentcreeb brings property discovery, property management,<br /> 
+                maintenance services, and rent savings together in one <br />
+                digital ecosystem for a better rental experience
               </p>
             </div>
 
@@ -157,7 +158,7 @@ export default async function Index() {
       <Testimonials />
 
       {/* Final Call to Action */}
-      <section className="w-full bg-primary flex items-center justify-center p-6 md:p-20">
+      <section className="w-full bg-primary flex items-center justify-center p-6 py-16 md:p-20">
         <div className="group w-full relative md:max-w-[60%] flex items-center bg-slate-950 rounded-3xl min-h-[50vh] overflow-hidden p-8 md:p-16">
           <div className="relative z-10 flex flex-col items-start gap-3">
             <h2 className="text-white text-[28px] font-semibold">

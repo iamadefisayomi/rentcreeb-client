@@ -37,7 +37,7 @@ export default function HowWeWork() {
       <div className="w-full max-w-7xl flex flex-col items-center gap-16">
         <div className="w-full flex flex-col gap-1 items-center justify-center">
           <h4 className="text-xs uppercase text-primary">
-            In just 3 steps, see how
+            In just 4 steps, see how
           </h4>
           <h2 className="text-2xl capitalize font-semibold text-slate-700">
             How RentCreeb Works

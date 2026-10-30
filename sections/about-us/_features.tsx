@@ -9,39 +9,39 @@ import {
 
 export const _features = [
   {
-    title: "Effortless Rental Experience",
+    title: "Property Discovery Made Simpler",
     icon: <Home className="w-8 h-8 md:w-12 md:h-12 text-primary" />,
     details:
-      "We simplify the renting process from start to finish, eliminating unnecessary paperwork and long waiting times. With streamlined approvals, clear communication, and dedicated support, finding your dream home becomes effortless. Our goal is to save you time, reduce stress, and provide a smooth journey into your new space without the typical hassles of renting in Lagos.",
+      "We help people discover property opportunities and connect with landlords and agents through a more accessible digital listing experience.",
   },
   {
-    title: "Meticulously Crafted Designs",
+    title: "A Smarter Approach to Rent Savings",
     icon: <Ruler className="w-8 h-8 md:w-12 md:h-12 text-primary" />,
     details:
-      "Every home is designed with meticulous attention to detail, blending aesthetics, functionality, and comfort. From modern finishes to practical layouts, each element is thoughtfully curated to create a space that is both visually appealing and highly livable. Our homes are built to reflect a lifestyle of sophistication while ensuring long-lasting quality in every corner.",
+      "We are working to make rent savings part of the rental ecosystem, supporting a more intentional approach to preparing for one of life's major recurring expenses.",
   },
   {
-    title: "Integrated Wardrobe Solutions",
+    title: "Smarter Property Management",
     icon: <Layers className="w-8 h-8 md:w-12 md:h-12 text-primary" />,
     details:
-      "No more clutter or cramped storage solutions. Our homes feature spacious, well-designed in-built wardrobes that complement the overall interior style. With ample room for clothing, accessories, and personal items, these wardrobes maximize organization while maintaining a sleek and modern look. You get both practicality and elegance without sacrificing valuable living space.",
+      "We aim to simplify the day-to-day work of managing rental properties, keeping important property information and management activities more organised.",
   },
   {
-    title: "Lush Green Landscapes",
+    title: "Built for Every Side of Renting",
     icon: <Leaf className="w-8 h-8 md:w-12 md:h-12 text-primary" />,
     details:
-      "Step outside into a world of natural beauty. Surrounded by lush landscapes, carefully maintained gardens, and eco-friendly outdoor spaces, our homes provide a refreshing connection with nature. The greenery not only enhances the aesthetics of the environment but also creates a calming, serene atmosphere that promotes relaxation and overall well-being all year round.",
+      "Our ecosystem is designed around the needs of tenants, landlords, real estate agents, and property managers, helping create a more connected rental community.",
   },
   {
-    title: "Expansive Outdoor Living",
+    title: "Maintenance Without the Hassle",
     icon: <Sun className="w-8 h-8 md:w-12 md:h-12 text-primary" />,
     details:
-      "Experience the joy of wide, open spaces designed for your comfort and lifestyle. Whether you want to host family gatherings, enjoy a peaceful morning coffee, or unwind after a busy day, the generous outdoor areas offer endless possibilities. These spaces are crafted to give you freedom, fresh air, and the perfect backdrop for relaxation or recreation.",
+      "We connect property maintenance with the rental experience, helping landlords and tenants address property issues through a more organised service process",
   },
   {
-    title: "Sustainably Planned Construction",
+    title: "Designed for Africa's Rental Future",
     icon: <Hammer className="w-8 h-8 md:w-12 md:h-12 text-primary" />,
     details:
-      "Our properties are constructed with precision, using high-quality materials and modern building standards to ensure safety, durability, and long-term value. Every project is carefully planned to meet both functional and aesthetic needs, providing homes that stand strong over time. With sustainability in mind, we build spaces that are not only reliable but also environmentally responsible.",
+      "We are building with the needs of African rental markets in mind, using technology to help make property processes more accessible, efficient, and transparent",
   },
 ];

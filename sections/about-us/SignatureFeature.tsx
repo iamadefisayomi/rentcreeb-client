@@ -11,10 +11,10 @@ export default function SignatureFeature() {
       {/* Header */}
       <div className="w-full flex flex-col items-center justify-center gap-2 ">
         <h3 className="text-xs font-medium uppercase text-primary text-center">
-          signature features
+          OUR APPROACH
         </h3>
         <h1 className="text-2xl capitalize font-bold text-slate-900 text-center">
-          Masterful Design: A Showcase <br /> of Quality and Craftsmanship
+          One Platform. A Better Rental <br /> Experience.
         </h1>
       </div>
 
