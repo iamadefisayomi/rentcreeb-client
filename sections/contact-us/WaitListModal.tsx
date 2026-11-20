@@ -19,7 +19,8 @@ import {
 
 
 export default function WaitlistModal() {
-    const [open, setOpen] = useState(true);
+    // Closed until we know this visitor has not dismissed it yet (it used to reopen on every page load).
+    const [open, setOpen] = useState(false);
     const pathname = usePathname();
 
     // if (pathname === "/waitlist") {
@@ -27,7 +28,8 @@ export default function WaitlistModal() {
     // }
 
     useEffect(() => {
-        if (pathname === "/waitlist") {
+        // Not on the waitlist page itself, the maintenance page or payment results.
+        if (["/waitlist", "/maintenance", "/transaction/successful", "/inspection/successful"].includes(pathname)) {
             setOpen(false);
             return;
         }

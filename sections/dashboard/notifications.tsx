@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/form"
 import { useEffect, useState } from "react"
 import useAlert from "@/hooks/useAlert"
+import { updateNotifications } from "@/actions/notifications"
 import { isEqual } from "lodash-es";
 
 
@@ -65,14 +66,12 @@ export default function Notifications ({notify, title}: {notify: NotificationTyp
 
     // ---
     async function onSubmit(data: yup.InferType<typeof notificationsSchema>) {
-            // if (dataChanged) {
-            //     const { success, message} = await updateNotifications(data)
-            //     if (!success && message) {
-            //         setAlert(message, 'error')
-            //     }
-            //     else setAlert('Updated successfuly', 'success')
-            //     return setDataChanged(false)
-            // }
+            const { success, message} = await updateNotifications(data)
+            if (!success && message) {
+                setAlert(message, 'error')
+            }
+            else setAlert('Updated successfuly', 'success')
+            return setDataChanged(false)
       }
 
     //

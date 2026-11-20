@@ -45,6 +45,7 @@ const Routes = {
             'my plan': '/dashboard/tools/plan',
         },
         engagement: {
+            transactions: '/dashboard/engagement/transactions',
             message: '/dashboard/engagement/message',
             reviews: '/dashboard/engagement/reviews',
             favourites: '/dashboard/engagement/favourites',

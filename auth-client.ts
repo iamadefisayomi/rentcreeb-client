@@ -91,6 +91,8 @@ export const authClient = {
   },
   changeEmail: (b: { newEmail: string; callbackURL?: string }) => call<{ status: boolean }>("change-email", { body: b }),
   changePassword: (b: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean }) => call<{ status: boolean }>("change-password", { body: b }),
+  /** Google-only accounts: add a password so they can also sign in with email. */
+  setPassword: (b: { newPassword: string }) => call<{ status: boolean }>("set-password", { body: b }),
   sendVerificationEmail: (b: { email: string; callbackURL?: string }) => call<{ status: boolean }>("send-verification-email", { body: b }),
   listAccounts: () => call<{ id: string; providerId: string; accountId: string; createdAt?: string }[]>("list-accounts"),
   unlinkAccount: (b: { providerId: string }) => call<{ status: boolean }>("unlink-account", { body: b }),

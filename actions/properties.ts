@@ -142,7 +142,8 @@ function searchQuery(filters: Partial<SearchPropertySchemaType & { sortBy: strin
   const type = clean(filters.type)?.toLowerCase();
   return {
     page, limit, withOwner: true,
-    listedIn: LISTED[String(clean(filters.listedIn) ?? "").toLowerCase()],
+    // The listing pages pass "listenIn" (sic); accept both spellings.
+    listedIn: LISTED[String(clean(filters.listedIn ?? (filters as any).listenIn) ?? "").toLowerCase()],
     type: type ? TYPE[type] ?? type : undefined,
     state: clean(filters.state), lga: clean(filters.lga), area: clean(filters.city),
     minPrice: filters.min ? Math.round(Number(filters.min) * 100) : undefined,

@@ -52,3 +52,50 @@ export async function updateReview(_: { reviewId: string; rating?: number; messa
 export async function deleteReview(_reviewId: string) {
   return errorMessage("Reviews can't be deleted from the website. Contact support if you need a review removed.");
 }
+
+// ── Dashboard → Reviews ──
+export type DashboardReview = {
+  id: string; name: string; avatar: string | null; date: string; rating: number; comment: string; helpful: number;
+  photos: string[]; reply: string | null; propertyTitle: string | null; propertyId: string | null; mine: boolean;
+};
+
+/** Agents see the reviews they received; renters see the reviews they wrote. */
+export async function getDashboardReviews() {
+  try {
+    const { profile } = await api("/users/me", { auth: "required" });
+    const agent = ["agent", "landlord", "estate_manager"].includes(profile.role);
+    const all: any[] = [];
+    for (let page = 1; page <= 4; page++) {
+      const out = await api(agent ? "/reviews/received" : "/reviews/mine", { query: { page, limit: 50 }, auth: "required" });
+      all.push(...(out.reviews ?? []));
+      if ((out.reviews ?? []).length < 50) break;
+    }
+    const me = [profile.first_name, profile.last_name].filter(Boolean).join(" ");
+    const data: DashboardReview[] = all.map((r) => {
+      const who = agent ? r.reviewer : profile;
+      const photos = [...(r.properties?.property_media ?? [])].sort((a: any, b: any) => a.position - b.position).map((m: any) => m.url);
+      return {
+        id: r.id,
+        name: agent ? [who?.first_name, who?.last_name].filter(Boolean).join(" ") || "RentCreeb user" : me || "You",
+        avatar: who?.avatar_url ?? null,
+        date: r.created_at, rating: r.rating, comment: r.comment ?? "", helpful: r.helpful_count ?? 0,
+        photos, reply: r.reply ?? null, propertyTitle: r.properties?.title ?? null, propertyId: r.properties?.slug ?? r.properties?.id ?? null,
+        mine: !agent,
+      };
+    });
+    return { success: true, message: null, data, canReply: agent };
+  } catch (err: any) {
+    return { ...errorMessage(err.message), data: [] as DashboardReview[], canReply: false };
+  }
+}
+
+export async function reviewAction(id: string, action: "helpful" | "flag" | "reply", text?: string) {
+  try {
+    if (action === "reply") await api(`/reviews/${id}/reply`, { body: { reply: String(text ?? "").trim() }, auth: "required" });
+    else if (action === "flag") await api(`/reviews/${id}/flag`, { body: { reason: text || "Reported from the website" }, auth: "required" });
+    else await api(`/reviews/${id}/helpful`, { method: "POST", auth: "required" });
+    return { success: true, message: action === "reply" ? "Reply posted" : action === "flag" ? "Thanks, we will look into it" : "Marked as helpful", data: null };
+  } catch (err: any) {
+    return errorMessage(err.message);
+  }
+}

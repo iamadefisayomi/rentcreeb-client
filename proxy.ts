@@ -1,13 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 
 /**
- * Route guard. It only reads cookies (no backend call per page view): the sign-in cookies set by /api/auth/*
- * and a non-secret "<accountType>:<role>" hint. Pages and the backend still check access themselves.
+ * Route guard. It reads the sign-in cookies set by /api/auth/* and a non-secret "<accountType>:<role>" hint, so
+ * there is no backend call per page view (pages and the backend still check access themselves). The only backend
+ * call is the maintenance switch, checked at most once a minute.
  */
+const API = `${(process.env.RENTCREEB_API_URL || (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "https://rentcreeb-backend-v1.onrender.com")).replace(/\/+$/, "")}/api/v1`;
+let maintenance = { on: false, at: 0 };
+async function inMaintenance() {
+  if (Date.now() - maintenance.at < 60_000) return maintenance.on;
+  try {
+    const r = await fetch(`${API}/config`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    const j = r.ok ? await r.json() : null;
+    maintenance = { on: !!j?.maintenance, at: Date.now() };
+  } catch {
+    maintenance = { on: false, at: Date.now() }; // backend unreachable: let pages show their own errors
+  }
+  return maintenance.on;
+}
+
 export default async function proxy(req: NextRequest) {
   const signedIn = !!(req.cookies.get("rc_rt")?.value || req.cookies.get("rc_at")?.value);
-  const [accountType] = (req.cookies.get("rc_user")?.value ?? "").split(":");
+  const [accountType, role] = (req.cookies.get("rc_user")?.value ?? "").split(":");
   const path = req.nextUrl.pathname;
+
+  // Maintenance (admin dashboard switch or MAINTENANCE_MODE on the backend). Admins can still use the site.
+  if (path !== "/maintenance" && role !== "admin" && (await inMaintenance())) {
+    return NextResponse.rewrite(new URL("/maintenance", req.url));
+  }
+  if (path === "/maintenance" && !req.nextUrl.searchParams.has("preview") && !(await inMaintenance())) {
+    return NextResponse.redirect(new URL("/", req.url));
+  }
 
   if (signedIn && (path.includes("signup") || path.includes("signin"))) {
     return NextResponse.redirect(new URL("/", req.url));
@@ -25,5 +48,5 @@ export default async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|.*\\.png$).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|maintenance/|.*\\.(?:png|svg|jpg|jpeg|webp|ico)$).*)"],
 };

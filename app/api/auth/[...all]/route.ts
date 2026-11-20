@@ -146,6 +146,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ all: strin
       case "change-password":
         await api("/auth/change-password", { body: { currentPassword: b.currentPassword, newPassword: b.newPassword, password: b.newPassword }, auth: "required" });
         return NextResponse.json({ status: true });
+      case "set-password":
+        await api("/web/auth/set-password", { body: { password: b.newPassword }, auth: "required" });
+        return NextResponse.json({ status: true });
       case "unlink-account":
         await api("/web/auth/unlink", { body: { provider: b.providerId }, auth: "required" });
         return NextResponse.json({ status: true });

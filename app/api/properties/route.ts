@@ -18,6 +18,13 @@ export async function GET(req: NextRequest) {
       if (!["page", "limit"].includes(key)) filters[key] = value;
     });
 
+    // "Load more" on /for-sale or /short-let does not send the listing type: take it from the page it came from.
+    if (!filters.listedIn && !filters.listenIn) {
+      const from = new URL(req.headers.get("referer") || "http://x/", "http://x").pathname;
+      const kind = ["for-sale", "short-let", "for-rent"].find((k) => from.startsWith(`/${k}`));
+      if (kind) filters.listedIn = kind;
+    }
+
     const { properties } = await getProperties({
       filters,
       limit,

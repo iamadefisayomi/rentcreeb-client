@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { changePasswordFormSchema } from "@/sections/dashboard/formSchemas"
 import useAlert from "@/hooks/useAlert"
+import { authClient } from "@/auth-client"
 import { useAuth } from "@/hooks/useAuth"
 import { useEffect, useState } from "react"
 
@@ -74,7 +75,8 @@ export default function AccountSettings() {
 
   async function onPasswordChange(data: any) {
     try {
-      // call backend
+      const { error } = await authClient.changePassword({ currentPassword: data.oldPassword, newPassword: data.password })
+      if (error) throw new Error(error.message)
       setAlert("Password updated successfully", "success")
       passwordForm.reset()
     } catch (err: any) {
@@ -94,7 +96,8 @@ export default function AccountSettings() {
 
   async function handleAddPassword(data: any) {
     try {
-      await linkEmailPassword(data)
+      const { error } = await authClient.setPassword({ newPassword: data.password })
+      if (error) throw new Error(error.message)
       setAlert("Password added successfully", "success")
     } catch (err: any) {
       setAlert(err.message, "error")
