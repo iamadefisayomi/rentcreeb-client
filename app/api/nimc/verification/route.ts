@@ -1,93 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
-import { dbConnection } from "@/lib/dbConnection";
-import { Verification } from "@/server/schema/Verification";
 import { revalidatePath } from "next/cache";
 import Routes from "@/Routes";
-import { getCurrentUser } from "@/actions/auth";
+import { api, ApiError } from "@/lib/backend";
 
-const PREMBLY_API_KEY = process.env.PREMBLY_API_KEY!;
-const PREMBLY_BASE_URL = "https://api.prembly.com";
-
+/**
+ * NIN + selfie verification now runs in the RentCreeb backend (the same check as the app), so a user verified on
+ * the website is verified in the app too. The response keeps the shape this page used before.
+ */
 export interface PremblyResult {
   verificationId: string;
   faceMatchScore: number;
-  verificationStatus: "verified" | "failed";
+  verificationStatus: "verified" | "failed" | "in_review";
   rawResponse: any;
-}
-
-interface ProcessVerificationInput {
-  userId: string;
-  nin: string;
-  image: string; // base64
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const getUser = await getCurrentUser()
-    if (!getUser.success && getUser.message) throw new Error(getUser.message)
-        const user = getUser.data
-        // 
-    const body: ProcessVerificationInput = await req.json();
+    const body: { nin?: string; image?: string } = await req.json();
+    if (!body.nin || !body.image) return NextResponse.json({ error: "nin and image are required" }, { status: 400 });
+    const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(body.image);
+    const mime = m?.[1] ?? "image/jpeg";
+    const bytes = Buffer.from(m ? m[2] : body.image, "base64");
 
-    if (!body.nin || !body.image) {
-      return NextResponse.json(
-        { error: "userId, nin and image are required" },
-        { status: 400 }
-      );
+    const form = new FormData();
+    form.append("nin", String(body.nin).replace(/\D/g, ""));
+    form.append("consent", "true");
+    form.append("selfie", new Blob([new Uint8Array(bytes)], { type: mime }), "selfie.jpg");
+
+    let out: any;
+    try {
+      out = await api("/verification/nin", { method: "POST", body: form, auth: "required" });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "FACE_MISMATCH") {
+        return NextResponse.json({ verificationId: "", faceMatchScore: 0, verificationStatus: "failed", rawResponse: { message: e.message, details: e.details } } satisfies PremblyResult);
+      }
+      if (e instanceof ApiError && e.code === "ALREADY_VERIFIED") {
+        return NextResponse.json({ verificationId: "", faceMatchScore: 1, verificationStatus: "verified", rawResponse: { message: e.message } } satisfies PremblyResult);
+      }
+      throw e;
     }
-
-    await dbConnection();
-
-    // 1️⃣ Create initial verification record
-    const verification = await Verification.create({
-      userId: user.id,
-      nin: body.nin,
-      image: body.image,
-      status: "pending",
-    });
-
-    // 2️⃣ Send request to Prembly
-    const response = await fetch(`${PREMBLY_BASE_URL}/identitypass/verification/nin_w_face`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${PREMBLY_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ nin: body.nin, image: body.image }),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Prembly verification failed: ${text}`);
-    }
-
-    const premResultData = await response.json();
-    const faceMatchScore = premResultData?.faceMatchScore ?? 0;
-    const verificationStatus: "verified" | "failed" = faceMatchScore >= 0.8 ? "verified" : "failed";
-
-    // 3️⃣ Update DB record
-    verification.status = verificationStatus;
-    verification.premResult = premResultData;
-    await verification.save();
-
-    // 4️⃣ Revalidate dashboard path
     revalidatePath(Routes.dashboard["account management"]["account information"]);
-
     const result: PremblyResult = {
-      verificationId: verification._id.toString(),
-      faceMatchScore,
-      verificationStatus,
-      rawResponse: premResultData,
+      verificationId: out.ninLast3 ? `nin-***${out.ninLast3}` : "",
+      faceMatchScore: out.status === "verified" ? 1 : 0,
+      verificationStatus: out.status === "verified" ? "verified" : "in_review",
+      rawResponse: out,
     };
-
     return NextResponse.json(result);
-
   } catch (error: any) {
-    console.error("Prembly API error:", error);
-
-    return NextResponse.json(
-      { error: error.message },
-      { status: 500 }
-    );
+    console.error("NIN verification error:", error?.message);
+    return NextResponse.json({ error: error?.message ?? "Verification failed" }, { status: error instanceof ApiError ? error.status : 500 });
   }
 }

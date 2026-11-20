@@ -1,44 +1,19 @@
-// app/api/nigeria-states-lga-city/route.ts
+// app/api/states-data/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { dbConnection } from "@/lib/dbConnection";
-import { NigeriaStatesLgaCity } from "@/server/schema/StatesData";
-import { errorMessage, NEXT_PUBLIC_BASE_URL } from "@/constants";
+import { NEXT_PUBLIC_BASE_URL } from "@/constants";
+import statesData from "@/_data/nigeriaStatesLgaCity.json";
 
-// Define allowed origin(s) for extra security
-const ALLOWED_ORIGINS = [
-  NEXT_PUBLIC_BASE_URL,
-  "http://localhost:3000", // Local development
-];
+// Nigeria states → LGAs → wards. Fixed reference data, exported from the old database into _data/ (no DB needed).
+const ALLOWED_ORIGINS = [NEXT_PUBLIC_BASE_URL, "http://localhost:3000"];
 
 export async function GET(req: NextRequest) {
-  try {
-    // --- Security: Block requests from other origins ---
-    const origin = req.headers.get("origin") || "";
-    const referer = req.headers.get("referer") || "";
+  const origin = req.headers.get("origin") || "";
+  const referer = req.headers.get("referer") || "";
+  const isAllowed = ALLOWED_ORIGINS.includes(origin) || ALLOWED_ORIGINS.some((allowed) => referer.startsWith(allowed));
+  if (!isAllowed) return NextResponse.json({ success: false, message: "Unauthorized request" }, { status: 403 });
 
-    const isAllowed =
-      ALLOWED_ORIGINS.includes(origin) ||
-      ALLOWED_ORIGINS.some((allowed) => referer.startsWith(allowed));
-
-    if (!isAllowed) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized request" },
-        { status: 403 }
-      );
-    }
-
-    // --- Connect to Database ---
-    await dbConnection();
-
-    // --- Fetch Data ---
-    const data = await NigeriaStatesLgaCity.find().lean();
-
-    return NextResponse.json({
-      success: true,
-      message: "All Nigeria states and cities",
-      data,
-    });
-  } catch (err: any) {
-    return NextResponse.json(errorMessage(err.message), { status: 500 });
-  }
+  return NextResponse.json(
+    { success: true, message: "All Nigeria states and cities", data: statesData },
+    { headers: { "Cache-Control": "public, max-age=86400" } },
+  );
 }

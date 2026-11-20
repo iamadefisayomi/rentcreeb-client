@@ -1,39 +1,29 @@
-"use server"
-
+"use server";
 
 import { errorMessage } from "@/constants";
 import { auth } from "@/auth";
-import { headers } from "next/headers";
 
-
-export async function getCurrentUser () {
+export async function getCurrentUser() {
   try {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    })
-    return ({
+    const session = await auth.api.getSession();
+    return {
       success: true,
-      data: session?.user,
-      message: ''
-    })
-  }
-  catch(err: any) {
-    return errorMessage(err.message)
+      data: session?.user as any,
+      message: "",
+    };
+  } catch (err: any) {
+    return errorMessage(err.message);
   }
 }
 
-// 
-const requiredField =  ["name", "email", "image", "phone", "emailVerified", "gender", "whatsapp", "username", "role"]
-export async function getUserTrustScore () {
+const requiredField = ["name", "email", "image", "phone", "emailVerified", "gender", "whatsapp", "username", "role"];
+export async function getUserTrustScore() {
   try {
-    const {success, message, data: user} = await getCurrentUser()
-    if (!success && message) throw new Error(message)
-    // 
-    // 🚦 Count filled fields
+    const { success, message, data: user } = await getCurrentUser();
+    if (!success && message) throw new Error(message);
+    if (!user) throw new Error("Login to continue");
     let filled = 0;
     let total = 0;
-
-    // ✅ Check core fields from client session
     for (const field of requiredField) {
       total++;
       const val = (user as any)[field];
@@ -43,14 +33,7 @@ export async function getUserTrustScore () {
         filled++;
       }
     }
-
-    const score = Math.round((filled / total) * 100);
-
-    return {
-      success: true,
-      data: {score},
-      message: null,
-    };
+    return { success: true, data: { score: Math.round((filled / total) * 100) }, message: null };
   } catch (err: any) {
     return errorMessage(err.message);
   }

@@ -1,71 +1,23 @@
 "use server";
 
-import { dbConnection } from "@/lib/dbConnection";
-import { sendEmail } from "./sendEmail";
-import Waitlist from "@/server/schema/WaitListModel";
+import { api, ApiError } from "@/lib/backend";
 
+/**
+ * The waitlist is kept in the backend's mailing contacts (tag "waitlist"), so the admin dashboard can email it.
+ * The backend also sends the welcome email and the note to the RentCreeb inbox.
+ */
 export async function joinWaitlist(data: any) {
-    await dbConnection();
-
-    const existing = await Waitlist.findOne({
-        email: data.email.toLowerCase(),
+  try {
+    const { data: saved } = await api("/web/waitlist", {
+      body: {
+        name: data.name, email: String(data.email ?? "").toLowerCase(), phone: data.phone ?? "", state: data.state, lga: data.lga, city: data.city,
+        interest: Array.isArray(data.interest) ? data.interest : [], iAm: data.iAm ?? "", message: data.message ?? "", source: data.source ?? "website",
+      },
+      auth: "none",
     });
-
-    if (existing) {
-        return {
-            success: false,
-            message: "This email has already joined the waitlist.",
-        };
-    }
-
-    const waitlist = await Waitlist.create({
-        ...data,
-        email: data.email.toLowerCase(),
-    });
-
-    await Promise.all([
-        sendEmail({
-            to: data.email,
-            template: "waitlist",
-            subject: "🎉 You're on the RentCreeb 2.0 Waitlist!",
-            data: {
-                name: data.name,
-            },
-        }),
-
-        sendEmail({
-            to: "enquiry@rentcreeb.com",
-            template: "generic",
-            subject: `New Waitlist Signup • ${data.name}`,
-            data: {
-                name: "RentCreeb Team",
-                email: data.email,
-                message: `
-Name: ${data.name}
-
-Email: ${data.email}
-
-Phone: ${data.phone}
-
-State: ${data.state}
-
-LGA: ${data.lga}
-
-City: ${data.city}
-
-Interest: ${JSON.stringify(data.interest)}
-
-I Am: ${data.iAm}
-
-Message:
-${data.message || "None"}
-                `,
-            },
-        }),
-    ]);
-
-    return {
-        success: true,
-        data: waitlist,
-    };
+    return { success: true, data: saved };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) return { success: false, message: "This email has already joined the waitlist." };
+    return { success: false, message: err instanceof Error ? err.message : "Could not join the waitlist. Please try again." };
+  }
 }

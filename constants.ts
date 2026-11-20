@@ -26,6 +26,4 @@ export const NEXT_PUBLIC_BASE_URL = isDev
   ? "http://localhost:3000"
   : "https://www.rentcreeb.com";
 
-export const RENDER_SERVER_API = isDev
-  ? "http://localhost:4000"
-  : "https://rentcreeb-server.onrender.com";
+// The separate rentcreeb_server (socket.io) was retired: everything goes through the RentCreeb backend (lib/backend.ts).

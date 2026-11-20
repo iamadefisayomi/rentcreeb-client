@@ -1,91 +1,35 @@
 "use server";
 
-import { dbConnection } from "@/lib/dbConnection";
-import Routes from "@/Routes";
-import { Verification } from "@/server/schema/Verification";
 import { revalidatePath } from "next/cache";
+import Routes from "@/Routes";
+import { api, ApiError } from "@/lib/backend";
 
-const PREMBLY_API_KEY = process.env.PREMBLY_API_KEY!;
-const PREMBLY_BASE_URL = "https://api.prembly.com"; // Prembly API base
-
-// ✅ Strongly typed Prembly result
+/** NIN + selfie check, now done by the RentCreeb backend (same as the app). Kept for older call sites. */
 export interface PremblyResult {
-  verificationId: string; // DB record _id
-  faceMatchScore: number; // 0-1
-  verificationStatus: "verified" | "failed";
-  rawResponse: any; // Full Prembly JSON
+  verificationId: string;
+  faceMatchScore: number;
+  verificationStatus: "verified" | "failed" | "in_review";
+  rawResponse: any;
 }
 
-// Input for verification
 interface ProcessVerificationInput {
   userId: string;
   nin: string;
-  image: string; // base64 image string
+  image: string; // base64 data URL
 }
 
-export async function processWithPrembly({ userId, nin, image }: ProcessVerificationInput): Promise<PremblyResult> {
-  // Ensure DB is connected
-  await dbConnection();
-
-  // 1️⃣ Create initial verification record
-  const verification = await Verification.create({
-    userId,
-    nin,
-    image,
-    status: "pending",
-  });
-
+export async function processWithPrembly({ nin, image }: ProcessVerificationInput): Promise<PremblyResult> {
+  const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(image);
+  const form = new FormData();
+  form.append("nin", nin.replace(/\D/g, ""));
+  form.append("consent", "true");
+  form.append("selfie", new Blob([new Uint8Array(Buffer.from(m ? m[2] : image, "base64"))], { type: m?.[1] ?? "image/jpeg" }), "selfie.jpg");
   try {
-    // 2️⃣ Send NIN + face image to Prembly
-    const response = await fetch(`${PREMBLY_BASE_URL}/identitypass/verification/nin_w_face`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${PREMBLY_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ nin, image }),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Prembly verification failed: ${text}`);
-    }
-
-    const premResultData = await response.json();
-    console.log("Prembly result:", premResultData);
-
-    // 3️⃣ Extract face match score safely
-    const faceMatchScore = premResultData?.faceMatchScore ?? 0;
-    const verificationStatus: "verified" | "failed" = faceMatchScore >= 0.8 ? "verified" : "failed";
-
-    // 4️⃣ Update verification record
-    verification.status = verificationStatus;
-    verification.premResult = premResultData;
-    await verification.save();
-
-    // 5️⃣ Revalidate Next.js path (dashboard)
+    const out = await api("/verification/nin", { method: "POST", body: form, auth: "required" });
     revalidatePath(Routes.dashboard["account management"]["account information"]);
-
-    return {
-      verificationId: verification._id.toString(),
-      faceMatchScore,
-      verificationStatus,
-      rawResponse: premResultData,
-    };
-
-  } catch (error: any) {
-    console.error("Prembly error:", error);
-
-    // Update DB record on failure
-    verification.status = "failed";
-    verification.premResult = { error: error.message };
-    await verification.save();
-
-    return {
-      verificationId: verification._id.toString(),
-      faceMatchScore: 0,
-      verificationStatus: "failed",
-      rawResponse: { error: error.message },
-    };
+    return { verificationId: out.ninLast3 ? `nin-***${out.ninLast3}` : "", faceMatchScore: out.status === "verified" ? 1 : 0, verificationStatus: out.status === "verified" ? "verified" : "in_review", rawResponse: out };
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "FACE_MISMATCH") return { verificationId: "", faceMatchScore: 0, verificationStatus: "failed", rawResponse: { message: e.message } };
+    throw e;
   }
 }

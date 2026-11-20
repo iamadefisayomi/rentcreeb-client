@@ -6,7 +6,7 @@ import os from "os";
 import fs from "fs/promises";
 import { randomUUID } from "crypto";
 import ShortUniqueId from "short-unique-id";
-import { getImageKit } from "@/lib/image-utils";
+import { api } from "@/lib/backend";
 import { PropertyVideoDetails } from "@/remotion/PropertyVideo";
 
 export const runtime = "nodejs";
@@ -120,25 +120,19 @@ export async function POST(req: NextRequest) {
       inputProps,
     });
 
-    // Upload rendered video to ImageKit
+    // Upload the rendered video to RentCreeb storage (Bunny) through the backend
     const videoBuffer = await fs.readFile(outputPath);
-    const imagekit = getImageKit();
-
     const filename = `${uid.randomUUID()}.mp4`;
-
-    const uploadResult = await imagekit.upload({
-      file: videoBuffer,
-      fileName: filename,
-      folder: "/property-videos",
-      useUniqueFileName: false,
-    });
+    const form = new FormData();
+    form.append("files", new Blob([new Uint8Array(videoBuffer)], { type: "video/mp4" }), filename);
+    const { files } = await api<{ files: { url: string; size: number }[] }>("/uploads?folder=properties", { method: "POST", body: form, auth: "required" });
 
     return NextResponse.json({
       success: true,
-      url: uploadResult.url,
-      thumbnail: uploadResult.thumbnailUrl,
-      fileId: uploadResult.fileId,
-      size: uploadResult.size,
+      url: files[0].url,
+      thumbnail: null,
+      fileId: files[0].url,
+      size: files[0].size,
     });
   } catch (err) {
     console.error("Render failed:", err);

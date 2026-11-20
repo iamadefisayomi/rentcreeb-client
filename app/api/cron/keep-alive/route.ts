@@ -1,26 +1,17 @@
 // app/api/cron/keep-alive/route.ts
-import { dbConnection } from "@/lib/dbConnection";
 import { NextResponse } from "next/server";
+import { API_URL } from "@/lib/backend";
 
+/** Keeps the RentCreeb backend (Render) warm; the database is Supabase, which needs no keep-alive. */
 export async function GET(request: Request) {
-  const authHeader = request.headers.get('authorization');
-    
+  const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_JOB_TOKEN}`) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
-
   try {
-    await dbConnection();
-    // Optional: a small query to ensure the DB is actually awake
-    const mongoose = await import("mongoose");
-    const isConnected = mongoose.connection.readyState === 1;
-
-    return NextResponse.json({
-      success: true,
-      database: isConnected ? "Online" : "Connecting" 
-    })
-
-  } catch (error) {
-    return NextResponse.json({ success: false, error: "DB Connect Failed" }, { status: 500 });
+    const res = await fetch(`${API_URL.replace(/\/api\/v1$/, "")}/health`, { cache: "no-store" });
+    return NextResponse.json({ success: res.ok, backend: res.ok ? "Online" : `Status ${res.status}` });
+  } catch {
+    return NextResponse.json({ success: false, error: "Backend unreachable" }, { status: 500 });
   }
 }

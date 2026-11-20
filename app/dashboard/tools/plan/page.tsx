@@ -1,6 +1,5 @@
-import { getCurrentUserSubscription } from "@/actions/subscription";
+import { getCurrentUserSubscription, getSubscriptionPlans } from "@/actions/subscription";
 import PaymentPlan from "@/sections/PaymentPlan";
-import { paystackAxios } from "@/utils/paystackAxios";
 import { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +16,11 @@ export default async function Page() {
   let subscription: any = null;
 
   try {
-    const { data } = await paystackAxios.get("/plan");
-    if (!data.status) throw new Error(data.message)
-    
-    const plans = data?.data || [];
+    // Plans come from the RentCreeb backend (the same plans agents see in the app).
+    const { data, success, message } = await getSubscriptionPlans();
+    if (!success) throw new Error(message)
+
+    const plans = data || [];
     activePlans = plans.filter( (plan: any) => !plan.is_deleted && !plan.is_archived );
   } catch (err: any) {
     console.error("⚠️ Paystack fetch failed during build:", err.message);

@@ -1,13 +1,102 @@
-import { createAuthClient } from "better-auth/react"
-import { NEXT_PUBLIC_BASE_URL } from "./constants";
-import { inferAdditionalFields } from "better-auth/client/plugins";
-import { auth } from "./auth";
-import { adminClient } from "better-auth/client/plugins"
+"use client";
 
-export const authClient = createAuthClient({
-    baseURL: NEXT_PUBLIC_BASE_URL as string,
-    plugins: [
-      inferAdditionalFields<typeof auth>(),
-      adminClient()
-    ],
-})
+import { useEffect, useSyncExternalStore } from "react";
+import type { WebUser } from "@/lib/adapters";
+
+/**
+ * Browser side of sign-in, with the same methods the pages used from better-auth's client.
+ * Requests go to this site's /api/auth/* handlers, which call the RentCreeb backend and keep the tokens in
+ * httpOnly cookies (JavaScript never sees them).
+ */
+type AuthError = { message: string; code?: string; status: number };
+type Result<T> = { data: T | null; error: AuthError | null };
+type SessionData = { user: WebUser; session: { token: string } } | null;
+
+async function call<T = any>(path: string, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<Result<T>> {
+  try {
+    const res = await fetch(`/api/auth/${path}`, {
+      method: init?.method ?? (init?.body !== undefined ? "POST" : "GET"),
+      headers: init?.body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) return { data: null, error: { message: json?.message ?? "Something went wrong", code: json?.code, status: res.status } };
+    return { data: json as T, error: null };
+  } catch {
+    return { data: null, error: { message: "We could not reach RentCreeb. Check your connection.", status: 0 } };
+  }
+}
+
+// ── Shared session store (every useSession() sees the same state) ──
+let state: { data: SessionData; isPending: boolean; error: AuthError | null } = { data: null, isPending: true, error: null };
+let inflight: Promise<void> | null = null;
+let loaded = false;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const setState = (s: Partial<typeof state>) => { state = { ...state, ...s }; emit(); };
+
+function refetch(): Promise<void> {
+  if (!inflight) {
+    inflight = call<SessionData>("get-session").then(({ data, error }) => {
+      loaded = true;
+      setState({ data: data ?? null, error, isPending: false });
+    }).finally(() => { inflight = null; });
+  }
+  return inflight;
+}
+const serverSnapshot = { data: null, isPending: true, error: null };
+
+function useSession() {
+  const snap = useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => state,
+    () => serverSnapshot as typeof state,
+  );
+  useEffect(() => { if (!loaded) void refetch(); }, []);
+  return { ...snap, refetch };
+}
+
+const go = (url?: string) => { if (url && typeof window !== "undefined") window.location.href = url; };
+
+export const authClient = {
+  useSession,
+  getSession: () => call<SessionData>("get-session"),
+  signIn: {
+    email: async (b: { email: string; password: string; rememberMe?: boolean; callbackURL?: string }) => {
+      const r = await call<{ user: WebUser }>("sign-in/email", { body: b });
+      if (!r.error) { await refetch(); if (b.callbackURL) go(b.callbackURL); }
+      return r;
+    },
+    social: async (b: { provider: string; callbackURL?: string; newUserCallbackURL?: string }) => {
+      const qs = new URLSearchParams({ provider: b.provider, ...(b.callbackURL ? { callbackURL: b.callbackURL } : {}), ...(b.newUserCallbackURL ? { newUserCallbackURL: b.newUserCallbackURL } : {}) });
+      go(`/api/auth/sign-in/social?${qs}`);
+      return { data: { redirect: true }, error: null } as Result<{ redirect: boolean }>;
+    },
+  },
+  signUp: {
+    email: (b: { name: string; email: string; password: string; username?: string; accountType?: string; callbackURL?: string }) => call("sign-up/email", { body: b }),
+  },
+  signOut: async (opts?: { fetchOptions?: { onSuccess?: () => void } }) => {
+    const r = await call<{ success: boolean }>("sign-out", { body: {} });
+    setState({ data: null, isPending: false });
+    if (!r.error) opts?.fetchOptions?.onSuccess?.();
+    return r;
+  },
+  updateUser: async (b: Record<string, unknown>) => {
+    const r = await call<{ status: boolean; user: WebUser }>("update-user", { body: b });
+    if (!r.error && r.data?.user) setState({ data: { user: r.data.user, session: state.data?.session ?? { token: "hidden" } } });
+    return r;
+  },
+  changeEmail: (b: { newEmail: string; callbackURL?: string }) => call<{ status: boolean }>("change-email", { body: b }),
+  changePassword: (b: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean }) => call<{ status: boolean }>("change-password", { body: b }),
+  sendVerificationEmail: (b: { email: string; callbackURL?: string }) => call<{ status: boolean }>("send-verification-email", { body: b }),
+  listAccounts: () => call<{ id: string; providerId: string; accountId: string; createdAt?: string }[]>("list-accounts"),
+  unlinkAccount: (b: { providerId: string }) => call<{ status: boolean }>("unlink-account", { body: b }),
+  requestPasswordReset: (b: { email: string; redirectTo?: string }) => call<{ status: boolean }>("request-password-reset", { body: b }),
+  forgetPassword: (b: { email: string; redirectTo?: string }) => call<{ status: boolean }>("request-password-reset", { body: b }),
+  resetPassword: (b: { newPassword: string; token: string }) => call<{ status: boolean }>("reset-password", { body: b }),
+  /** Types only (what better-auth exposed as authClient.$Infer). */
+  $Infer: {} as { Session: { user: WebUser; session: { token: string } } },
+};
