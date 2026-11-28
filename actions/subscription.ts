@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import Routes from "@/Routes";
 import { errorMessage, NEXT_PUBLIC_BASE_URL } from "@/constants";
-import { api, ApiError } from "@/lib/backend";
+import { api, ApiError, getMyProfile } from "@/lib/backend";
 
 /**
  * Agent plans and inspection payments go through the RentCreeb backend (same plans, payments and bookings as the
@@ -21,7 +21,7 @@ const friendly = (e: unknown) => {
 /** Plans in the shape the plan page used from Paystack (amount in kobo, plan_code = backend plan id). */
 export async function getSubscriptionPlans() {
   try {
-    const { plans } = await api("/subscriptions/plans", { auth: "none" });
+    const { plans } = await api("/subscriptions/plans", { revalidate: 300 });
     return {
       success: true,
       data: (plans ?? []).map((p: any) => ({
@@ -85,7 +85,7 @@ export async function verifySubTransaction(reference: string) {
     const { status } = await api(`/payments/verify/${encodeURIComponent(reference)}`, { auth: "required" });
     if (status !== "success") throw new Error("Transaction not successful.");
     const sub = await getCurrentUserSubscription();
-    const { profile } = await api("/users/me", { auth: "required" });
+    const profile = await getMyProfile();
     revalidatePath(Routes.dashboard["professional tools"]["my plan"]);
     return {
       success: true,
@@ -141,7 +141,7 @@ export async function verifyInspectionPayment(reference: string, propertyId: str
     const { bookings } = await api("/bookings", { query: { status: "paid,confirmed" }, auth: "required" });
     const { property } = await api(`/properties/${encodeURIComponent(propertyId)}`);
     const booking = (bookings ?? []).find((b: any) => b.property_id === property.id);
-    const { profile } = await api("/users/me", { auth: "required" });
+    const profile = await getMyProfile();
     return {
       success: true,
       data: { reference, amount: booking ? Number(booking.amount_kobo) / 100 : 0, currency: "₦", paid_at: new Date().toISOString(), email: profile.email, propertyId: property.id, booking },

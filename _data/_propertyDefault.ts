@@ -23,7 +23,6 @@ export type WaterSupply = typeof WATER_SUPPLY[number];
 export type Electricity = typeof ELECTRICITY[number];
 
 
-export const FIELD_NAMES = ["bedrooms", "bathrooms", "kitchens", "parking"] as const;
 
 export const _listedIn ={
   rent: 'for-rent',

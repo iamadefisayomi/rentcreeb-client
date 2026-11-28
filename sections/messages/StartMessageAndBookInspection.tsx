@@ -2,9 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageCirclePlus, NotebookText } from "lucide-react";
 import { useState, ChangeEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { getRandomSingleStarterMessage } from "./_starterMessage";
 import useAlert from "@/hooks/useAlert";
 import { sendMessage } from "@/actions/chat";
@@ -21,7 +19,7 @@ export default function StartMessageAndBookInspection({
   propertyId: string;
   agentEmail: string;
 }) {
-  const [startMessage, setStartMessage] = useState(true);
+  const [startMessage, setStartMessage] = useState(false);
   const [bookModalOpen, setBookModalOpen] = useState(false);
   const [message, setMessage] = useState<string>(getRandomSingleStarterMessage() || "");
   const [isSending, setIsSending] = useState(false);
@@ -80,55 +78,39 @@ export default function StartMessageAndBookInspection({
 
   return (
     <div className="w-full flex flex-col gap-4">
-      {/* Buttons */}
-      <div className="w-full grid grid-cols-2 gap-4">
-        <Button
-          variant="ghost"
-          onClick={() => setStartMessage(!startMessage)}
-          size="lg"
-          className="flex items-center gap-2 h-12 border-2 border-blue-400"
+      {/* Buttons (Figma "Property Detail") */}
+      <div className="grid w-full grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => setStartMessage(true)}
+          className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-primary bg-[#f8f9ff] px-4 text-xs font-medium text-[#1c1d38] transition-colors hover:bg-[#ebf2ff] sm:px-8"
         >
-          <MessageCirclePlus className="w-5 text-muted-foreground" /> Message Agent
-        </Button>
-
-        <Button
-          size="lg"
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/property-detail/chat.svg" alt="" width={24} height={24} className="size-5" />
+          Message
+        </button>
+        <button
+          type="button"
           onClick={() => setBookModalOpen(true)}
-          className="flex items-center gap-2 h-12 border-2"
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-medium text-[#fcfdfe] transition-opacity hover:opacity-90 sm:px-8"
         >
-          <NotebookText className="w-6" /> Book Inspection
-        </Button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/property-detail/calendar.svg" alt="" width={24} height={24} className="size-5" />
+          Book Inspection
+        </button>
       </div>
 
-      {/* Start Message */}
-      <AnimatePresence>
-        {startMessage && (
-          <motion.div
-            key="messageBox"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 40 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="w-full relative mt-4"
-          >
-            <Textarea
-              placeholder="Type your message"
-              rows={8}
-              className="bg-white"
-              value={message}
-              onChange={handleChangeMessage}
-            />
-            <Button
-              loading={isSending}
-              size="sm"
-              onClick={handleSendMessage}
-              className="absolute right-2 bottom-2 px-4"
-            >
-              Send message
-            </Button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Message the agent */}
+      <Dialog open={startMessage} onOpenChange={setStartMessage}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Message the agent</DialogTitle>
+            <p className="text-xs text-gray-600">Your phone number is never shared in chat.</p>
+          </DialogHeader>
+          <Textarea placeholder="Type your message" rows={7} className="bg-white" value={message} onChange={handleChangeMessage} />
+          <Button loading={isSending} onClick={handleSendMessage} className="h-12 w-full">Send message</Button>
+        </DialogContent>
+      </Dialog>
 
       {/* Book Inspection Modal */}
       <Dialog open={bookModalOpen} onOpenChange={setBookModalOpen}>

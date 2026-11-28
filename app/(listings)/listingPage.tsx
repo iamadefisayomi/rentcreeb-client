@@ -1,0 +1,27 @@
+import { getUserFavourites } from "@/actions/favourites";
+import { getProperties } from "@/actions/properties";
+import ClientListProperties from "@/sections/property/clientListProperties";
+import type { SearchPropertySchemaType } from "@/sections/SearchForms/formSchemas";
+
+export type ListingsProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** Shared body of /for-rent, /for-sale and /short-let: one listing type, filters from the URL. */
+export async function ListingPage({ listedIn, searchParams }: ListingsProps & { listedIn: "for-rent" | "for-sale" | "short-let" }) {
+  const params = await searchParams;
+  const page = Math.max(1, Number(params.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(params.limit) || 20));
+
+  const filters = Object.fromEntries(
+    Object.entries(params).filter(([key, v]) => !["page", "limit", "listedIn", "listenIn"].includes(key) && v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0)),
+  ) as Partial<SearchPropertySchemaType>;
+
+  // Independent requests: run them together instead of one after the other.
+  const [favs, { properties }] = await Promise.all([
+    getUserFavourites().then((r) => r.data ?? []),
+    getProperties({ filters: { ...filters, listedIn }, page, limit }),
+  ]);
+
+  return <ClientListProperties initialProperties={properties} initialPage={page} favs={favs} limit={limit} />;
+}

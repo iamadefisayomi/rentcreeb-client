@@ -5,7 +5,7 @@ import { cache } from "react";
  * The website talks to the same RentCreeb backend as the mobile app (Express + Supabase + Bunny).
  * Sign-in tokens live in httpOnly cookies; every server action / route handler calls the API through `api()`.
  */
-export const API_URL = `${(process.env.RENTCREEB_API_URL || (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "https://rentcreeb-backend-v1.onrender.com")).replace(/\/+$/, "")}/api/v1`;
+export const API_URL = `${(process.env.RENTCREEB_API_URL || process.env.NEXT_PUBLIC_RENTCREEB_API_URL || (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "https://rentcreeb-backend-v1.onrender.com")).replace(/\/+$/, "")}/api/v1`;
 
 export const COOKIE = { access: "rc_at", refresh: "rc_rt", expires: "rc_exp" } as const;
 
@@ -46,11 +46,14 @@ export async function clearSessionCookies() {
   for (const name of Object.values(COOKIE)) jar.delete(name);
 }
 
-async function rawFetch(path: string, init: RequestInit & { token?: string | null } = {}) {
-  const headers = new Headers(init.headers);
-  if (init.token) headers.set("Authorization", `Bearer ${init.token}`);
-  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  return fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+async function rawFetch(path: string, init: RequestInit & { token?: string | null; revalidate?: number } = {}) {
+  const { token, revalidate, ...rest } = init;
+  const headers = new Headers(rest.headers);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (rest.body && !(rest.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  // Public, anonymous GETs may be cached by Next's data cache; everything signed-in or mutating is always fresh.
+  const caching: RequestInit = revalidate && !token ? { next: { revalidate } } as RequestInit : { cache: "no-store" };
+  return fetch(`${API_URL}${path}`, { ...rest, headers, ...caching });
 }
 
 /**
@@ -82,10 +85,15 @@ type ApiOpts = {
   /** "optional" (default): send the token when signed in. "required": throw 401 when signed out. "none": never send it. */
   auth?: "optional" | "required" | "none";
   token?: string | null;
+  /**
+   * Seconds a public GET may be served from cache. Implies `auth: "none"` (a cached answer must be the same for
+   * everyone), so only use it for data that does not depend on who is signed in: plans, public listings, reviews.
+   */
+  revalidate?: number;
 };
 
 export async function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
-  const auth = opts.auth ?? "optional";
+  const auth = opts.revalidate ? "none" : opts.auth ?? "optional";
   const token = opts.token !== undefined ? opts.token : auth === "none" ? null : await getAccessToken();
   if (auth === "required" && !token) throw new ApiError(401, "Please sign in to continue", "UNAUTHORIZED");
   const qs = opts.query
@@ -94,7 +102,8 @@ export async function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T>
   const body = opts.body === undefined ? undefined : opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body);
   let res: Response;
   try {
-    res = await rawFetch(path + (qs === "?" ? "" : qs), { method: opts.method ?? (body ? "POST" : "GET"), body, token });
+    const method = opts.method ?? (body ? "POST" : "GET");
+    res = await rawFetch(path + (qs === "?" ? "" : qs), { method, body, token, revalidate: method === "GET" ? opts.revalidate : undefined });
   } catch {
     throw new ApiError(503, "We could not reach RentCreeb. Check your connection and try again.", "NETWORK");
   }
@@ -108,6 +117,12 @@ export async function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T>
   }
   return json as T;
 }
+
+/**
+ * The signed-in user's backend profile, fetched once per request no matter how many actions ask for it.
+ * Throws 401 when signed out, like `api(..., { auth: "required" })`.
+ */
+export const getMyProfile = cache(async (): Promise<any> => (await api<{ profile: any }>("/users/me", { auth: "required" })).profile);
 
 /** Server-action style result used throughout the website: { success, message, data }. */
 export const fail = (err: unknown) => ({

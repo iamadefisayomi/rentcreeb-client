@@ -1,7 +1,6 @@
 "use server";
 
-import { api } from "@/lib/backend";
-import { fail } from "@/lib/backend";
+import { api, fail, getMyProfile } from "@/lib/backend";
 
 /** Payments made by the signed-in user (subscriptions, inspection fees, rent, bills…), from the RentCreeb backend. */
 export type TransactionStatus = "success" | "pending" | "failed";
@@ -72,9 +71,9 @@ export async function getTransactions() {
 
 export async function getTransaction(id: string) {
   try {
-    const [{ receipt: p, context: ctx }, { profile }] = await Promise.all([
+    const [{ receipt: p, context: ctx }, profile] = await Promise.all([
       api(`/payments/${encodeURIComponent(id)}/receipt`, { auth: "required" }),
-      api("/users/me", { auth: "required" }),
+      getMyProfile(),
     ]);
     let planName: string | null = null, validFrom: string | null = null, validTo: string | null = null;
     if (p.purpose === "subscription") {

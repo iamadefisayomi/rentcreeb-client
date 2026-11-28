@@ -15,11 +15,7 @@ import ExploreProperties, {
 } from "@/sections/property/ExploreProperties";
 
 import { HomeSearchBox2 } from "@/sections/SearchForms/HomeSearchBox2";
-import { getUserFavourites } from "@/actions/favourites";
-import {
-  getProperties,
-  getExploreProperties,
-} from "@/actions/properties";
+import { getProperties } from "@/actions/properties";
 
 import {
   Avatar,
@@ -33,7 +29,7 @@ import { Noto_Serif } from "next/font/google";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 
 const notoSerif = Noto_Serif({
   subsets: ["latin"],
@@ -49,27 +45,24 @@ const propUsers = [
   "https://images.unsplash.com/photo-1678737210578-eaf634c8d342?q=80&w=687&auto=format&fit=crop",
 ];
 
-export default async function Index() {
-  // Fetch featured properties and favourites concurrently.
-  const [favouritesResult, featuredResult] = await Promise.all([
-    getUserFavourites(),
-    getProperties({ limit: 4 }),
-  ]);
+/**
+ * One request for both listing sections: the newest 8 listings, first 4 "Featured", next 4 "Explore".
+ * Each section awaits it inside its own <Suspense>, so the hero and the static sections render right away.
+ */
+const getHomeListings = cache(async () => {
+  const { properties } = await getProperties({ limit: 8 });
+  return { featured: properties.slice(0, 4), explore: properties.slice(4, 8) };
+});
 
-  const favourites = favouritesResult?.data ?? [];
-  const featuredProperties = featuredResult?.properties ?? [];
+async function FeaturedSection() {
+  return <FeaturedProperties properties={(await getHomeListings()).featured} />;
+}
 
-  // Exclude featured property IDs from the Explore section.
-  const featuredIds = featuredProperties.map((property: any) =>
-    String(property._id)
-  );
+async function ExploreSection() {
+  return <ExploreProperties properties={(await getHomeListings()).explore} />;
+}
 
-  const exploreResult = await getExploreProperties(featuredIds, 4);
-  const exploreProperties =
-    "properties" in exploreResult && exploreResult.success
-      ? exploreResult.properties
-      : [];
-
+export default function Index() {
   return (
     <BaseLayout>
       {/* Hero Section */}
@@ -134,28 +127,32 @@ export default async function Index() {
 
       {/* Explore Properties */}
       <Suspense fallback={<ExplorePropertiesSkeleton />}>
-        <ExploreProperties properties={exploreProperties} />
+        <ExploreSection />
       </Suspense>
 
       {/* Join Waitlist */}
       <JoinUsItem />
 
       {/* Explore Gallery */}
-      <ExploreGallery />
+      <Suspense fallback={<div className="min-h-[40vh]" />}>
+        <ExploreGallery />
+      </Suspense>
 
       {/* Our Services */}
       <OurServices />
 
       {/* Featured Properties */}
       <Suspense fallback={<FeaturedPropertiesSkeleton />}>
-        <FeaturedProperties properties={featuredProperties} />
+        <FeaturedSection />
       </Suspense>
 
       {/* How RentCreeb Works */}
       <HowWeWork />
 
       {/* Testimonials */}
-      <Testimonials />
+      <Suspense fallback={<div className="w-full bg-slate-100 md:h-[80vh]" />}>
+        <Testimonials />
+      </Suspense>
 
       {/* Final Call to Action */}
       <section className="w-full bg-primary flex items-center justify-center p-6 py-16 md:p-20">

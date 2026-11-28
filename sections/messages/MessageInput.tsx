@@ -9,7 +9,7 @@ import {
 import { Mic, Paperclip, Send, Smile } from "lucide-react";
 import EmojiPicker from "emoji-picker-react";
 import { Input } from "@/components/ui/input";
-import debounce from "lodash/debounce";
+import { debounce } from "lodash-es";
 import { Button } from "@/components/ui/button";
 
 const MessageInput = ({

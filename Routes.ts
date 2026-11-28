@@ -41,7 +41,6 @@ const Routes = {
         'professional tools' : {
             'professional details': '/dashboard/tools/details',
             'my properties': '/dashboard/tools/properties',
-            'add new properties': '/dashboard/tools/add-new',
             'my plan': '/dashboard/tools/plan',
         },
         engagement: {

@@ -35,23 +35,3 @@ export function getSingleImage(e: React.ChangeEvent<HTMLInputElement>): ImageRes
   }
 }
 
-/** ----------------- Get Multiple Images ----------------- */
-export function getMultipleImages(e: React.ChangeEvent<HTMLInputElement>): ImageResponse<File[]> {
-  try {
-    const files = e.target.files;
-    if (!files || files.length === 0) return { success: false, data: null, message: "No files selected" };
-
-    const validFiles = Array.from(files)
-      .filter(file => file.type.startsWith("image/"))
-      .map((file) => {
-        validateFile(file);
-        return file;
-      });
-
-    if (validFiles.length === 0) return { success: false, data: null, message: "No valid images found" };
-
-    return { success: true, data: validFiles, message: null };
-  } catch (err: any) {
-    return errorMessage(err.message);
-  }
-}

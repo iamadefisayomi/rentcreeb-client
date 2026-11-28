@@ -9,15 +9,13 @@ import {
   Ellipsis,
   Eye,
   Loader2,
-  PenLine,
   Search,
   Trash2,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import Routes from "@/Routes";
 import useAlert from "@/hooks/useAlert";
-import { deleteProperty, updateProperty } from "@/actions/properties";
+import { deleteProperty, updatePropertyStatus } from "@/actions/properties";
 import { _myPropertySort, _propertyStatus } from "@/_data/_propertyDefault";
 
 import {
@@ -115,7 +113,7 @@ export default function MyProperties({
     if (!id || !status) return setAlert("Invalid status update", "error");
     try {
       setUpdatingStatusId(id);
-      const { success, message } = await updateProperty(id, { status });
+      const { success, message } = await updatePropertyStatus(id, status);
       if (!success) throw new Error(message ?? "Failed to update status");
       setAlert("Status updated successfully", "success");
     } catch (err: any) {
@@ -168,7 +166,8 @@ export default function MyProperties({
 
   return (
     <div className="w-full flex flex-col">
-      <h2 className="text-xs font-semibold capitalize pb-4">my properties</h2>
+      <h2 className="text-xs font-semibold capitalize">my properties</h2>
+      <p className="text-[11px] text-muted-foreground pb-4">To add a new listing or edit photos and details, use the RentCreeb app.</p>
 
       <div className="border rounded-lg min-h-[400px] flex flex-col">
         {/* Header */}
@@ -342,18 +341,6 @@ export default function MyProperties({
                                 onClick={() => id && router.push(`/property/${id}`)}
                               >
                                 <Eye className="w-3" /> View
-                              </MenubarItem>
-
-                              <MenubarItem
-                                className="flex items-center gap-2 capitalize py-3 cursor-pointer font-medium text-[11px] text-muted-foreground border-b rounded-none"
-                                onClick={() =>
-                                  id &&
-                                  router.push(
-                                    `${Routes.dashboard["professional tools"]["my properties"]}/edit/${id}`
-                                  )
-                                }
-                              >
-                                <PenLine className="w-3" /> Edit
                               </MenubarItem>
 
                               <Dialog>

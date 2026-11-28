@@ -3,20 +3,16 @@
 import { revalidatePath } from "next/cache";
 import Routes from "@/Routes";
 import { errorMessage } from "@/constants";
-import { NewPropertySchemaType } from "@/sections/dashboard/formSchemas";
 import { SearchPropertySchemaType } from "@/sections/SearchForms/formSchemas";
 import { _properties } from "@/_data/images";
 import { api, ApiError } from "@/lib/backend";
 import { fromWebProperty, toWebProperty } from "@/lib/adapters";
-import { uploadImages } from "@/lib/uploads";
 
 /**
  * Listings now live in the RentCreeb backend (Supabase + Bunny), shared with the app. Functions keep their old
  * names, arguments and return shapes; results are converted to the old document shape by lib/adapters.
  */
 
-const isNewImage = (img: unknown): img is string | File => (typeof img === "string" && img.startsWith("data:")) || (typeof File !== "undefined" && img instanceof File);
-const isUrl = (img: unknown): img is string => typeof img === "string" && /^https?:\/\//.test(img);
 
 /** Friendly versions of the backend's listing rules. */
 function listingError(e: unknown) {
@@ -29,60 +25,41 @@ function listingError(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
 }
 
-// ------------------------- UPDATE PROPERTY -------------------------
-export async function updateProperty(propertyId: string, payload: Partial<NewPropertySchemaType>) {
+// ------------------------- STATUS -------------------------
+/**
+ * Listings are created and edited in the RentCreeb app only. On the website an owner can still change a listing's
+ * status (from My Properties).
+ */
+export async function updatePropertyStatus(propertyId: string, status: string) {
   try {
-    if (!propertyId || typeof propertyId !== "string") throw new Error("Invalid property ID");
+    if (!propertyId || typeof propertyId !== "string" || !status) throw new Error("Invalid status update");
     const { property } = await api(`/properties/${encodeURIComponent(propertyId)}`, { auth: "required" });
-    const id = property.id as string;
-    const body = fromWebProperty({ ...toWebProperty(property), ...payload } as any);
+    const body = fromWebProperty({ ...toWebProperty(property), status } as any);
     delete body.media;
     delete body.publish;
-    await api(`/properties/${id}`, { method: "PATCH", body, auth: "required" });
-
-    // Photos: remove the ones taken out of the form, upload the new ones (appended after the kept ones).
-    if (Array.isArray(payload.images)) {
-      const keep = new Set(payload.images.filter(isUrl));
-      const media = (property.property_media ?? []) as { id: string; url: string; media_type: string }[];
-      for (const m of media) if (m.media_type === "image" && !keep.has(m.url)) await api(`/properties/${id}/media/${m.id}`, { method: "DELETE", auth: "required" });
-      const fresh = payload.images.filter(isNewImage);
-      if (fresh.length) {
-        const urls = await uploadImages(fresh, "properties");
-        await api(`/properties/${id}/media`, { body: { media: urls.map((url) => ({ url, type: "image" })) }, auth: "required" });
-      }
-    }
+    await api(`/properties/${property.id}`, { method: "PATCH", body, auth: "required" });
     revalidatePath(Routes.dashboard["professional tools"]["my properties"]);
-    return { success: true, message: "Property updated successfully" };
+    return { success: true, message: "Status updated successfully" };
   } catch (err) {
     return errorMessage(listingError(err));
   }
 }
 
-// ------------------------- CREATE NEW PROPERTY -------------------------
-export async function createNewProperty(payload: NewPropertySchemaType) {
-  try {
-    if (!payload?.title || !payload.listedIn || !payload.type) throw new Error("Missing required property fields.");
-    const images = (payload.images ?? []) as (string | File)[];
-    const uploaded = images.filter(isNewImage).length ? await uploadImages(images.filter(isNewImage), "properties") : [];
-    const urls = [...images.filter(isUrl), ...uploaded];
-    if (!urls.length) throw new Error("Image upload failed. No valid images returned.");
-    const { property, message } = await api("/properties", { body: fromWebProperty(payload as any, urls), auth: "required" });
-    revalidatePath("/");
-    return {
-      success: true,
-      message: message === "Submitted for approval" ? "Property submitted. It goes live once RentCreeb approves it." : "Property created successfully.",
-      data: { id: property.id, slug: property.slug ?? property.id },
-    };
-  } catch (err) {
-    return errorMessage(listingError(err) || "Failed to create property.");
-  }
-}
-
 // ------------------------- READ -------------------------
+export type NearbyCategory = "education" | "healthcare" | "transport" | "markets" | "religious" | "security" | "utilities";
+export type NearbyPlace = { id: string; name: string; category: NearbyCategory; distanceKm: number | null; rating: number | null };
+
 export async function getPropertyById(propertyId: string) {
   try {
-    const { property, agent, reviewsSummary } = await api(`/properties/${encodeURIComponent(propertyId)}`);
-    const data = toWebProperty({ ...property, rating: reviewsSummary?.average, reviewCount: reviewsSummary?.count }, agent);
+    const { property, agent, reviewsSummary, similar } = await api(`/properties/${encodeURIComponent(propertyId)}`);
+    const data = {
+      ...toWebProperty({ ...property, rating: reviewsSummary?.average, reviewCount: reviewsSummary?.count }, agent)!,
+      // Places near the listing (schools, hospitals, transport…), nearest first.
+      nearby: ((property.nearby_places ?? []) as any[])
+        .map((n) => ({ id: n.id as string, name: n.name as string, category: n.category as NearbyCategory, distanceKm: n.distance_km == null ? null : Number(n.distance_km), rating: n.rating == null ? null : Number(n.rating) }))
+        .sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9)),
+      similar: mapList(similar ?? []).slice(0, 4),
+    };
     return { success: true, data };
   } catch (err: any) {
     if (err instanceof ApiError && err.status === 404) return { success: false, data: null, message: "Property not found" };
@@ -90,11 +67,14 @@ export async function getPropertyById(propertyId: string) {
   }
 }
 
+/** Public listing searches are the same for everyone, so they are cached briefly (seconds). */
+const LIST_TTL = 60;
+
 const mapList = (list: any[] = []) => list.map((p) => toWebProperty(p, p.owner)).filter(Boolean) as any[];
 
 export async function getPropertyByUserId(userId: string) {
   try {
-    const { properties } = await api("/properties", { query: { owner: userId, limit: 50, withOwner: true } });
+    const { properties } = await api("/properties", { query: { owner: userId, limit: 50, withOwner: true }, revalidate: LIST_TTL });
     return { success: true, data: mapList(properties) };
   } catch (err: any) {
     return errorMessage(err.message);
@@ -167,40 +147,17 @@ export async function getProperties({
   page?: number;
 }) {
   try {
-    const { properties: rows } = await api("/properties", { query: searchQuery(filters, limit, page) });
-    const properties = mapList(rows);
-    if (page !== 1 || !properties.length) return { properties, recommended: [], similarProperties: [] };
-
-    const base = rows[0];
-    const [rec, sim] = await Promise.all([
-      api("/properties", { query: { limit: 11, withOwner: true, area: base.area ?? undefined, state: base.area ? undefined : base.state } }).catch(() => ({ properties: [] })),
-      api("/properties", {
-        query: { limit: 11, withOwner: true, type: base.property_type, minPrice: Math.round(base.price_kobo * 0.8), maxPrice: Math.round(base.price_kobo * 1.2), ...(typeof base.lat === "number" ? boxAround([base.lng, base.lat], 8) : {}) },
-      }).catch(() => ({ properties: [] })),
-    ]);
-    return {
-      properties,
-      recommended: mapList(rec.properties.filter((p: any) => p.id !== base.id)).slice(0, 10),
-      similarProperties: mapList(sim.properties.filter((p: any) => p.id !== base.id)).slice(0, 10),
-    };
+    const { properties: rows } = await api("/properties", { query: searchQuery(filters, limit, page), revalidate: LIST_TTL });
+    return { properties: mapList(rows) };
   } catch (err: any) {
     console.error("getProperties failed:", err.message);
-    return { properties: [], recommended: [], similarProperties: [] };
-  }
-}
-
-export async function getSimilarProperties(propertyId: string, limit = 10) {
-  try {
-    const { similar } = await api(`/properties/${encodeURIComponent(propertyId)}`);
-    return mapList(similar ?? []).slice(0, limit);
-  } catch {
-    return [];
+    return { properties: [] as any[] };
   }
 }
 
 export async function getRandomPropertyImages(limit = 5) {
   try {
-    const { properties } = await api("/properties", { query: { limit: Math.max(limit * 3, 15) } });
+    const { properties } = await api("/properties", { query: { limit: Math.max(limit * 3, 15) }, revalidate: LIST_TTL * 5 });
     const all = (properties as any[]).flatMap((p) => (p.property_media ?? []).filter((m: any) => (m.media_type ?? "image") === "image").map((m: any) => m.url as string));
     const picked = all.sort(() => 0.5 - Math.random()).slice(0, limit);
     if (picked.length < limit) picked.push(..._properties.map((p) => p.image).slice(0, limit - picked.length));
@@ -210,12 +167,22 @@ export async function getRandomPropertyImages(limit = 5) {
   }
 }
 
-export async function getExploreProperties(excludeIds: string[] = [], limit = 4) {
+export type GalleryImage = { url: string; title: string; href: string | null };
+
+/** Photos from live listings, each linking to its listing. Falls back to stock photos when there are none yet. */
+export async function getGalleryImages(limit = 30): Promise<GalleryImage[]> {
+  const stock = _properties.map((p) => ({ url: p.image, title: "RentCreeb home", href: null }));
   try {
-    const skip = new Set(excludeIds);
-    const { properties } = await api("/properties", { query: { limit: Math.min(limit + skip.size, 50), withOwner: true } });
-    return { success: true, properties: mapList(properties.filter((p: any) => !skip.has(p.id))).slice(0, limit) };
-  } catch (err: any) {
-    return errorMessage(err.message || "Failed to fetch explore properties.");
+    const { properties } = await api("/properties", { query: { limit: 50 }, revalidate: LIST_TTL * 5 });
+    const images: GalleryImage[] = (properties as any[]).flatMap((p) =>
+      [...(p.property_media ?? [])]
+        .filter((m: any) => (m.media_type ?? "image") === "image" && m.url)
+        .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
+        .slice(0, 3)
+        .map((m: any) => ({ url: m.url as string, title: p.title ?? "RentCreeb listing", href: `/property/${p.slug || p.id}` })),
+    );
+    return (images.length ? images : stock).slice(0, limit);
+  } catch {
+    return stock;
   }
 }

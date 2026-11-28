@@ -48,12 +48,5 @@ export const _teams = [
       image: "/dolapo.png",
       linkedin: 'https://www.linkedin.com/in/dolapooluwole/'
     },
-    // {
-    //   id: 8,
-    //   name: "Ajimokunola Praise Olajumoke",
-    //   role: "UI/UX",
-    //   image: "/praise.png",
-    //   linkedin: 'https://www.linkedin.com/in/pyrie?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=ios_app'
-    // },
   ];
   

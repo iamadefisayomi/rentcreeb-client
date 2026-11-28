@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import Autosuggest from "react-autosuggest";
 import Fuse from "fuse.js";
 import { Input } from "@/components/ui/input";
-import { NEXT_PUBLIC_BASE_URL } from "@/constants";
+import { PUBLIC_API_URL } from "@/constants";
 import useCookies from "@/hooks/useCookies";
 
 interface Ward {
@@ -55,7 +55,7 @@ export default function AddressAutocomplete({
   useEffect(() => {
     const fetchLocations = async () => {
       try {
-        const res = await fetch(`${NEXT_PUBLIC_BASE_URL}/api/states-data`, {
+        const res = await fetch(`${PUBLIC_API_URL}/locations/nigeria`, {
           cache: "force-cache",
         });
 

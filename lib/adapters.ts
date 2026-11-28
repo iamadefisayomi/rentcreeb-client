@@ -228,6 +228,8 @@ export const toWebReview = (r: any) => ({
   rating: r.rating,
   message: r.comment ?? "",
   reply: r.reply ?? null,
+  repliedAt: r.replied_at ?? null,
+  helpfulCount: r.helpful_count ?? 0,
   isApproved: !r.hidden,
   createdAt: r.created_at,
   updatedAt: r.replied_at ?? r.created_at,

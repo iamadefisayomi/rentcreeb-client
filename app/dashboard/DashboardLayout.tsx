@@ -40,9 +40,7 @@ export default function DashboardLayout({children}: {children: ReactNode}) {
 
 
   useEffect(() => {
-    if (pathname === Routes.dashboard["professional tools"]["add new properties"] || 
-      pathname === Routes.dashboard["account management"]["account information"]
-    ) {
+    if (pathname === Routes.dashboard["account management"]["account information"]) {
       return setDisableContainer(true)
     }
     return setDisableContainer(false)

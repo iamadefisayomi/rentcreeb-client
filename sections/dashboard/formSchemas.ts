@@ -214,5 +214,4 @@ export const newPropertySchema = yup.object().shape({
 });
 
 export type NewPropertySchemaType = yup.InferType<typeof newPropertySchema>;
-export const newPropertyKeys = getAllowedKeysAndType<yup.InferType<typeof newPropertySchema>>(newPropertySchema)
 
