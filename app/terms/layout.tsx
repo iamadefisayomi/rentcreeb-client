@@ -2,10 +2,10 @@ import { Metadata } from "next";
 import { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Terms and Conditions ",
-  description: "Read the detailed terms and conditions of Rent House INC, outlining user responsibilities, rental policies, payment terms, and more.",
+  title: "Terms of Service | RentCreeb",
+  description: "The terms that govern your use of RentCreeb: accounts, listings and inspections, payments and escrow, RentKeepa, artisans, reviews and more.",
 };
 
-export default function Layout ({children}: {children: ReactNode}) {
-    return <>{children}</>
+export default function Layout({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }

@@ -32,3 +32,10 @@ export const NEXT_PUBLIC_BASE_URL = isDev
  * reference data such as Nigeria locations). Set NEXT_PUBLIC_RENTCREEB_API_URL to point the site elsewhere.
  */
 export const PUBLIC_API_URL = `${(process.env.NEXT_PUBLIC_RENTCREEB_API_URL || (isDev ? "http://localhost:4000" : "https://rentcreeb-backend-v1.onrender.com")).replace(/\/+$/, "")}/api/v1`;
+
+/**
+ * App store pages for the "Get the app" buttons. Set these once the store listings are live; until then the
+ * buttons say "Coming soon" and send people to the waitlist instead of a store page that does not exist yet.
+ */
+export const APP_STORE_URL = process.env.NEXT_PUBLIC_IOS_APP_URL || "";
+export const PLAY_STORE_URL = process.env.NEXT_PUBLIC_ANDROID_APP_URL || "";

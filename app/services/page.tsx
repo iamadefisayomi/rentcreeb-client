@@ -1,74 +1,189 @@
-"use client"
-
-import React from "react";
-import { Home, User, Video, Gavel, MapPin, Headphones } from "lucide-react";
-import LayoutWithImageHeader from "@/components/layoutWithImageHeader";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import {
+  ArrowRight, BadgeCheck, BellRing, Building2, CalendarCheck, ClipboardCheck, FileText, Gavel, Hammer, HandCoins,
+  Home, KeyRound, LineChart, Lock, MapPinned, MessagesSquare, PiggyBank, Receipt, ShieldCheck, Smartphone,
+  Star, UserCheck, Users, Wallet, Wrench, type LucideIcon,
+} from "lucide-react";
+import BaseLayout from "@/sections/layout";
+import AppDownload from "@/components/AppDownload";
+import { Button } from "@/components/ui/button";
 import Routes from "@/Routes";
 
-const services = [
+type Service = { icon: LucideIcon; title: string; body: string };
+type Audience = { id: string; kicker: string; title: string; intro: string; services: Service[] };
+
+/** What RentCreeb does, by who it is for. Keep in line with what the app actually offers. */
+const AUDIENCES: Audience[] = [
   {
-    icon: <Home className="text-blue-600 w-10 h-10" />, 
-    title: "Property Listings",
-    description: "Browse rental properties with detailed listings, including high-quality images, pricing, and essential information to help you make informed decisions.",
+    id: "renters",
+    kicker: "For renters",
+    title: "Find, secure and live in your next home",
+    intro: "From the first search to moving in and beyond, RentCreeb keeps every step of renting in one place.",
+    services: [
+      { icon: MapPinned, title: "Verified listings & map search", body: "Search homes for rent, sale and short let by area, budget and size, on a list or a map, with real photos from verified agents and landlords." },
+      { icon: CalendarCheck, title: "Book inspections safely", body: "Pick a date, pay the inspection fee through RentCreeb and confirm the visit with a one-time code. The agent is only paid after the inspection happens." },
+      { icon: Wallet, title: "Pay rent your way", body: "Pay rent and fees by card or bank transfer, spread rent into instalments where your landlord allows it, and keep every receipt." },
+      { icon: PiggyBank, title: "RentKeepa", body: "Set aside money towards your next rent on a schedule that suits you, then apply it to rent when it is due." },
+      { icon: Wrench, title: "Repairs & maintenance", body: "Report a problem with photos, track it to completion, and get it fixed by vetted artisans." },
+      { icon: Receipt, title: "Bills & utilities", body: "Buy airtime and data, pay electricity and TV subscriptions without leaving the app." },
+      { icon: Users, title: "Roommate matching", body: "Looking to share? Create a roommate profile and find people who fit your budget and lifestyle." },
+      { icon: BellRing, title: "Saved searches & alerts", body: "Save what you are looking for and get notified the moment a matching home is listed." },
+    ],
   },
   {
-    icon: <User className="text-green-600 w-10 h-10" />, 
-    title: "Agent Connect",
-    description: "Find and connect with verified real estate agents who can assist you in finding the right home based on your preferences and budget.",
+    id: "landlords",
+    kicker: "For landlords & agents",
+    title: "Run your properties without the paperwork",
+    intro: "List, let and manage properties, tenants and repairs from one dashboard in the RentCreeb app.",
+    services: [
+      { icon: Building2, title: "List & market properties", body: "Publish listings with photos, video tours and nearby amenities, and reach renters across Nigeria. Listings are reviewed before they go live." },
+      { icon: UserCheck, title: "Tenant screening", body: "Screen applicants before you hand over the keys, with verified identities and a screening report." },
+      { icon: KeyRound, title: "Tenancy management", body: "Create tenancies, lease agreements and renewals, set rent rules and send reminders automatically." },
+      { icon: HandCoins, title: "Rent collection & reports", body: "Collect rent online, record offline payments and export reports of income, arrears and transactions." },
+      { icon: ClipboardCheck, title: "Condition reports & documents", body: "Record a property's condition at move-in and move-out, and keep leases and documents in one secure place." },
+      { icon: Hammer, title: "Repairs with approvals", body: "Receive repair requests, compare artisan quotes, approve the work and pay only when the job is done." },
+    ],
   },
   {
-    icon: <Video className="text-purple-600 w-10 h-10" />, 
-    title: "Virtual Tours",
-    description: "Experience properties from the comfort of your home with immersive 360° virtual tours, allowing you to explore every detail before visiting in person.",
+    id: "artisans",
+    kicker: "For artisans",
+    title: "Get steady jobs and get paid on time",
+    intro: "Plumbers, electricians, painters, cleaners and more: join a network of vetted professionals.",
+    services: [
+      { icon: BellRing, title: "Job alerts near you", body: "Receive maintenance jobs in your service areas and choose the ones that suit you." },
+      { icon: FileText, title: "Quotes & inspections", body: "Inspect, send a quote and agree on the schedule with the customer inside the app." },
+      { icon: Lock, title: "Protected payouts", body: "Job payments are held safely and released to you as soon as the customer approves the work." },
+      { icon: Star, title: "Build your reputation", body: "Every completed job earns reviews that help you win more work." },
+    ],
   },
   {
-    icon: <Gavel className="text-red-600 w-10 h-10" />, 
-    title: "Legal Advisory",
-    description: "Get professional guidance on rental agreements, tenant rights, and legal documentation to ensure a smooth and hassle-free rental experience.",
-  },
-  {
-    icon: <MapPin className="text-yellow-600 w-10 h-10" />, 
-    title: "Neighborhood Insights",
-    description: "Gain valuable insights into neighborhoods, including safety ratings, nearby schools, shopping centers, public transport access, and local amenities.",
-  },
-  {
-    icon: <Headphones className="text-indigo-600 w-10 h-10" />, 
-    title: "User Support",
-    description: "Our dedicated support team is available 24/7 to assist you with inquiries, troubleshooting, and any guidance you need throughout your rental journey.",
+    id: "developers",
+    kicker: "For developers & investors",
+    title: "Bring new projects to the right people",
+    intro: "Showcase developments to buyers and investors, or discover projects worth backing.",
+    services: [
+      { icon: Home, title: "Showcase developments", body: "Present projects with plans, progress and pricing, and receive leads directly." },
+      { icon: LineChart, title: "Explore & track investments", body: "Browse development projects, follow their progress and keep your portfolio in one view." },
+    ],
   },
 ];
 
-export default function Page () {
+const STEPS = [
+  { title: "Search", body: "Find a home that fits your budget and area from verified listings." },
+  { title: "Inspect", body: "Book a viewing. Your fee is held safely until the inspection is confirmed with your code." },
+  { title: "Move in", body: "Agree terms, pay rent securely and keep your lease and receipts in the app." },
+  { title: "Live easy", body: "Save towards next year's rent, pay bills and get repairs done, all in one place." },
+];
+
+const TRUST = [
+  { icon: BadgeCheck, title: "Verified people", body: "Agents, landlords and artisans verify their identity (NIN) before they can list or take jobs." },
+  { icon: ShieldCheck, title: "Protected payments", body: "Payments are processed by Paystack and held in escrow until the agreed condition is met." },
+  { icon: MessagesSquare, title: "Genuine reviews", body: "Only renters who inspected a property through RentCreeb can review it." },
+  { icon: Lock, title: "Your data, protected", body: "We handle personal data under the Nigeria Data Protection Act 2023 and never sell it." },
+];
+
+export default function ServicesPage() {
   return (
-    <LayoutWithImageHeader
-        title="Our Services"
-        bgImage="https://images.pexels.com/photos/4101143/pexels-photo-4101143.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"
-      >
-      <div className="w-full ">
-      <div className="container mx-auto p-6 max-w-7xl ">
-        <h1 className="scroll-m-20 text-2xl text-primary font-extrabold my-4 tracking-tight lg:text-3xl">
-          Services
-        </h1>
-        <p className="text-left font-semibold text-md mb-8 max-w-2xl ">
-          At RentCreeb Inc., we strive to make your rental journey seamless and stress-free. Discover our range of services tailored to assist you in finding the perfect home.
-        </p>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {services.map((service, index) => (
-            <div key={index} className="bg-white p-8 rounded-lg shadow-lg text-center hover:shadow-xl transition duration-300">
-              <div className="mb-4 flex justify-center">{service.icon}</div>
-              <h2 className="text-sm uppercase font-bold mb-3 text-gray-800">{service.title}</h2>
-              <p className="text-muted-foreground font-medium leading-relaxed text-[13px]">{service.description}</p>
+    <BaseLayout>
+      <div className="w-full bg-white">
+        {/* Hero */}
+        <section className="w-full bg-gradient-to-b from-slate-950 to-slate-900 px-4 pb-16 pt-14 md:pb-20 md:pt-20">
+          <div className="mx-auto flex w-full max-w-8xl flex-col items-start gap-5">
+            <p className="text-xs font-medium uppercase text-primary">Our services</p>
+            <h1 className="max-w-2xl text-3xl font-semibold leading-tight text-white md:text-4xl">
+              Everything you need to rent, manage and maintain a home.
+            </h1>
+            <p className="max-w-xl text-xs leading-relaxed text-slate-400">
+              RentCreeb connects renters, landlords, agents and artisans in one platform: verified listings, safe inspections and payments, rent savings, tenancy tools and reliable repairs.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link href={Routes.rent}><Button className="h-11 text-xs">Find a home <ArrowRight className="ml-1 size-3.5" /></Button></Link>
+              <a href="#download"><Button variant="outline" className="h-11 border-white/20 bg-transparent text-xs text-white hover:bg-white/10 hover:text-white"><Smartphone className="mr-1 size-3.5" /> Get the app</Button></a>
             </div>
-          ))}
-        </div>
-        <div className="mt-12 text-center w-full flex flex-col gap-4">
-          <p className="text-sm font-medium text-gray-700">Ready to find your dream rental home?</p>
-            <Link className="w-full" href={Routes.contact}><Button size='lg' variant='link' className="max-w-sm w-full">Get Started</Button></Link>
-        </div>
+            <nav aria-label="Services by audience" className="flex flex-wrap gap-2 pt-6">
+              {AUDIENCES.map((a) => (
+                <a key={a.id} href={`#${a.id}`} className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-primary hover:text-white">
+                  {a.kicker}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </section>
+
+        {/* Services by audience */}
+        {AUDIENCES.map((a, i) => (
+          <section key={a.id} id={a.id} className={`w-full scroll-mt-20 px-4 py-14 md:py-20 ${i % 2 ? "bg-slate-50" : "bg-white"}`}>
+            <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
+              <div className="flex max-w-xl flex-col gap-2">
+                <p className="text-xs font-medium uppercase text-primary">{a.kicker}</p>
+                <h2 className="text-2xl font-semibold text-slate-800">{a.title}</h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">{a.intro}</p>
+              </div>
+              <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${a.services.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-2"}`}>
+                {a.services.map(({ icon: Icon, title, body }) => (
+                  <div key={title} className="group flex flex-col gap-3 rounded-2xl border bg-white p-5 transition-shadow hover:shadow-[0_10px_30px_-12px_rgba(15,23,42,0.25)]">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                      <Icon className="size-5" />
+                    </span>
+                    <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ))}
+
+        {/* How renting works */}
+        <section className="w-full bg-slate-950 px-4 py-14 md:py-20">
+          <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
+            <div className="flex flex-col items-center gap-1 text-center">
+              <p className="text-xs font-medium uppercase text-primary">How it works</p>
+              <h2 className="text-2xl font-semibold text-white md:text-3xl">Renting with RentCreeb</h2>
+            </div>
+            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">{i + 1}</span>
+                  <h3 className="text-sm font-semibold text-white">{s.title}</h3>
+                  <p className="text-xs leading-relaxed text-slate-400">{s.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Trust */}
+        <section className="w-full bg-white px-4 py-14 md:py-20">
+          <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
+            <div className="flex flex-col items-center gap-1 text-center">
+              <p className="text-xs font-medium uppercase text-primary">Why RentCreeb</p>
+              <h2 className="text-2xl font-semibold text-slate-800 md:text-3xl">Built on trust</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {TRUST.map(({ icon: Icon, title, body }) => (
+                <div key={title} className="flex flex-col items-center gap-3 rounded-2xl bg-slate-50 p-6 text-center">
+                  <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><Icon className="size-5" /></span>
+                  <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border bg-slate-50 p-6 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Gavel className="size-5" /></span>
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-sm font-semibold text-slate-800">Need help with a tenancy agreement?</h3>
+                  <p className="text-xs text-muted-foreground">Get guidance on leases, tenant rights and property documents from our legal partners.</p>
+                </div>
+              </div>
+              <Link href={Routes.legal}><Button variant="outline" className="h-10 text-xs">Legal assistance <ArrowRight className="ml-1 size-3.5" /></Button></Link>
+            </div>
+          </div>
+        </section>
+
+        <AppDownload />
       </div>
-      </div>
-    </LayoutWithImageHeader>
+    </BaseLayout>
   );
-};
+}

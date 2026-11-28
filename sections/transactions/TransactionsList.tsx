@@ -13,7 +13,7 @@ const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 const TIME: Record<string, number | null> = { all: null, "7": 7, "30": 30, "90": 90, "365": 365 };
 const TIME_LABEL: Record<string, string> = { all: "All Time", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 3 months", "365": "Last 12 months" };
 const TYPE_LABEL: Record<string, string> = {
-  all: "All Transactions", subscription: "Subscriptions", inspection: "Inspection Bookings", rent: "Rent", rentsave: "RentSave",
+  all: "All Transactions", subscription: "Subscriptions", inspection: "Inspection Bookings", rent: "Rent", rentsave: "RentKeepa",
   job_escrow: "Repair Jobs", job_topup: "Repair Jobs", bill: "Bills",
 };
 

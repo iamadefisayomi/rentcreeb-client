@@ -7,7 +7,7 @@ const Routes = {
   // Static pages
   aboutUs: '/about',
   contact: '/contact',
-  services: '/services?status=coming-soon',
+  services: '/services',
   faq: '/faq',
   blog: '/blog?status=coming-soon',
   careers: '/careers?status=coming-soon',

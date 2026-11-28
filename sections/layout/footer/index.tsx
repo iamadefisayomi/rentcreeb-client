@@ -5,6 +5,7 @@ import Logo from "@/components/Logo";
 import { Facebook, Twitter, Instagram, Linkedin, Phone, MapPin, Mail } from "lucide-react";
 import Link from "next/link";
 import Routes from "@/Routes";
+import { StoreButtons } from "@/components/AppDownload";
 
 
 const ContactLink: React.FC<ContactLinkProps> = memo(({ href, ariaLabel, title, icon, text }) => (
@@ -44,9 +45,9 @@ const Footer: React.FC = () => {
           <p className="text-xs cursor-default text-slate-400">&copy; 2025 RentCreeb. All rights reserved.</p>
 
           <ul className="flex items-center gap-2 text-xs text-slate-400 font-medium capitalize">
-            <li><Link href='/terms'>privacy policy</Link></li>
-            <li><Link href='/terms'>terms of service</Link></li>
-            <li><Link href='/terms'>cookie policy</Link></li>
+            <li><Link href={Routes.privacy} className="hover:text-white">privacy policy</Link></li>
+            <li><Link href={Routes.terms} className="hover:text-white">terms of service</Link></li>
+            <li><Link href={`${Routes.privacy}#cookies-and-similar-technologies`} className="hover:text-white">cookie policy</Link></li>
           </ul>
         </div>
       </div>
@@ -113,6 +114,11 @@ const ContactInfo: React.FC = memo(() => (
       <p className="text-xs text-slate-400">
        Rentcreeb connects landlords, renters and skilled artisans through digital property management, reliable maintenance services and RentKeepa, our rental savings platform. We’re building a simpler, more transparent way to manage properties, maintain homes and prepare for rent.
       </p>
+    </div>
+
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-medium text-slate-300">Get the RentCreeb app</p>
+      <StoreButtons size="sm" />
     </div>
 
     <div className="space-y-3 text-sm">

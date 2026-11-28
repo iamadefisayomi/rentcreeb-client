@@ -2,10 +2,10 @@ import { Metadata } from "next";
 import { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Our Services",
-  description: "Explore our range of services, from property listings to legal advisory, ensuring a seamless rental experience on the RentCreeb platform."
+  title: "Our Services | RentCreeb",
+  description: "Verified listings, safe inspections and rent payments, RentKeepa, tenancy management, tenant screening and vetted artisans for repairs. Everything renters, landlords, agents and artisans need, on web, iOS and Android.",
 };
 
-export default async function Layout ({children}: {children: ReactNode}) {
-    return <>{children}</>
+export default function Layout({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }

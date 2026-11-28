@@ -31,7 +31,7 @@ export type TransactionDetail = Transaction & {
 };
 
 const PURPOSE: Record<string, string> = {
-  subscription: "Subscription", inspection: "Inspection Booking", rent: "Rent Payment", rentsave: "RentSave Deposit",
+  subscription: "Subscription", inspection: "Inspection Booking", rent: "Rent Payment", rentsave: "RentKeepa Deposit",
   job_escrow: "Repair Job Payment", job_topup: "Repair Job Top-up", bill: "Bill Payment",
 };
 const statusOf = (s: string): TransactionStatus => (s === "success" ? "success" : s === "pending" ? "pending" : "failed");
