@@ -1,7 +1,7 @@
 "use client"
 
 import { ReactNode, useState } from "react";
-import { BetterAuthUser } from "@/types/betterAuthType";
+import type { WebUser } from "@/lib/adapters";
 import { DefaultUserCard } from "./messageUsers";
 import SearchMessage from "./SearchMessage";
 import ChatList from "./ChatList";
@@ -9,7 +9,7 @@ import ChatList from "./ChatList";
 
 type MessageLayoutProps = {
     children: ReactNode;
-    user?: BetterAuthUser & { role: string };
+    user?: WebUser & { role: string };
     userChats?: any;
 }
 

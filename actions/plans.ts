@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { api, ApiError } from "@/lib/backend";
-import { NEXT_PUBLIC_BASE_URL } from "@/constants";
+import { errorMessage, NEXT_PUBLIC_BASE_URL } from "@/constants";
 import Routes from "@/Routes";
 
 /**
@@ -87,5 +87,33 @@ export async function confirmPlanPayment(reference: string) {
       : { success: false as const, message: status === "pending" ? "Your payment is still being confirmed. Refresh in a moment." : "The payment did not go through. You have not been charged." };
   } catch (e) {
     return { success: false as const, message: friendly(e) };
+  }
+}
+
+/** The current plan in the older shape the dashboard home reads (null when there is none, or not a lister). */
+export async function getCurrentUserSubscription() {
+  try {
+    const { subscription, active } = await api("/subscriptions/current", { auth: "required" });
+    if (!subscription) return { success: true, data: null, message: "" };
+    const plan = subscription.subscription_plans ?? {};
+    const interval = subscription.billing_cycle === "yearly" ? "annually" : "monthly";
+    return {
+      success: true,
+      data: {
+        id: subscription.id,
+        subscription_code: subscription.id,
+        status: active ? "active" : subscription.status === "active" ? "expired" : subscription.status,
+        plan: { name: plan.name ?? "Plan", interval, plan_code: plan.id },
+        amount: Number(subscription.amount_kobo ?? plan.price_kobo ?? 0),
+        interval,
+        expiresAt: subscription.expires_at,
+        next_payment_date: subscription.expires_at,
+        createdAt: subscription.created_at,
+      },
+      message: "",
+    };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return { success: true, data: null, message: "" }; // not an agent
+    return errorMessage(friendly(err));
   }
 }

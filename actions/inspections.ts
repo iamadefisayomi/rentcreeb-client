@@ -1,13 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import Routes from "@/Routes";
 import { errorMessage, NEXT_PUBLIC_BASE_URL } from "@/constants";
 import { api, ApiError, getMyProfile } from "@/lib/backend";
 
 /**
- * Agent plans and inspection payments go through the RentCreeb backend (same plans, payments and bookings as the
- * app). Paystack returns the payer to this website; the pages read the result from the backend.
+ * Inspection bookings and their payments go through the RentCreeb backend (same bookings and payments as the app).
+ * Paystack returns the payer to this website; the pages read the result from the backend.
  */
 
 const friendly = (e: unknown) => {
@@ -17,39 +15,6 @@ const friendly = (e: unknown) => {
   }
   return e instanceof Error ? e.message : "Something went wrong";
 };
-
-
-export async function getCurrentUserSubscription() {
-  try {
-    const { subscription, active } = await api("/subscriptions/current", { auth: "required" });
-    if (!subscription) return { success: true, data: null, message: "" };
-    const plan = subscription.subscription_plans ?? {};
-    const interval = subscription.billing_cycle === "yearly" ? "annually" : "monthly";
-    return {
-      success: true,
-      data: {
-        id: subscription.id,
-        subscription_code: subscription.id,
-        status: active ? "active" : subscription.status === "active" ? "expired" : subscription.status,
-        plan: { name: plan.name ?? "Plan", interval, plan_code: plan.id },
-        amount: Number(subscription.amount_kobo ?? plan.price_kobo ?? 0),
-        interval,
-        expiresAt: subscription.expires_at,
-        next_payment_date: subscription.expires_at,
-        createdAt: subscription.created_at,
-      },
-      message: "",
-    };
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 403) return { success: true, data: null, message: "" }; // not an agent
-    return errorMessage(friendly(err));
-  }
-}
-
-
-
-
-
 
 /** "2026-03-17" + "12:51" in Lagos time → ISO. */
 const lagosTime = (date: string, time?: string) => new Date(`${date}T${/^\d{2}:\d{2}$/.test(time ?? "") ? time : "10:00"}:00+01:00`).toISOString();

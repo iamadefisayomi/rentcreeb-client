@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import AccountInformation from "@/sections/dashboard/AccountInformation";
 import { getCurrentUser } from "@/actions/auth";
 import { getVerification } from "@/actions/verification";
-import { BetterAuthUser } from "@/types/betterAuthType";
+import type { WebUser } from "@/lib/adapters";
 import Routes from "@/Routes";
 import { ProfileStrength, strengthItems, VerificationSummary } from "./Verification";
 
@@ -20,7 +20,7 @@ export default async function Page() {
     <div className="flex w-full flex-col gap-4">
       <VerificationSummary verified={verified} inReview={inReview} />
       <ProfileStrength items={strengthItems(user, verified)} />
-      <AccountInformation title="account information" user={user as BetterAuthUser} />
+      <AccountInformation title="account information" user={user as WebUser} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { errorMessage } from "../constants";
+/** Read and check an image picked in a file input. */
+import { errorMessage } from "@/constants";
 
 /** ----------------- Types ----------------- */
 export type ImageResponse<T = File | File[]> = {
@@ -30,27 +31,6 @@ export function getSingleImage(e: React.ChangeEvent<HTMLInputElement>): ImageRes
     validateFile(file);
 
     return { success: true, data: file, message: null };
-  } catch (err: any) {
-    return errorMessage(err.message);
-  }
-}
-
-/** ----------------- Get Multiple Images ----------------- */
-export function getMultipleImages(e: React.ChangeEvent<HTMLInputElement>): ImageResponse<File[]> {
-  try {
-    const files = e.target.files;
-    if (!files || files.length === 0) return { success: false, data: null, message: "No files selected" };
-
-    const validFiles = Array.from(files)
-      .filter(file => file.type.startsWith("image/"))
-      .map((file) => {
-        validateFile(file);
-        return file;
-      });
-
-    if (validFiles.length === 0) return { success: false, data: null, message: "No valid images found" };
-
-    return { success: true, data: validFiles, message: null };
   } catch (err: any) {
     return errorMessage(err.message);
   }

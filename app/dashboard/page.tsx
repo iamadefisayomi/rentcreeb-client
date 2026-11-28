@@ -11,7 +11,7 @@ import { getUserFavourites } from "@/actions/favourites";
 import { getTransactions, type Transaction } from "@/actions/transactions";
 import { getUnreadMessagesGrouped } from "@/actions/chat";
 import { getCurrentUserProperties } from "@/actions/properties";
-import { getCurrentUserSubscription } from "@/actions/subscription";
+import { getCurrentUserSubscription } from "@/actions/plans";
 import { getDashboardReviews } from "@/actions/reviews";
 import { ProfileStrength, strengthItems } from "./account/Verification";
 import Routes from "@/Routes";

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import Routes from "@/Routes";
-import { compressImage } from "@/utils/fileToBase64";
+import { compressImage } from "@/utils/imageFiles";
 import GenerateDescription from "@/sections/dashboard/GenerateDescription";
 import {
   AMENITIES, COMMERCIAL_USES, LAND_TITLES, LISTING_TYPES, MAX_VIDEO_LINKS, NEARBY_CATEGORIES, SECURITY, VIDEO_HOSTS,

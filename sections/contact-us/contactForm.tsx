@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input"
 import { contactFormSchema } from "./formSchema"
 import { Textarea } from "@/components/ui/textarea"
 import useAlert from "@/hooks/useAlert"
-import { sendEmail } from "@/actions/sendEmail"
+import { submitContactForm } from "@/actions/contact"
 
 
 
@@ -29,37 +29,9 @@ export default function ContactUsForm () {
     async function onSubmit(data: yup.InferType<typeof contactFormSchema>) {
         const {email, message, name, desiredDate, desiredTime} = data
         try {
-            const [userEmailRes, supportEmailRes] = await Promise.all([
-                sendEmail({
-                    to: email,
-                    template: "generic",
-                    subject: `Dear ${name.split(" ")[0]}, we got your message.`,
-                    data: {
-                    message,
-                    name,
-                    },
-                }),
-
-                sendEmail({
-                    to: "enquiry@rentcreeb.com",
-                    template: "generic",
-                    subject: `New message from ${name}`,
-                    data: {
-                    message,
-                    name,
-                    email,
-                    },
-                }),
-                ]);
-
-                if (!userEmailRes.success && userEmailRes.message) {
-                throw new Error(userEmailRes.message);
-                }
-
-                if (!supportEmailRes.success && supportEmailRes.message) {
-                throw new Error(supportEmailRes.message);
-                }
-            setAlert('email sent', 'success')
+            const res = await submitContactForm({ name, email, message, desiredDate: desiredDate || undefined, desiredTime: desiredTime || undefined });
+            if (!res.success) throw new Error(res.message);
+            setAlert(res.message, 'success')
             return form.reset({
                 email: "",
                 name: "",

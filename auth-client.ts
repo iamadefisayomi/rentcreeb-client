@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { WebUser } from "@/lib/adapters";
-import { useSocketStore } from "@/contexts/socketStore";
+import { useChatStore } from "@/contexts/chatStore";
 
 /**
  * Browser side of sign-in, with the same methods the pages used from better-auth's client.
@@ -85,7 +85,7 @@ export const authClient = {
     const r = await call<{ success: boolean }>("sign-out", { body: {} });
     setState({ data: null, isPending: false });
     // Close live chat for the old session (Realtime connection + polling), then start fresh as signed out.
-    const chat = useSocketStore.getState();
+    const chat = useChatStore.getState();
     if (chat.socket) { chat.disconnect(); chat.connect(); }
     if (!r.error) opts?.fetchOptions?.onSuccess?.();
     return r;

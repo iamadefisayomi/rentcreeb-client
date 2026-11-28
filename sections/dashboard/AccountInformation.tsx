@@ -19,14 +19,14 @@ import { useEffect, useState } from "react"
 import { isEqual } from "lodash-es"
 import ImageUploader from "./ProfilePhoto"
 import DropDownComp from "@/components/DropdownComp"
-import { BetterAuthUser } from "@/types/betterAuthType"
+import type { WebUser } from "@/lib/adapters";
 import { useAuth } from "@/hooks/useAuth"
 import { authClient } from "@/auth-client"
 import { usePathname } from "next/navigation"
 
 
 
-export default function AccountInformation ({title, user}: {title: string, user: BetterAuthUser}) {
+export default function AccountInformation ({title, user}: {title: string, user: WebUser}) {
 
     const {refetchUser } = useAuth()
     const pathname = usePathname()

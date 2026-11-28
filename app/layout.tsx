@@ -3,7 +3,7 @@ import { Poppins } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import CustomToast from "@/components/CustomToast";
-import SocketInitializer from "@/contexts/SocketInitializer";
+import LiveChat from "@/contexts/LiveChat";
 import { Analytics } from "@vercel/analytics/next"
 import WaitlistModal from "@/sections/contact-us/WaitListModal";
 
@@ -57,7 +57,7 @@ export default function RootLayout({
         className={cn(poppins.className, "antialiased bg-slate-50")}
       >
             <CustomToast />
-            <SocketInitializer />
+            <LiveChat />
             <Analytics/>
             <WaitlistModal />
             {children}

@@ -10,8 +10,8 @@ import { getAttachmentUrl, getOlderMessages, markAsSeen, sendAttachment, sendMes
 import useAlert from '@/hooks/useAlert';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
-import { useSocketStore } from '@/contexts/socketStore';
-import type { MessageProps } from '@/server/schema/Message';
+import { useChatStore } from '@/contexts/chatStore';
+import type { MessageProps } from '@/types/message';
 import MessageInput from './MessageInput';
 
 dayjs.extend(isToday);
@@ -44,7 +44,7 @@ export default function ChatIdWindow({ chatId, initial }: { chatId: string; init
   const [viewer, setViewer] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
 
-  const { onMessage, onSeen, onTyping, onUserStatus, joinChat, sendTyping, onlineUsers } = useSocketStore();
+  const { onMessage, onSeen, onTyping, onUserStatus, joinChat, sendTyping, onlineUsers } = useChatStore();
   const online = onlineUsers.includes(partner._id);
 
   // Add messages once (polling and sending can both deliver the same one).

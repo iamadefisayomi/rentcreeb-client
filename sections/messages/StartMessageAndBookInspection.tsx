@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { initInspectionPayment } from "@/actions/subscription"; // server action to initialize payment
+import { initInspectionPayment } from "@/actions/inspections"; // server action to initialize payment
 
 export default function StartMessageAndBookInspection({
   propertyId,

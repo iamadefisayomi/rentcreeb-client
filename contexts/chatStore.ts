@@ -54,7 +54,7 @@ type State = {
   clearTypingUser: () => void;
 };
 
-export const useSocketStore = create<State>((set, getState) => {
+export const useChatStore = create<State>((set, getState) => {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let me: { id: string; name: string; image: string | null } | null = null;
   let activeChat: string | null = null;

@@ -1,6 +1,6 @@
 import { NEXT_PUBLIC_BASE_URL } from "@/constants";
 import { getCurrentUser } from "@/actions/auth";
-import { verifyInspectionPayment } from "@/actions/subscription";
+import { verifyInspectionPayment } from "@/actions/inspections";
 import { api } from "@/lib/backend";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";

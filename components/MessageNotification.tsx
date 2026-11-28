@@ -9,7 +9,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@/components/ui/hover-card';
-import { useSocketStore } from '@/contexts/socketStore';
+import { useChatStore } from '@/contexts/chatStore';
 import { useRouter } from 'next/navigation';
 import useAlert from '@/hooks/useAlert';
 
@@ -22,7 +22,7 @@ type UnreadGrouped = {
 
 export default function MessageNotification() {
   const [unreadMessages, setUnreadMessages] = useState<UnreadGrouped[]>([]);
-  const socket = useSocketStore((s) => s.socket);
+  const socket = useChatStore((s) => s.socket);
   const router = useRouter();
   const prevUnreadRef = useRef<UnreadGrouped[]>([]);
 

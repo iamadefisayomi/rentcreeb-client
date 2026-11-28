@@ -2,7 +2,7 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
 import PropertyLayout from "./propertyLayout";
-import { PropertyDocument } from "@/server/schema/Property";
+import { PropertyDocument } from "@/types/property";
 
 
 export default function FeaturedProperties({properties}: {properties: PropertyDocument[]}) {

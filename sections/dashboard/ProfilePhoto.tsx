@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { getSingleImage } from "@/hooks/useGetImage";
+import { getSingleImage } from "@/utils/pickImage";
 import useAlert from "@/hooks/useAlert";
 import {Loader2} from 'lucide-react'
 import {
@@ -13,9 +13,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useAuth } from "@/hooks/useAuth";
-import { deleteSingleImage, uploadSingleImage } from "@/actions/imagekit";
+import { deleteSingleImage, uploadSingleImage } from "@/actions/images";
 import { authClient } from "@/auth-client";
-import { compressImage, filesToBase64 } from "@/utils/fileToBase64";
+import { compressImage, filesToBase64 } from "@/utils/imageFiles";
 
 
 export default function ImageUploader() {

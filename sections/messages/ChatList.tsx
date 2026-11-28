@@ -8,7 +8,7 @@ import dayjs from 'dayjs';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
-import { useSocketStore } from '@/contexts/socketStore';
+import { useChatStore } from '@/contexts/chatStore';
 import { getCleanPath } from './_getCleanPath';
 
 // -----------------------------
@@ -166,7 +166,7 @@ export default function ChatList({
   const currentChatId = pathname.split("/").pop() || "";
 
   const [chats, setChats] = useState<Chat[]>(userChats);
-  const { onUserStatus, onlineUsers, setOnlineUsers, onMessage, typingUser } = useSocketStore();
+  const { onUserStatus, onlineUsers, setOnlineUsers, onMessage, typingUser } = useChatStore();
 
   // Track online/offline users
   useEffect(() => {

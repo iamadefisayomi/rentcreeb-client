@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { PropertyDocument } from "@/server/schema/Property";
+import { PropertyDocument } from "@/types/property";
 import { Skeleton } from "@/components/ui/skeleton";
 import PropertyLayout from "./propertyLayout";
 import { useSearchParams } from "next/navigation";
