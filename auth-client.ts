@@ -2,11 +2,13 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import type { WebUser } from "@/lib/adapters";
+import { useSocketStore } from "@/contexts/socketStore";
 
 /**
  * Browser side of sign-in, with the same methods the pages used from better-auth's client.
  * Requests go to this site's /api/auth/* handlers, which call the RentCreeb backend and keep the tokens in
- * httpOnly cookies (JavaScript never sees them).
+ * httpOnly cookies. The one exception is live chat: /api/rc/realtime hands the browser the current access token
+ * for Supabase Realtime, closed again on sign-out.
  */
 type AuthError = { message: string; code?: string; status: number };
 type Result<T> = { data: T | null; error: AuthError | null };
@@ -69,18 +71,22 @@ export const authClient = {
       if (!r.error) { await refetch(); if (b.callbackURL) go(b.callbackURL); }
       return r;
     },
-    social: async (b: { provider: string; callbackURL?: string; newUserCallbackURL?: string }) => {
-      const qs = new URLSearchParams({ provider: b.provider, ...(b.callbackURL ? { callbackURL: b.callbackURL } : {}), ...(b.newUserCallbackURL ? { newUserCallbackURL: b.newUserCallbackURL } : {}) });
+    /** `role`: the role picked on the sign-up page; only applied when Google creates a new account. */
+    social: async (b: { provider: string; callbackURL?: string; newUserCallbackURL?: string; role?: string }) => {
+      const qs = new URLSearchParams({ provider: b.provider, ...(b.callbackURL ? { callbackURL: b.callbackURL } : {}), ...(b.newUserCallbackURL ? { newUserCallbackURL: b.newUserCallbackURL } : {}), ...(b.role ? { role: b.role } : {}) });
       go(`/api/auth/sign-in/social?${qs}`);
       return { data: { redirect: true }, error: null } as Result<{ redirect: boolean }>;
     },
   },
   signUp: {
-    email: (b: { name: string; email: string; password: string; username?: string; accountType?: string; callbackURL?: string }) => call("sign-up/email", { body: b }),
+    email: (b: { name: string; email: string; password: string; username?: string; accountType?: string; role?: string; callbackURL?: string }) => call("sign-up/email", { body: b }),
   },
   signOut: async (opts?: { fetchOptions?: { onSuccess?: () => void } }) => {
     const r = await call<{ success: boolean }>("sign-out", { body: {} });
     setState({ data: null, isPending: false });
+    // Close live chat for the old session (Realtime connection + polling), then start fresh as signed out.
+    const chat = useSocketStore.getState();
+    if (chat.socket) { chat.disconnect(); chat.connect(); }
     if (!r.error) opts?.fetchOptions?.onSuccess?.();
     return r;
   },

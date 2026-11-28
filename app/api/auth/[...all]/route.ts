@@ -11,6 +11,8 @@ import { NEXT_PUBLIC_BASE_URL } from "@/constants";
  */
 export const dynamic = "force-dynamic";
 
+/** Roles anyone can sign up as (the app's role picker). */
+const PUBLIC_ROLES = ["tenant", "landlord", "estate_manager", "artisan", "agent", "developer", "investor"];
 const HINT = "rc_user"; // non-secret routing hint for proxy.ts: "<accountType>:<role>"
 const PKCE = "rc_pkce";
 
@@ -73,7 +75,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ all: string
         const redirectTo = `${req.nextUrl.origin}/api/auth/callback/${provider}`;
         const { url } = await api("/auth/oauth/start", { body: { provider, redirectTo, codeChallenge: challenge }, auth: "none" });
         const res = NextResponse.redirect(url);
-        res.cookies.set(PKCE, JSON.stringify({ verifier, next: safeNext(q.get("callbackURL")), newUser: safeNext(q.get("newUserCallbackURL"), safeNext(q.get("callbackURL"))) }), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 });
+        const role = PUBLIC_ROLES.includes(q.get("role") ?? "") ? q.get("role") : undefined;
+        res.cookies.set(PKCE, JSON.stringify({ verifier, role, next: safeNext(q.get("callbackURL")), newUser: safeNext(q.get("newUserCallbackURL"), safeNext(q.get("callbackURL"))) }), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 });
         return res;
       }
       case "callback/google":
@@ -82,7 +85,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ all: string
         const saved = JSON.parse((await cookies()).get(PKCE)?.value ?? "null");
         (await cookies()).delete(PKCE);
         if (!code || !saved?.verifier) return NextResponse.redirect(absolute(req, `/api/auth/error?error=${encodeURIComponent(q.get("error_description") ?? "Google sign-in was cancelled")}`));
-        const out = await api("/auth/oauth/finish", { body: { code, codeVerifier: saved.verifier, source: "website" }, auth: "none" });
+        const out = await api("/auth/oauth/finish", { body: { code, codeVerifier: saved.verifier, source: "website", ...(saved.role ? { role: saved.role } : {}) }, auth: "none" });
         await signedIn(out.profile, out.session);
         return NextResponse.redirect(absolute(req, out.isNewUser ? saved.newUser : saved.next));
       }
@@ -119,7 +122,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ all: strin
       }
       case "sign-up/email": {
         await api("/web/auth/register", {
-          body: { name: b.name, email: b.email, password: b.password, username: b.username || undefined, accountType: b.accountType ?? "renter", callbackURL: b.callbackURL ? new URL(safeNext(b.callbackURL), NEXT_PUBLIC_BASE_URL).toString() : undefined },
+          body: { name: b.name, email: b.email, password: b.password, username: b.username || undefined, accountType: b.accountType ?? "renter", ...(PUBLIC_ROLES.includes(b.role) ? { role: b.role } : {}), callbackURL: b.callbackURL ? new URL(safeNext(b.callbackURL), NEXT_PUBLIC_BASE_URL).toString() : undefined },
           auth: "none",
         });
         return NextResponse.json({ user: null, token: null });

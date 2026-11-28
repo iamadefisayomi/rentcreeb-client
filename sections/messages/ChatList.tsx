@@ -126,9 +126,7 @@ function ChatItem({
 
         {/* Time + Seen Status */}
         <div className="flex flex-col items-end shrink-0 text-[10px] text-muted-foreground">
-          <p className="truncate max-w-[50px]">
-            {dayjs(lastMessage?.createdAt || chat.createdAt).format("h:mm A")}
-          </p>
+          <p className="whitespace-nowrap">{listTime(lastMessage?.createdAt || chat.createdAt)}</p>
           {lastMessage?.sender._id === currentUserId ? (
             lastMessage.status === "seen" ? (
               <CheckCheck className="text-blue-500 w-3" />
@@ -145,6 +143,16 @@ function ChatItem({
 // -----------------------------
 // Chat list
 // -----------------------------
+/** Short time for the list (like the app): 3:45 PM today, then Yesterday, a weekday, or a date. */
+function listTime(at?: string | Date | null) {
+  if (!at) return "";
+  const d = dayjs(at); const now = dayjs();
+  if (d.isSame(now, "day")) return d.format("h:mm A");
+  if (d.isSame(now.subtract(1, "day"), "day")) return "Yesterday";
+  if (now.diff(d, "day") < 7) return d.format("ddd");
+  return d.format("D/M/YY");
+}
+
 export default function ChatList({
   userChats,
   currentUserId,

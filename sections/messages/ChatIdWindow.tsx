@@ -8,7 +8,6 @@ import isYesterday from 'dayjs/plugin/isYesterday';
 import { AlertCircle, BadgeCheck, Check, CheckCheck, Clock, Download, FileText, Home, Loader2, X } from 'lucide-react';
 import { getAttachmentUrl, getOlderMessages, markAsSeen, sendAttachment, sendMessage as sendServerMessage } from '@/actions/chat';
 import useAlert from '@/hooks/useAlert';
-import { LabelSeparator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { useSocketStore } from '@/contexts/socketStore';
@@ -170,7 +169,7 @@ export default function ChatIdWindow({ chatId, initial }: { chatId: string; init
       </div>
 
       {/* Messages */}
-      <div ref={scroller} onScroll={onScroll} className="flex-1 space-y-2 overflow-y-auto bg-gray-50 p-4">
+      <div ref={scroller} onScroll={onScroll} className="flex-1 space-y-2 overflow-y-auto overflow-x-hidden bg-gray-50 p-4">
         <div ref={topSentinel} />
         {loadingOlder && <p className="flex items-center justify-center gap-1.5 py-1 text-[10px] text-muted-foreground"><Loader2 className="size-3 animate-spin" /> Loading earlier messages…</p>}
         {!hasMore && messages.length > 0 && <p className="py-1 text-center text-[10px] text-muted-foreground">Start of your conversation</p>}
@@ -182,12 +181,16 @@ export default function ChatIdWindow({ chatId, initial }: { chatId: string; init
           const label = !prev || !day.isSame(dayjs(prev.createdAt), 'day');
           return (
             <div key={String(m._id)}>
-              {label && <LabelSeparator className="text-[10px]" label={day.isToday() ? 'Today' : day.isYesterday() ? 'Yesterday' : day.format('D MMMM YYYY')} />}
+              {label && (
+                <div className="my-3 flex justify-center">
+                  <span className="whitespace-nowrap rounded-full bg-white px-3 py-1 text-[10px] font-medium text-muted-foreground shadow-sm">{day.isToday() ? 'Today' : day.isYesterday() ? 'Yesterday' : day.format('D MMMM YYYY')}</span>
+                </div>
+              )}
               <div className={cn('flex items-end gap-2', mine && 'flex-row-reverse')}>
                 {!mine && (
                   <Avatar className="size-6"><AvatarImage src={partner.image || ''} /><AvatarFallback className="text-[9px] uppercase">{partner.name.slice(0, 2)}</AvatarFallback></Avatar>
                 )}
-                <div className={cn('flex max-w-[75%] flex-col', mine && 'items-end')}>
+                <div className={cn('flex min-w-0 max-w-[75%] flex-col', mine && 'items-end')}>
                   {(() => {
                     const legacy = !m.attachment && isUrl(m.content) && m.messageType === 'image';
                     const photo = m.preview ?? (m.attachment?.type.startsWith('image/') ? m.attachmentUrl : legacy ? String(m.content) : null);
@@ -218,7 +221,7 @@ export default function ChatIdWindow({ chatId, initial }: { chatId: string; init
                       </>
                     );
                   })()}
-                  <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="mt-0.5 flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] text-muted-foreground">
                     {day.format('h:mm A')}
                     {mine && (m.failed ? (
                       <button type="button" onClick={() => retry(m)} className="flex items-center gap-0.5 text-red-600 hover:underline"><AlertCircle className="size-3" /> Not sent · Retry</button>

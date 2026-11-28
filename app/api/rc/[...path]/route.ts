@@ -12,6 +12,8 @@ const ALLOWED: { method: "GET" | "POST"; re: RegExp }[] = [
   { method: "GET", re: /^conversations\/[0-9a-f-]{36}$/ },
   { method: "GET", re: /^conversations\/[0-9a-f-]{36}\/messages$/ },
   { method: "GET", re: /^conversations\/[0-9a-f-]{36}\/activity$/ },
+  // One message: a fresh signed link for an attachment that arrived over Realtime.
+  { method: "GET", re: /^conversations\/[0-9a-f-]{36}\/messages\/[0-9a-f-]{36}$/ },
   { method: "POST", re: /^conversations\/[0-9a-f-]{36}\/typing$/ },
   { method: "POST", re: /^conversations\/[0-9a-f-]{36}\/read$/ },
 ];

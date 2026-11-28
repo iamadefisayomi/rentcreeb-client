@@ -24,10 +24,11 @@ export function useAuth () {
         isPending,
         error,
         refetchUser,
-        loginWithSocial: async (type: 'google' | 'facebook' | 'twitter') => {
+        loginWithSocial: async (type: 'google' | 'facebook' | 'twitter', role?: string) => {
             try {
                 const { data: res, error } = await authClient.signIn.social({
                     provider: type,
+                    role,
                     newUserCallbackURL: Routes.dashboard["account management"]["account information"],
                     callbackURL: Routes.home,
                 })
@@ -78,14 +79,15 @@ export function useAuth () {
                 return setAlert(err.message || 'server error', 'error')
             }
         },
-        emailSignup: async (data: {email: string, password: string, fullName: string, username: string, role: 'agent' | 'renter', setConfirmEmail: any}) => {
+        emailSignup: async (data: {email: string, password: string, fullName: string, username?: string, role: string, setConfirmEmail: any}) => {
             try {
                 const { data: res, error } = await authClient.signUp.email({
                     name: data.fullName,
                     email: data.email,
                     password: data.password,
-                    username: data.username,
-                    accountType: data.role,
+                    username: data.username || undefined,
+                    role: data.role,
+                    accountType: ['agent', 'landlord', 'estate_manager'].includes(data.role) ? (data.role === 'landlord' ? 'landlord' : 'agent') : 'renter',
                     callbackURL: Routes.dashboard["account management"]["account information"]
                 })
                 if (error) throw new Error(error.message)

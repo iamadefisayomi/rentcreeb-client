@@ -1,18 +1,20 @@
 import { create } from 'zustand';
 import { toWebMessage } from '@/lib/adapters';
+import { stopRealtime, subscribeInbox, subscribeMessageUpdates, typingChannel, type Unsub } from '@/lib/realtime';
 
 /**
- * Live chat updates. The website used its own socket.io server; chats now live in the RentCreeb backend (shared
- * with the app), so this store polls the backend through /api/rc/* and emits the same events the components
- * already listen to: newMessage, userTyping, messageSeen, userStatus, onlineUsers and unread:updated.
+ * Live chat for the website, the same as the app: Supabase Realtime delivers new messages, read receipts and
+ * typing instantly. The store emits the events the chat components listen to (newMessage, userTyping,
+ * messageSeen, userStatus, onlineUsers, unread:updated). Polling the backend through /api/rc/* stays as a
+ * fallback: fast while Realtime is down, and a slow background check (online status, list) while it is up.
  * Messages you send are added by the chat window itself, so only other people's messages are emitted.
  */
 type TypingUser = { id: string; name?: string };
 type Handler = (data: any) => void;
 
 /** Minimal socket.io-like emitter so `socket.on(...)` / `socket.off(...)` keep working. */
-class PollingSocket {
-  id = `poll-${Math.random().toString(36).slice(2, 8)}`;
+class ChatSocket {
+  id = `rt-${Math.random().toString(36).slice(2, 8)}`;
   connected = true;
   private handlers = new Map<string, Set<Handler>>();
   on(event: string, cb: Handler) { if (!this.handlers.has(event)) this.handlers.set(event, new Set()); this.handlers.get(event)!.add(cb); return this; }
@@ -32,7 +34,9 @@ const post = (path: string, body: unknown) => fetch(`/api/rc/${path}`, { method:
 const nameOf = (p: any) => (p ? [p.first_name, p.last_name].filter(Boolean).join(' ') || 'RentCreeb' : 'RentCreeb Support');
 
 type State = {
-  socket: PollingSocket | null;
+  socket: ChatSocket | null;
+  /** true while Supabase Realtime is connected (messages arrive instantly). */
+  live: boolean;
   connect: () => void;
   disconnect: () => void;
   joinChat: (chatId: string, userId?: string) => void;
@@ -54,13 +58,100 @@ export const useSocketStore = create<State>((set, getState) => {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let me: { id: string; name: string; image: string | null } | null = null;
   let activeChat: string | null = null;
-  const lastSeen = new Map<string, string>(); // conversation id → newest message id seen by this tab
+  const lastSeen = new Map<string, string>(); // conversation id → newest message id this tab knows about
   const ownSeen = new Map<string, boolean>(); // conversation id → my latest message already read?
+  const activeCursor = new Map<string, string>();
   let unreadKey = '';
   let lastTypingSent = 0;
   let stopped = false;
   let tickNo = 0;
   let conversationsCache: any[] = [];
+
+  // Realtime subscriptions.
+  let inboxUnsub: Unsub | null = null;
+  let chatUnsubs: Unsub[] = [];
+  let typing: ReturnType<typeof typingChannel> | null = null;
+  let inboxLive = false;
+  let listTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const peopleFor = (chatId: string) => {
+    const conv = conversationsCache.find((c: any) => c.id === chatId);
+    const other = { _id: conv?.other?.id ?? 'support', name: nameOf(conv?.other), image: conv?.other?.avatar_url ?? null };
+    return { other, people: { [me!.id]: { _id: me!.id, name: me!.name, image: me!.image }, [other._id]: other } as Record<string, any> };
+  };
+
+  /** Fetch the conversation list and publish unread counts (and new-message toasts when polling). */
+  async function refreshList(emitNew: boolean) {
+    const socket = getState().socket;
+    if (!socket || !me) return;
+    const conversations: any[] = ((await get('conversations')) ?? {}).conversations ?? [];
+    conversationsCache = conversations;
+    const unread = conversations.filter((c: any) => c.unreadCount > 0 && c.id !== activeChat)
+      .map((c: any) => ({ _id: { chatId: c.id, sender: c.other?.id ?? 'support' }, chatId: c.id, count: c.unreadCount, senderName: nameOf(c.other), senderId: c.other?.id ?? 'support' }));
+    const key = JSON.stringify(unread.map((u: any) => [u.chatId, u.count]));
+    if (key !== unreadKey) { unreadKey = key; socket.dispatch('unread:updated', unread); }
+    for (const c of conversations) {
+      const last = c.lastMessage;
+      if (!last) continue;
+      const known = lastSeen.get(c.id);
+      lastSeen.set(c.id, last.id);
+      if (!emitNew || !known || known === last.id || c.id === activeChat) continue;
+      if (last.sender_id !== me.id) socket.dispatch('newMessage', toWebMessage(last, c.id, peopleFor(c.id).people, me.id));
+    }
+  }
+  /** Several messages can arrive together: refresh the list once. */
+  const refreshListSoon = () => { if (listTimer) clearTimeout(listTimer); listTimer = setTimeout(() => { void refreshList(false).catch(() => {}); }, 400); };
+
+  /** A new message from Realtime (RLS: only my conversations). */
+  async function onRealtimeInsert(row: any) {
+    const socket = getState().socket;
+    if (!socket || !me || !row?.conversation_id) return;
+    const chatId = row.conversation_id as string;
+    if (lastSeen.get(chatId) === row.id) return;
+    lastSeen.set(chatId, row.id);
+    if (chatId === activeChat) activeCursor.set(chatId, row.id);
+    if (row.sender_id === me.id) { refreshListSoon(); return; } // mine: the chat window shows it already
+    if (!conversationsCache.some((c: any) => c.id === chatId)) await refreshList(false).catch(() => {}); // a new conversation
+    let m = row;
+    // Private attachments arrive as a storage path; get the message with its signed link.
+    if (row.attachment_path && !row.attachment_url) m = (await get(`conversations/${chatId}/messages/${row.id}`).catch(() => null))?.message ?? row;
+    socket.dispatch('newMessage', toWebMessage(m, chatId, peopleFor(chatId).people, me.id));
+    if (chatId === activeChat) { set({ typingUser: null }); } else refreshListSoon();
+  }
+
+  function startInbox() {
+    if (inboxUnsub || !me) return;
+    inboxUnsub = subscribeInbox(me.id, (row) => { void onRealtimeInsert(row); }, (ok) => {
+      const was = inboxLive;
+      inboxLive = ok;
+      set({ live: ok });
+      // Reconnected: catch up on anything missed while disconnected, then go back to the slow check.
+      if (ok && !was) { tickNo = 0; schedule(200); }
+      if (!ok && was) schedule(1000);
+    });
+  }
+
+  /** Realtime for the open chat: read receipts and typing. */
+  function joinRealtimeChat(chatId: string) {
+    chatUnsubs.forEach((u) => u()); chatUnsubs = [];
+    typing?.unsubscribe(); typing = null;
+    if (!me) return;
+    const myId = me.id;
+    chatUnsubs.push(subscribeMessageUpdates(chatId, (row) => {
+      if (row?.sender_id === myId && row?.read_at) {
+        const { other } = peopleFor(chatId);
+        ownSeen.set(chatId, true);
+        getState().socket?.dispatch('messageSeen', { chatId, userId: other._id });
+      }
+    }));
+    typing = typingChannel(chatId, myId, (isTyping) => {
+      if (!isTyping) return;
+      const { other } = peopleFor(chatId);
+      const u = { id: other._id, name: other.name };
+      set({ typingUser: u });
+      getState().socket?.dispatch('userTyping', { chatId, user: u });
+    });
+  }
 
   async function tick() {
     const socket = getState().socket;
@@ -70,65 +161,50 @@ export const useSocketStore = create<State>((set, getState) => {
         const s = await fetch('/api/auth/get-session', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
         if (!s?.user) return schedule(30_000); // signed out: check again later
         me = { id: s.user.id, name: s.user.name, image: s.user.image };
+        startInbox();
+        if (activeChat) joinRealtimeChat(activeChat);
       }
-      // With a chat open, the list (badges, other chats) refreshes every 4th tick; the open chat every tick.
       tickNo++;
-      const refreshList = !activeChat || tickNo % 4 === 1 || !conversationsCache.length;
-      const conversations: any[] = refreshList ? (((await get('conversations')) ?? {}).conversations ?? []) : conversationsCache;
-      if (refreshList) conversationsCache = conversations;
+      // Realtime up: the list is refreshed by events, so only an occasional check here.
+      // Realtime down: with a chat open, the list every 4th tick and the open chat every tick.
+      const refresh = inboxLive ? tickNo % 6 === 1 || !conversationsCache.length : !activeChat || tickNo % 4 === 1 || !conversationsCache.length;
+      if (refresh) await refreshList(!inboxLive);
 
-      // Unread badge / toasts.
-      const unread = conversations.filter((c: any) => c.unreadCount > 0 && c.id !== activeChat)
-        .map((c: any) => ({ _id: { chatId: c.id, sender: c.other?.id ?? 'support' }, chatId: c.id, count: c.unreadCount, senderName: nameOf(c.other), senderId: c.other?.id ?? 'support' }));
-      const key = JSON.stringify(unread.map((u: any) => [u.chatId, u.count]));
-      if (key !== unreadKey) { unreadKey = key; socket.dispatch('unread:updated', unread); }
-
-      for (const c of refreshList ? conversations : []) {
-        const last = c.lastMessage;
-        if (!last) continue;
-        const known = lastSeen.get(c.id);
-        lastSeen.set(c.id, last.id);
-        if (!known || known === last.id) continue; // first look, or nothing new
-        const other = { _id: c.other?.id ?? 'support', name: nameOf(c.other), image: c.other?.avatar_url ?? null };
-        const people = { [me.id]: { _id: me.id, name: me.name, image: me.image }, [other._id]: other };
-        if (c.id === activeChat) continue; // the open chat is handled below with every new message
-        if (last.sender_id !== me.id) socket.dispatch('newMessage', toWebMessage(last, c.id, people, me.id));
-      }
-
-      // The open chat: every new message from the other person, typing, online status and read receipts.
       if (activeChat) {
         const chatId = activeChat;
-        const conv = conversations.find((c: any) => c.id === chatId);
-        const other = { _id: conv?.other?.id ?? 'support', name: nameOf(conv?.other), image: conv?.other?.avatar_url ?? null };
-        const people = { [me.id]: { _id: me.id, name: me.name, image: me.image }, [other._id]: other };
-        const [{ messages = [] } = {}, activity] = await Promise.all([get(`conversations/${chatId}/messages?limit=20`), get(`conversations/${chatId}/activity`).catch(() => null)]);
-        const cursor = activeCursor.get(chatId);
-        const newestFirst = messages as any[];
-        if (cursor) {
-          const fresh = [];
-          for (const m of newestFirst) { if (m.id === cursor) break; fresh.push(m); }
-          for (const m of fresh.reverse()) if (m.sender_id !== me.id) socket.dispatch('newMessage', toWebMessage(m, chatId, people, me.id));
+        const { other, people } = peopleFor(chatId);
+        const [page, activity] = await Promise.all([
+          inboxLive ? Promise.resolve(null) : get(`conversations/${chatId}/messages?limit=20`),
+          get(`conversations/${chatId}/activity`).catch(() => null),
+        ]);
+        if (page) {
+          const newestFirst = (page.messages ?? []) as any[];
+          const cursor = activeCursor.get(chatId);
+          if (cursor) {
+            const fresh = [];
+            for (const m of newestFirst) { if (m.id === cursor) break; fresh.push(m); }
+            for (const m of fresh.reverse()) if (m.sender_id !== me.id) socket.dispatch('newMessage', toWebMessage(m, chatId, people, me.id));
+          }
+          if (newestFirst[0]) { activeCursor.set(chatId, newestFirst[0].id); lastSeen.set(chatId, newestFirst[0].id); }
+          const mineLatest = newestFirst.find((m) => m.sender_id === me!.id);
+          const read = !!mineLatest?.read_at;
+          if (read && ownSeen.get(chatId) === false) socket.dispatch('messageSeen', { chatId, userId: other._id });
+          ownSeen.set(chatId, read);
         }
-        if (newestFirst[0]) activeCursor.set(chatId, newestFirst[0].id);
-        const mineLatest = newestFirst.find((m) => m.sender_id === me!.id);
-        const read = !!mineLatest?.read_at;
-        if (read && ownSeen.get(chatId) === false) socket.dispatch('messageSeen', { chatId, userId: other._id });
-        ownSeen.set(chatId, read);
         if (activity?.visible) {
-          if (activity.typing) { const u = { id: other._id, name: other.name }; set({ typingUser: u }); socket.dispatch('userTyping', { chatId, user: u }); }
+          if (activity.typing && !inboxLive) { const u = { id: other._id, name: other.name }; set({ typingUser: u }); socket.dispatch('userTyping', { chatId, user: u }); }
           const online = getState().onlineUsers;
           const isOn = online.includes(other._id);
           if (activity.online && !isOn) { set({ onlineUsers: [...online, other._id] }); socket.dispatch('userStatus', { userId: other._id, status: 'online' }); socket.dispatch('onlineUsers', getState().onlineUsers); }
           if (!activity.online && isOn) { set({ onlineUsers: online.filter((id) => id !== other._id) }); socket.dispatch('userStatus', { userId: other._id, status: 'offline' }); socket.dispatch('onlineUsers', getState().onlineUsers); }
         }
       }
-      schedule(activeChat ? 2500 : 8000);
+      schedule(inboxLive ? (activeChat ? 15_000 : 45_000) : activeChat ? 2500 : 8000);
     } catch (e: any) {
       if (e?.status === 401) { me = null; return schedule(30_000); }
       schedule(15_000);
     }
   }
-  const activeCursor = new Map<string, string>();
   function schedule(ms: number) {
     if (timer) clearTimeout(timer);
     if (stopped) return;
@@ -136,25 +212,38 @@ export const useSocketStore = create<State>((set, getState) => {
   }
 
   onEmit = (event, data) => {
-    if (event === 'joinChat' && data?.chatId) { activeChat = data.chatId; activeCursor.delete(data.chatId); ownSeen.delete(data.chatId); tickNo = 0; schedule(500); }
-    if (event === 'userTyping' && data?.chatId && Date.now() - lastTypingSent > 2000) { lastTypingSent = Date.now(); void post(`conversations/${data.chatId}/typing`, { typing: true }); }
+    if (event === 'joinChat' && data?.chatId) {
+      if (activeChat !== data.chatId) { activeChat = data.chatId; if (me) joinRealtimeChat(data.chatId); }
+      activeCursor.delete(data.chatId); ownSeen.delete(data.chatId); tickNo = 0; schedule(300);
+    }
+    if (event === 'userTyping' && data?.chatId && Date.now() - lastTypingSent > 2000) {
+      lastTypingSent = Date.now();
+      typing?.send(true); // instant, to the app and other website tabs
+      void post(`conversations/${data.chatId}/typing`, { typing: true }); // for anyone still on polling
+    }
   };
 
   return {
     socket: null,
+    live: false,
     connect: () => {
       if (getState().socket) return;
       stopped = false;
-      const socket = new PollingSocket();
+      const socket = new ChatSocket();
       set({ socket });
       schedule(300);
     },
     disconnect: () => {
       stopped = true;
       if (timer) clearTimeout(timer);
+      if (listTimer) clearTimeout(listTimer);
+      inboxUnsub?.(); inboxUnsub = null; inboxLive = false;
+      chatUnsubs.forEach((u) => u()); chatUnsubs = [];
+      typing?.unsubscribe(); typing = null;
+      stopRealtime();
       getState().socket?.disconnect();
-      activeChat = null;
-      set({ socket: null });
+      activeChat = null; me = null;
+      set({ socket: null, live: false });
     },
     onlineUsers: [],
     typingUser: null,

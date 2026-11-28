@@ -37,9 +37,10 @@ const LabelSeparator = React.forwardRef(
   (
     { className, label }: LabelSeparator
   ) => (
-    <div className={`${className} inline-flex items-center justify-center w-full `}>
-    <hr className= {`w-full h-1 my-1`}/>
-    <div className="absolute px-4 -translate-x-1/2 left-1/2 bg-background">
+    // `relative` keeps the label centred on its own line (without it the label was placed against a parent further up).
+    <div className={`${className ?? ""} relative inline-flex w-full items-center justify-center`}>
+    <hr className="my-1 h-1 w-full"/>
+    <div className="absolute left-1/2 max-w-[80%] -translate-x-1/2 truncate whitespace-nowrap bg-background px-4">
         {label}
     </div>
 </div>

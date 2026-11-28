@@ -14,19 +14,25 @@ export const signupSchema = yup.object({
 
   fullName: yup
     .string()
-    .min(2, "A minimum of 2 characters is required for first name")
-    .max(50, 'Maximum of 20 characters')
-    .required('First name is required'),
+    .trim()
+    .min(2, "Enter your full name")
+    .max(120, 'Maximum of 120 characters')
+    .required('Enter your full name'),
+  // Optional, same rule as the backend: 3–30 letters, numbers, dots, dashes or underscores.
   username: yup
     .string()
-    .min(2, "A minimum of 2 characters is required for username")
-    .max(20, 'Maximum of 20 characters')
-    .required('Username is required'),
+    .trim()
+    .transform((v) => v || undefined)
+    .matches(/^[a-zA-Z0-9._-]{3,30}$/, { message: 'Username: 3–30 letters, numbers, dots, dashes or underscores', excludeEmptyString: true })
+    .optional(),
 
+  // Same rules as the backend (and the app).
   password: yup
     .string()
     .required('Password is required')
-    .min(8, 'Password must be at least 8 characters'),
+    .min(8, 'Password must be at least 8 characters')
+    .matches(/[A-Z]/, 'Include an uppercase letter')
+    .matches(/\d/, 'Include a number'),
 });
 
 export const resetPasswordSchema = yup.object({
