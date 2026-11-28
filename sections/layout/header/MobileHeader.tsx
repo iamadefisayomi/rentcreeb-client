@@ -217,7 +217,7 @@ export function DashboardNav({ setOpen }: { setOpen: Function }) {
                     </div>
                   </div>
                 ) : (
-                  Object.entries(items).map(([label, path], subIndex) => (
+                  Object.entries(items).filter(([label]) => !(label === "rentkeepa" && user?.accountType === "agent")).map(([label, path], subIndex) => (
                     <div
                       key={subIndex}
                       onClick={() => handleNavigation(path)}

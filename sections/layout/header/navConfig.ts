@@ -22,6 +22,10 @@ export const navConfig = [
     title: "Services",
     href: Routes.services,
   },
+  {
+    title: "RentKeepa",
+    href: Routes.rentkeepa,
+  },
   // {
   //   title: "Neighborhoods",
   //   href: Routes.neighborhoods,

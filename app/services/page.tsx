@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import {
   ArrowRight, BadgeCheck, BellRing, Building2, CalendarCheck, ClipboardCheck, FileText, Gavel, Hammer, HandCoins,
@@ -23,7 +24,7 @@ const AUDIENCES: Audience[] = [
       { icon: MapPinned, title: "Verified listings & map search", body: "Search homes for rent, sale and short let by area, budget and size, on a list or a map, with real photos from verified agents and landlords." },
       { icon: CalendarCheck, title: "Book inspections safely", body: "Pick a date, pay the inspection fee through RentCreeb and confirm the visit with a one-time code. The agent is only paid after the inspection happens." },
       { icon: Wallet, title: "Pay rent your way", body: "Pay rent and fees by card or bank transfer, spread rent into instalments where your landlord allows it, and keep every receipt." },
-      { icon: PiggyBank, title: "RentKeepa", body: "Set aside money towards your next rent on a schedule that suits you, then apply it to rent when it is due." },
+      { icon: PiggyBank, title: "RentKeepa", body: "Turn a large yearly rent into a structured savings plan: set a rent goal, save daily, weekly or monthly, and see how ready you are before rent is due." },
       { icon: Wrench, title: "Repairs & maintenance", body: "Report a problem with photos, track it to completion, and get it fixed by vetted artisans." },
       { icon: Receipt, title: "Bills & utilities", body: "Buy airtime and data, pay electricity and TV subscriptions without leaving the app." },
       { icon: Users, title: "Roommate matching", body: "Looking to share? Create a roommate profile and find people who fit your budget and lifestyle." },
@@ -68,6 +69,17 @@ const AUDIENCES: Audience[] = [
   },
 ];
 
+/** RentKeepa spotlight: wording from the RentKeepa product definition (official description, sections 4, 7 and 14). */
+const KEEPA_STEPS = [
+  { title: "Set a rent goal", body: "Enter your rent, renewal date and anything extra you need for moving, fees or emergencies." },
+  { title: "Get a savings plan", body: "RentKeepa works out how much to save daily, weekly or monthly to be ready in time." },
+  { title: "Save and track", body: "Contribute on schedule or whenever you have money, and watch your progress towards the target." },
+  { title: "Know your readiness", body: "See what is saved, what is left and whether you are on track, behind or ahead." },
+  { title: "Support if you need it", body: "Where available, eligible savers may explore rent financing from a third-party partner, subject to the partner's own assessment and approval." },
+];
+const KEEPA_IS = ["A rent savings and planning tool", "A clear tracker of your progress towards rent", "A way to build steady saving habits"];
+const KEEPA_IS_NOT = ["A loan, or a promise of loan approval", "A lender: any financing comes from a separate partner on its own terms", "A guarantee that you will never fall behind"];
+
 const STEPS = [
   { title: "Search", body: "Find a home that fits your budget and area from verified listings." },
   { title: "Inspect", body: "Book a viewing. Your fee is held safely until the inspection is confirmed with your code." },
@@ -110,9 +122,9 @@ export default function ServicesPage() {
           </div>
         </section>
 
-        {/* Services by audience */}
-        {AUDIENCES.map((a, i) => (
-          <section key={a.id} id={a.id} className={`w-full scroll-mt-20 px-4 py-14 md:py-20 ${i % 2 ? "bg-slate-50" : "bg-white"}`}>
+        {/* Services by audience (RentKeepa spotlight after the renters section) */}
+        {AUDIENCES.map((a, i) => (<Fragment key={a.id}>
+          <section id={a.id} className={`w-full scroll-mt-20 px-4 py-14 md:py-20 ${i % 2 ? "bg-slate-50" : "bg-white"}`}>
             <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
               <div className="flex max-w-xl flex-col gap-2">
                 <p className="text-xs font-medium uppercase text-primary">{a.kicker}</p>
@@ -132,7 +144,8 @@ export default function ServicesPage() {
               </div>
             </div>
           </section>
-        ))}
+          {a.id === "renters" && <RentKeepaSpotlight />}
+        </Fragment>))}
 
         {/* How renting works */}
         <section className="w-full bg-slate-950 px-4 py-14 md:py-20">
@@ -185,5 +198,55 @@ export default function ServicesPage() {
         <AppDownload />
       </div>
     </BaseLayout>
+  );
+}
+
+function RentKeepaSpotlight() {
+  return (
+    <section id="rentkeepa" className="w-full scroll-mt-20 bg-gradient-to-br from-blue-950 via-slate-950 to-slate-950 px-4 py-14 md:py-20">
+      <div className="mx-auto flex w-full max-w-8xl flex-col gap-10">
+        <div className="grid items-end gap-6 md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-medium uppercase text-primary">RentKeepa by RentCreeb</p>
+            <h2 className="text-2xl font-semibold text-white md:text-3xl">Rent smarter. Save consistently. Stay housed.</h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-400">
+            Many people earn monthly but pay rent yearly. RentKeepa turns that large payment into a structured savings plan, so you prepare all year instead of scrambling when rent is due.
+          </p>
+        </div>
+
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {KEEPA_STEPS.map((s, i) => (
+            <li key={s.title} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4">
+              <span className="text-[11px] font-semibold text-primary">Step {i + 1}</span>
+              <h3 className="text-sm font-semibold text-white">{s.title}</h3>
+              <p className="text-[11px] leading-relaxed text-slate-400">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+            <h3 className="mb-3 text-xs font-semibold text-white">RentKeepa is</h3>
+            <ul className="flex flex-col gap-2">
+              {KEEPA_IS.map((t) => <li key={t} className="flex items-start gap-2 text-[11px] text-slate-300"><BadgeCheck className="mt-px size-3.5 shrink-0 text-emerald-400" />{t}</li>)}
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+            <h3 className="mb-3 text-xs font-semibold text-white">RentKeepa is not</h3>
+            <ul className="flex flex-col gap-2">
+              {KEEPA_IS_NOT.map((t) => <li key={t} className="flex items-start gap-2 text-[11px] text-slate-300"><span aria-hidden className="mt-px flex size-3.5 shrink-0 items-center justify-center rounded-full border border-slate-500 text-[9px] leading-none text-slate-400">✕</span>{t}</li>)}
+            </ul>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link href={Routes.rentkeepa}><Button className="h-10 text-xs">Learn about RentKeepa <ArrowRight className="ml-1 size-3.5" /></Button></Link>
+          <Link href={Routes.dashboard.engagement.rentkeepa}><Button variant="outline" className="h-10 border-white/20 bg-transparent text-xs text-white hover:bg-white/10 hover:text-white">Create your rent goal</Button></Link>
+        </div>
+        <p className="text-[10px] leading-relaxed text-slate-500">
+          RentCreeb is not a lender. Savings and any financing are provided with licensed financial partners under their own terms; financing is optional, subject to availability, eligibility and the partner's approval, and is never guaranteed.
+        </p>
+      </div>
+    </section>
   );
 }

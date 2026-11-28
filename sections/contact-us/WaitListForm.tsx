@@ -1,309 +1,184 @@
-import { yupResolver } from "@hookform/resolvers/yup"
-import { useForm } from "react-hook-form"
-import yup from 'yup'
-import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { contactFormSchema, waitListFormSchema } from "./formSchema"
-import { Textarea } from "@/components/ui/textarea"
-import useAlert from "@/hooks/useAlert"
-import { sendEmail } from "@/actions/sendEmail"
-import { Construction, House, Key, MoveRight, Wrench } from "lucide-react"
-import AddressAutocomplete from "../Autocomplete/AddressAutocomplete"
-import { useEffect, useState } from "react"
-import { joinWaitlist } from "@/actions/waitlist"
-import { cn } from "@/lib/utils"
-import { Checkbox } from "@/components/ui/checkbox"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+"use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import yup from "yup";
+import { Briefcase, Check, CheckCircle2, Construction, Copy, House, Key, Share2, Wrench } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import useAlert from "@/hooks/useAlert";
+import { joinWaitlist } from "@/actions/waitlist";
+import { cn } from "@/lib/utils";
+import AddressAutocomplete from "../Autocomplete/AddressAutocomplete";
+import { waitListFormSchema } from "./formSchema";
 
+/** Who people are (saved as `iAm` on the waitlist contact; the admin groups by it). */
+const ROLES = [
+  { value: "renter / tenant", label: "Renter / tenant", icon: Key },
+  { value: "landlord", label: "Landlord", icon: House },
+  { value: "agent / estate manager", label: "Agent / estate manager", icon: Briefcase },
+  { value: "artisan / service provider", label: "Artisan / service provider", icon: Wrench },
+  { value: "property developer", label: "Property developer", icon: Construction },
+];
 
-export default function WaitListForm () {
+/** What they want from RentCreeb (saved as `interest`). */
+const INTERESTS = [
+  "verified landlords & tenants",
+  "digital rental agreements",
+  "property management systems",
+  "maintenance request & tracking",
+  "verified artisan networks",
+  "rent savings - RentKeepa",
+];
 
-    const form = useForm<yup.InferType<typeof waitListFormSchema>>({
-        resolver: yupResolver(waitListFormSchema),
-        defaultValues: {}
-      })
+type Values = yup.InferType<typeof waitListFormSchema>;
 
-    const [location, setLocation] = useState<any>({});
-      useEffect(() => {
-        form.setValue("state", location.state || "");
-        form.setValue("lga", location.lga || "");
-        form.setValue("city", location.ward || "");
-      }, [location, form]);
+export default function WaitListForm() {
+  const form = useForm<Values>({ resolver: yupResolver(waitListFormSchema), defaultValues: { interest: [] } });
+  const [location, setLocation] = useState<any>({});
+  const [joined, setJoined] = useState<string | null>(null);
+  const { setAlert } = useAlert();
 
-    const {setAlert} = useAlert()
+  useEffect(() => {
+    form.setValue("state", location?.state || "");
+    form.setValue("lga", location?.lga || "");
+    form.setValue("city", location?.ward || "");
+  }, [location, form]);
 
-    async function onSubmit(data: yup.InferType<typeof waitListFormSchema>) {
-        console.log(data)
-        try {
-            const response = await joinWaitlist(data);
+  async function onSubmit(data: Values) {
+    const res = await joinWaitlist({ ...data, source: "website-waitlist" });
+    if (!res.success) {
+      setAlert(res.message || "Could not join the waitlist. Please try again.", /already/i.test(res.message ?? "") ? "info" : "error");
+      return;
+    }
+    setJoined(data.name.split(/\s+/)[0] || "there");
+  }
 
-            if (!response.success) {
-            throw new Error(response.message);
-            }
+  if (joined) return <Joined name={joined} />;
 
-            setAlert(
-            "🎉 You're officially on the RentCreeb 2.0 waitlist!",
-            "success"
-            );
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex w-full flex-col gap-6 rounded-2xl border bg-white p-5 md:p-8" noValidate>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-sm font-semibold text-slate-800">Secure your spot</h2>
+          <p className="text-xs text-muted-foreground">Takes about a minute. We’ll contact you directly when onboarding opens.</p>
+        </div>
 
-            form.reset({
-                name: "",
-                phone: "",
-                message: "",
-                email: "",
-                state: "",
-                lga: "",
-                city: "",
-                iAm: "",
-                interest: []
-            });
-            setLocation({});
-        } catch (err: any) {
-            setAlert(err.message || "Something went wrong.", "error");
-        }
-        }
+        <FormField control={form.control} name="iAm" render={({ field }) => (
+          <FormItem className="w-full">
+            <FormLabel className="text-xs">I am a… <span className="text-red-500">*</span></FormLabel>
+            <FormControl>
+              <div role="radiogroup" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                {ROLES.map(({ value, label, icon: Icon }) => {
+                  const on = field.value === value;
+                  return (
+                    <button key={value} type="button" role="radio" aria-checked={on} onClick={() => field.onChange(value)}
+                      className={cn("flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition-colors", on ? "border-primary bg-primary text-white" : "bg-white text-slate-700 hover:border-primary hover:bg-primary/5")}>
+                      <Icon className="size-5" />
+                      <span className="text-[11px] font-medium leading-tight">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )} />
 
-    return (
-        <Form {...form}>
-            <form  onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col items-start gap-8  w-full border rounded-2xl px-3 md:p-10 py-8 bg-white">
-                <span className="flex flex-col gap-1">
-                    <h2 className='text-[16px] font-bold w-full'>Secure your spot</h2>
-                    <p className="text-gray-500 text-[11px] text-center w-full">Takes about a minute. We'll reach out directly as onboarding opens.</p>
-                </span>
+        <div className="grid w-full gap-4 sm:grid-cols-2">
+          <FormField control={form.control} name="name" render={({ field }) => (
+            <FormItem><FormLabel className="text-xs">Full name <span className="text-red-500">*</span></FormLabel>
+              <FormControl><Input autoComplete="name" placeholder="Adaeze Okonkwo" {...field} /></FormControl><FormMessage /></FormItem>
+          )} />
+          <FormField control={form.control} name="email" render={({ field }) => (
+            <FormItem><FormLabel className="text-xs">Email address <span className="text-red-500">*</span></FormLabel>
+              <FormControl><Input type="email" autoComplete="email" placeholder="you@example.com" {...field} /></FormControl><FormMessage /></FormItem>
+          )} />
+          <FormField control={form.control} name="phone" render={({ field }) => (
+            <FormItem><FormLabel className="text-xs">Phone number <span className="text-red-500">*</span></FormLabel>
+              <FormControl><Input type="tel" autoComplete="tel" placeholder="0812 345 6789" {...field} /></FormControl><FormMessage /></FormItem>
+          )} />
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-medium text-slate-800">City / location</span>
+            <AddressAutocomplete setLocation={setLocation} />
+          </div>
+        </div>
 
-                <div className="w-full grid grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                            <FormItem className="w-full">
-                            <FormLabel>Full Name<span className="text-red-500">{"*"}</span></FormLabel>
-                            <FormControl>
-                                <Input placeholder="Adaeze okonkwo" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-
-                    <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                            <FormItem className="w-full">
-                            <FormLabel>Email Address<span className="text-red-500">{"*"}</span></FormLabel>
-                            <FormControl>
-                                <Input type="email" placeholder="adaezeokonkwo@rentcreeb.com" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+        <FormField control={form.control} name="interest" render={({ field }) => {
+          const value: string[] = field.value || [];
+          return (
+            <FormItem className="w-full">
+              <FormLabel className="text-xs">What are you most interested in? <span className="text-red-500">*</span></FormLabel>
+              <FormControl>
+                <div className="flex flex-wrap gap-2">
+                  {INTERESTS.map((i) => {
+                    const on = value.includes(i);
+                    return (
+                      <button key={i} type="button" aria-pressed={on} onClick={() => field.onChange(on ? value.filter((v) => v !== i) : [...value, i])}
+                        className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium capitalize transition-colors", on ? "border-primary bg-primary/10 text-primary" : "bg-white text-slate-700 hover:border-primary")}>
+                        {on && <Check className="size-3" />}{i.replace(" - ", " · ")}
+                      </button>
+                    );
+                  })}
                 </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          );
+        }} />
 
-                <div className="w-full grid grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="phone"
-                        render={({ field }) => (
-                            <FormItem className="w-full">
-                            <FormLabel>Phone Number<span className="text-red-500">{"*"}</span></FormLabel>
-                            <FormControl>
-                                <Input placeholder="08123456789" {...field} type="tel" />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+        <FormField control={form.control} name="message" render={({ field }) => (
+          <FormItem className="w-full"><FormLabel className="text-xs">Anything you’d like us to know? <span className="font-normal text-muted-foreground">(optional)</span></FormLabel>
+            <FormControl><Textarea rows={3} placeholder="Tell us about your property, your rental needs or the services you offer." {...field} /></FormControl><FormMessage /></FormItem>
+        )} />
 
-                    <div className="w-full flex flex-col gap-1">
-                        <p className="text-[11px] font-medium text-slate-800">City / Location <span className="text-red-500">{"*"}</span></p>
-                        <AddressAutocomplete setLocation={setLocation} />
-                    </div>
-                </div>
-
-                    <FormField
-                    control={form.control}
-                    name="iAm"
-                    render={({ field }) => {
-                        const valueArray = field.value || [];
-
-                        return (
-                        <FormItem className="w-full">
-                            <FormLabel className="text-xs font-semibold md-1">
-                            I am a...{" "}
-                            <span className="text-red-500">
-                                *
-                            </span>
-                            </FormLabel>
-
-                            <FormControl>
-                            <ul className="grid gap-4 md:grid-cols-4">
-                            {_iAm.map((item) => (
-                                <li key={item.title}>
-                                {/* Hidden radio */}
-                                <input
-                                    id={item.title}
-                                    type="radio"
-                                    name={field.name}
-                                    value={item.title}
-                                    // checked={field.value === item.title}
-                                    onChange={() => field.onChange(item.title)}
-                                    className="peer hidden"
-                                />
-
-                                {/* Entire card becomes the radio */}
-                                <label
-                                    htmlFor={item.title}
-                                    className="
-                                    flex-col
-                                    flex cursor-pointer items-center gap-4 rounded-xl border
-                                    border-slate-200 bg-white p-5 transition-all
-                                    hover:border-primary hover:bg-primary/5
-                                    text-slate-700
-
-                                    peer-checked:border-primary
-                                    peer-checked:bg-primary
-                                    peer-checked:text-white
-                                    peer-checked:ring-2
-                                    peer-checked:ring-primary/20
-                                    "
-                                >
-                                    <div className="flex h-12 w-12  items-center justify-center rounded-lg">
-                                    {item.icon}
-                                    </div>
-
-                                    <div>
-                                    <p className="font-semibold capitalize text-[11px]  ">{item.title}</p>
-                                    </div>
-                                </label>
-                                </li>
-                            ))}
-                            </ul>
-                        </FormControl>
-
-                            <FormMessage />
-                        </FormItem>
-                        );
-                    }}
-                    />
-
-
-                <FormField
-                    control={form.control}
-                    name="interest"
-                    render={({ field }) => {
-                        const valueArray = field.value || [];
-
-                        return (
-                        <FormItem className="w-full">
-                            <FormLabel className="text-xs font-semibold capitalize">
-                            Area of interest{" "}
-                            <span className="text-[10px] font-light">
-                                (Select all that apply)
-                            </span>
-                            </FormLabel>
-
-                            <div className="mt-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {_areaOfInterest.map((interest) => (
-                                <label
-                                key={interest}
-                                htmlFor={interest}
-                                className="flex items-center cursor-pointer space-x-3 border border-slate-300 p-3 rounded-xl"
-                                >
-                                <Checkbox
-                                    id={interest}
-                                    checked={valueArray.includes(interest)}
-                                    onCheckedChange={(checked) => {
-                                    if (checked) {
-                                        field.onChange([...valueArray, interest]);
-                                    } else {
-                                        field.onChange(
-                                        valueArray.filter(
-                                            (item: string) => item !== interest
-                                        )
-                                        );
-                                    }
-                                    }}
-                                />
-
-                                <p
-                                    className="leading-none text-slate-700 cursor-pointer capitalize text-[11px] font-medium"
-                                >
-                                    {interest}
-                                </p>
-                                </label>
-                            ))}
-                            </div>
-
-                            <FormMessage />
-                        </FormItem>
-                        );
-                    }}
-                    />
-
-                
-
-                <FormField
-                    control={form.control}
-                    name="message"
-                    render={({ field }) => (
-                        <FormItem className="w-full">
-                        <FormLabel>Anything you'd like to let us know <span className="text-[10px] font-light">{"(optional)"}</span></FormLabel>
-                        <FormControl>
-                            <Textarea placeholder="Tell us about your property needs, what you're hoping to find, or anything else..." {...field} rows={6} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <Button type='submit' loading={form.formState.isSubmitting} className="w-full md:h-12">
-                    {
-                        form.formState.isSubmitting ? (
-                            <span className="flex items-center gap-2">Joining the waitlist... </span>
-                        ) : (
-                            <span className="flex items-center gap-2">Join the waitlist <MoveRight className="size-4" /> </span>
-                        )
-                    }
-                </Button>
-
-                <p className="text-gray-500 text-xs text-center w-full">No spam. We'll only reach out when it matters.</p>
-
-            </form>
-        </Form>
-    )
+        <div className="flex w-full flex-col gap-2">
+          <Button type="submit" className="h-11 w-full text-xs" loading={form.formState.isSubmitting}>Join the waitlist</Button>
+          <p className="text-center text-[11px] text-muted-foreground">
+            We’ll only use your details to contact you about RentCreeb. See our <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
+          </p>
+        </div>
+      </form>
+    </Form>
+  );
 }
 
-
-const _areaOfInterest = [
-    "verified landlords & tenants",
-    "digital rental aggreements",
-    "property management systems",
-    "maintenance request & tracking",
-    "verified artisan networks",
-    "rent savings - RentKeepa"
-]
-
-const _iAm = [
-    {
-        title: 'landlord', icon: <House />
-    },
-    {
-        title: 'renter / tenant', icon: <Key />
-    },
-    {
-        title: 'artisan / service provider', icon: <Wrench />
-    },
-    {
-        title: 'property developer', icon: <Construction />
-    },
-]
+/** Shown after joining: what happens next, and a link to share. */
+function Joined({ name }: { name: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = typeof window !== "undefined" ? `${window.location.origin}/waitlist` : "https://www.rentcreeb.com/waitlist";
+  const text = "I just joined the RentCreeb waitlist: verified homes, safe rent payments, RentKeepa savings and reliable repairs in one place. Join here:";
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ } };
+  return (
+    <div className="flex w-full flex-col items-center gap-5 rounded-2xl border bg-white p-6 text-center md:p-10">
+      <span className="flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="size-7" /></span>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-slate-800">You’re on the list, {name}! 🎉</h2>
+        <p className="text-xs text-muted-foreground">Check your inbox for a welcome email (and your spam folder, just in case).</p>
+      </div>
+      <ol className="flex w-full max-w-md flex-col gap-3 text-left">
+        {[
+          ["We review your sign-up", "So we can invite you with the right tools for you."],
+          ["You get early access", "We email you as soon as onboarding opens in your area."],
+          ["You help shape RentCreeb", "Early members get to share feedback before public launch."],
+        ].map(([t, d], i) => (
+          <li key={t} className="flex gap-3 rounded-xl bg-slate-50 p-3">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white">{i + 1}</span>
+            <span><span className="block text-xs font-semibold text-slate-800">{t}</span><span className="text-[11px] text-muted-foreground">{d}</span></span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap justify-center gap-2">
+        <a href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer">
+          <Button variant="outline" className="h-10 text-xs"><Share2 className="mr-1 size-3.5" /> Share on WhatsApp</Button>
+        </a>
+        <Button variant="outline" className="h-10 text-xs" onClick={copy}>{copied ? <><Check className="mr-1 size-3.5" /> Copied</> : <><Copy className="mr-1 size-3.5" /> Copy link</>}</Button>
+        <Link href="/"><Button variant="ghost" className="h-10 text-xs">Back to home</Button></Link>
+      </div>
+    </div>
+  );
+}

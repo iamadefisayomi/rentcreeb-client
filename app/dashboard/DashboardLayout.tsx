@@ -127,6 +127,7 @@ const Navigation = ({ activeDiv, setActiveDiv, role }: NavigationProps) => {
 
             {
               Object.entries(items)
+                .filter(([label]) => !(label === "rentkeepa" && role === "agent"))
                 .map(([label, path], subIndex) => (
                   <Link href={path} key={subIndex} onClick={() => setActiveDiv({ title: label, url: path })}>
                     <div

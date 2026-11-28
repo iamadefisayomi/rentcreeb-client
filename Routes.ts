@@ -30,6 +30,7 @@ const Routes = {
   calculator: '/mortgage/calculator?status=coming-soon',
   map: "/map",
   gallery: '/gallery',
+  rentkeepa: '/rentkeepa',
 
   // Dashboard
   dashboard: {
@@ -48,6 +49,7 @@ const Routes = {
             message: '/dashboard/engagement/message',
             reviews: '/dashboard/engagement/reviews',
             favourites: '/dashboard/engagement/favourites',
+            rentkeepa: '/dashboard/engagement/rentkeepa',
         },
         settings: {
             'alarm & nofitications': '/dashboard/settings/notifications',
