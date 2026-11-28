@@ -1,35 +1,25 @@
-import AccountInformation from "@/sections/dashboard/AccountInformation";
 import { Metadata } from "next";
-import Verification, { TrustScore } from "./Verification";
-import { getCurrentUser, getUserTrustScore } from "@/actions/auth";
-import { BetterAuthUser } from "@/types/betterAuthType";
 import { redirect } from "next/navigation";
+import AccountInformation from "@/sections/dashboard/AccountInformation";
+import { getCurrentUser } from "@/actions/auth";
+import { getVerification } from "@/actions/verification";
+import { BetterAuthUser } from "@/types/betterAuthType";
 import Routes from "@/Routes";
+import { ProfileStrength, strengthItems, VerificationSummary } from "./Verification";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
-
-export const metadata: Metadata = {
-  title: "Account - Profile",
-  description: "Manage all your activities here",
-};
+export const metadata: Metadata = { title: "Account - Profile", description: "Manage your profile and identity verification" };
 
 export default async function Page() {
-  const userResponse = await getCurrentUser();
-  const user = userResponse?.data;
-  const userScoreResponse = await getUserTrustScore();
-  const userScore = userScoreResponse?.data;
-
-  if (!user) {return redirect(Routes.login)}
+  const [{ data: user }, v] = await Promise.all([getCurrentUser(), getVerification()]);
+  if (!user) redirect(Routes.login);
+  const verified = !!user.ninVerified || (v.success && v.data.ninVerified);
+  const inReview = v.success && v.data.inReview;
 
   return (
-    <div className="w-full flex flex-col gap-4">
-      {user?.accountType === "agent" && (
-        <>
-          <Verification title="identity verification" userScore={userScore?.score} />
-          <TrustScore userScore={userScore?.score} />
-        </>
-      )}
+    <div className="flex w-full flex-col gap-4">
+      <VerificationSummary verified={verified} inReview={inReview} />
+      <ProfileStrength items={strengthItems(user, verified)} />
       <AccountInformation title="account information" user={user as BetterAuthUser} />
     </div>
   );

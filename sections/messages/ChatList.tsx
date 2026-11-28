@@ -117,7 +117,9 @@ function ChatItem({
             <p className="text-[10px] text-muted-foreground truncate">
               {isTyping
                 ? `${typingUser?.name.split(" ")[0]} is typing...`
-                : lastMessage?.content || "Start chatting..."}
+                : lastMessage?.content && !/^https?:\/\//.test(String(lastMessage.content)) ? lastMessage.content
+                : (lastMessage as any)?.attachment ? ((lastMessage as any).attachment.type?.startsWith("image/") ? "📷 Photo" : `📎 ${(lastMessage as any).attachment.name}`)
+                : (lastMessage as any)?.messageType === "image" ? "📷 Photo" : "Start chatting..."}
             </p>
           </div>
         </div>

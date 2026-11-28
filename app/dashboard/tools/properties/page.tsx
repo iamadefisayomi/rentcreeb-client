@@ -1,14 +1,11 @@
-import { getCurrentUserProperties } from "@/actions/properties";
-import MyProperty from "@/sections/dashboard/MyProperties";
 import { Metadata } from "next";
+import { getMyListings } from "@/actions/listings";
+import MyListings from "@/sections/dashboard/MyListings";
 
-export const metadata: Metadata = {
-    title: "Tools - My properties",
-    description: "Manage all your activities here",
-  };
-  
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "My properties", description: "Manage your RentCreeb listings" };
 
-export default async function Page () {
-  const properties = (await getCurrentUserProperties()).data || []
-    return <MyProperty properties={properties as any[]}/>
+export default async function Page() {
+  const r = await getMyListings();
+  return <MyListings listings={r.success ? r.data : []} error={r.success ? undefined : r.message} />;
 }

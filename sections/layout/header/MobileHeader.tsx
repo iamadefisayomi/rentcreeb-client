@@ -29,6 +29,7 @@ import { useAuth } from "@/hooks/useAuth";
 import MessageNotification from "@/components/MessageNotification";
 import { cn } from "@/lib/utils";
 import { NoUser } from "./userMenu";
+import { navFor } from "@/sections/dashboard/nav";
 
 export default function MobileHeader() {
   const [open, setOpen] = useState(false);
@@ -182,59 +183,31 @@ export default function MobileHeader() {
 export function DashboardNav({ setOpen }: { setOpen: Function }) {
   const router = useRouter();
   const { user } = useAuth();
-
   const handleNavigation = (path: string) => {
     router.push(path);
     setTimeout(() => setOpen(false), 100);
   };
 
+  // Same items as the desktop dashboard sidebar (sections/dashboard/nav.ts).
   return (
     <Accordion type="multiple" className="w-full gap-0">
       <div className="h-12 px-4 flex items-center gap-2 bg-muted">
-        <h2 className="text-xs text-gray-600 font-semibold uppercase">
-          Dashboard
-        </h2>
+        <h2 className="text-xs text-gray-600 font-semibold uppercase">Dashboard</h2>
         <Wrench className="w-4 text-primary" />
       </div>
-
-      {Object.entries(Routes.dashboard).map(([section, items], index) => {
-        if (section === "professional tools" && user?.accountType !== "agent")
-          return null;
-        return (
-          <div key={index} className="w-full">
-            <AccordionItem value={section}>
-              <AccordionTrigger className="w-full font-medium text-[11px] rounded-none hover:no-underline hover:bg-slate-100 text-gray-700 p-4 pl-6 border-b capitalize">
-                {section}
-              </AccordionTrigger>
-
-              <AccordionContent>
-                {typeof items === "string" ? (
-                  <div onClick={() => handleNavigation(items)}>
-                    <div className="w-full hover:border-primary border-b p-4 h-[45px] text-muted-foreground flex items-center duration-100 hover:text-primary cursor-pointer">
-                      <p className="text-[11px] font-medium capitalize pl-6">
-                        {section}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  Object.entries(items).filter(([label]) => !(label === "rentkeepa" && user?.accountType === "agent")).map(([label, path], subIndex) => (
-                    <div
-                      key={subIndex}
-                      onClick={() => handleNavigation(path)}
-                    >
-                      <div className="w-full hover:border-primary text-muted-foreground duration-100 border-b p-4 h-[45px] flex items-center hover:text-primary cursor-pointer">
-                        <p className="text-[11px] font-medium capitalize pl-6">
-                          {label}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          </div>
-        );
-      })}
+      {navFor(user?.accountType).map((g) => (
+        <AccordionItem key={g.title} value={g.title}>
+          <AccordionTrigger className="w-full font-medium text-[11px] rounded-none hover:no-underline hover:bg-slate-100 text-gray-700 p-4 pl-6 border-b capitalize">{g.title}</AccordionTrigger>
+          <AccordionContent>
+            {g.items.map((item) => (
+              <button key={item.href} type="button" onClick={() => handleNavigation(item.href)}
+                className="w-full hover:border-primary text-muted-foreground duration-100 border-b p-4 h-[45px] flex items-center gap-2 pl-8 hover:text-primary">
+                <item.icon className="size-4" /><span className="text-[11px] font-medium">{item.label}</span>
+              </button>
+            ))}
+          </AccordionContent>
+        </AccordionItem>
+      ))}
     </Accordion>
   );
 }

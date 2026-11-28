@@ -3,7 +3,7 @@
 import { api, fail, getMyProfile } from "@/lib/backend";
 
 /** Payments made by the signed-in user (subscriptions, inspection fees, rent, bills…), from the RentCreeb backend. */
-export type TransactionStatus = "success" | "pending" | "failed";
+export type TransactionStatus = "success" | "pending" | "failed" | "refunded";
 export type Transaction = {
   id: string;
   reference: string;
@@ -33,8 +33,9 @@ export type TransactionDetail = Transaction & {
 const PURPOSE: Record<string, string> = {
   subscription: "Subscription", inspection: "Inspection Booking", rent: "Rent Payment", rentsave: "RentKeepa Deposit",
   job_escrow: "Repair Job Payment", job_topup: "Repair Job Top-up", bill: "Bill Payment",
+  utility: "Airtime, Data & Utilities", wallet_topup: "Wallet Top-up", nin_verification: "NIN Verification",
 };
-const statusOf = (s: string): TransactionStatus => (s === "success" ? "success" : s === "pending" ? "pending" : "failed");
+const statusOf = (s: string): TransactionStatus => (s === "success" ? "success" : s === "pending" ? "pending" : s === "refunded" || s === "reversed" ? "refunded" : "failed");
 const channelLabel = (c?: string | null) =>
   !c ? null : c === "card" ? "Card" : c === "bank_transfer" || c === "bank" ? "Bank Transfer" : c === "ussd" ? "USSD" : c === "wallet" ? "Wallet" : c.replace(/_/g, " ").replace(/\b\w/g, (x) => x.toUpperCase());
 

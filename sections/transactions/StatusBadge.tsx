@@ -1,24 +1,18 @@
 import { cn } from "@/lib/utils";
 
-/** Success / Pending / Failed / Active pill (Figma "StatusBadge"). */
+/** Payment status pill. */
 const STYLES: Record<string, string> = {
-  success: "bg-[#f0fdf4] border-[#b9f8cf] text-[#008236]",
-  pending: "bg-[#fefce8] border-[#fff085] text-[#a65f00]",
-  failed: "bg-[#fef2f2] border-[#ffc9c9] text-[#c10007]",
-  active: "bg-[#eff6ff] border-[#bedbff] text-[#2e62ff]",
+  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  pending: "border-amber-200 bg-amber-50 text-amber-700",
+  failed: "border-red-200 bg-red-50 text-red-700",
+  refunded: "border-slate-200 bg-slate-100 text-slate-600",
+  active: "border-blue-200 bg-blue-50 text-primary",
 };
-const LABEL: Record<string, string> = { success: "Success", pending: "Pending", failed: "Failed", active: "Active" };
+const LABEL: Record<string, string> = { success: "Successful", pending: "Pending", failed: "Failed", refunded: "Refunded", active: "Active" };
 
-export default function StatusBadge({ status, size = "sm", className }: { status: keyof typeof STYLES | string; size?: "sm" | "md"; className?: string }) {
+export default function StatusBadge({ status, size = "sm", className }: { status: string; size?: "sm" | "md"; className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center justify-center rounded-full border font-medium whitespace-nowrap",
-        size === "sm" ? "h-[25px] px-[9px] text-[10px] leading-[15px] tracking-[-0.24px]" : "h-[32px] px-[13px] text-[12px] leading-[18px] tracking-[-0.24px]",
-        STYLES[status] ?? STYLES.pending,
-        className,
-      )}
-    >
+    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full border font-medium", size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]", STYLES[status] ?? STYLES.pending, className)}>
       {LABEL[status] ?? status}
     </span>
   );

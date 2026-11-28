@@ -18,6 +18,17 @@ export async function uploadSingleImage(base64: string) {
   }
 }
 
+/** Property photos (base64 data URLs or Files), uploaded in order. */
+export async function uploadManyImages(images: (string | File)[]) {
+  try {
+    if (!Array.isArray(images) || images.length === 0) throw new Error("No images provided");
+    const urls = await uploadImages(images, "properties");
+    return { success: true, message: "Images uploaded successfully", data: urls.map((url) => ({ id: url, url, thumbnail: url })) };
+  } catch (err: any) {
+    return errorMessage(err.message || "Failed to upload images");
+  }
+}
+
 /**
  * Old photos are not deleted from here: listing photos are removed through the listing (the backend deletes them
  * from storage), and a replaced profile photo is simply no longer referenced.

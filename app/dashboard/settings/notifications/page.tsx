@@ -1,17 +1,18 @@
-import { NotificationType } from "@/sections/dashboard/formSchemas";
-import Notifications from "@/sections/dashboard/notifications";
 import { Metadata } from "next";
-import { getNotifications } from "@/actions/notifications";
+import NotificationCenter from "@/sections/dashboard/notifications";
+import { getNotificationPrefs, listNotifications } from "@/actions/notifications";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Notifications", description: "Your notifications and notification settings" };
 
-export const metadata: Metadata = {
-    title: "Settings - Alerts & Notification",
-    description: "Manage all your activities here",
-  };
-  
-
-export default async function Page () {
-    const notify = (await getNotifications()).data as NotificationType
-    return <Notifications title="alerts & notifications" notify={notify}/>
+export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
+  const [list, prefs] = await Promise.all([listNotifications(), getNotificationPrefs()]);
+  return (
+    <NotificationCenter
+      tab={tab === "settings" ? "settings" : "inbox"}
+      initial={list.success ? list.data : null}
+      prefs={prefs.success ? prefs.data : null}
+    />
+  );
 }

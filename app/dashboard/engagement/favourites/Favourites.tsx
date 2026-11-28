@@ -238,7 +238,7 @@ export default function Favourites({
           </div>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {currentFavourites.map((fav) => (
             <PropertyLayout property={fav as any} key={fav._id} />
           ))}

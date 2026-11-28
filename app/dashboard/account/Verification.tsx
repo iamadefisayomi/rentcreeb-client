@@ -1,155 +1,69 @@
-"use client"
+import Link from "next/link";
+import { BadgeCheck, Check, Clock, ShieldAlert } from "lucide-react";
+import Routes from "@/Routes";
+import { cn } from "@/lib/utils";
 
-import CircularProgress from "@/components/CircularProgressBar"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { CheckCheck, IdCard, LockKeyhole, Zap } from "lucide-react"
-import VerifyWithNIMC from "./VerifyWithNIMC"
-import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+const VERIFY = Routes.dashboard["account management"].verification;
 
-
-export default function Verification ({title}: {title: string, userScore: any}) {
-    const verified = false
-    return (
-        <div className="w-full flex flex-col gap-6 bg-white p-6 rounded-[4px] border">
-            <div className="w-full flex items-center justify-between gap-3">
-                <h2 className="text-xs font-semibold capitalize pb-2">{title}</h2>
-
-                {
-                    verified ? (
-                <div className="bg-green-500 cursor-default rounded-2xl text-xs py-1 px-4 text-white flex items-center gap-2">
-                    <CheckCheck className="w-5 h-5 text-white"/>
-                    verified
-                </div>
-                    ) : (
-                <div className="bg-orange-100 cursor-default rounded-2xl text-xs py-1 px-4 text-slate-950 flex items-center gap-2">
-                    <span className="w-3 h-3 bg-orange-500 rounded-full"/>
-                    Pending
-                </div>
-                    )
-                }
-                
-            </div>
-
-            <div className='w-full rounded-2xl p-5 flex items-center gap-4 justify-between bg-blue-100'>
-                <span className="w-full  flex items-center gap-2">
-                    <span className=' p-2 flex items-center aspect-square justify-center rounded-full bg-blue-500'> <IdCard className="w-5 h-5 text-white" /> </span>
-                    <div className='flex flex-col items-start gap-1'>
-                        <h2 className='text-xs font-medium'>
-                           { verified ? 'Verified By The NIMC' : 'Verify with NIMC' } 
-                        </h2>
-                        <p className='text-xs text-muted-foreground'>
-                            {
-                                verified ? "You've unlocked full access to RentCreeb features and boosted your trust score. Enjoy a safer, more trusted experience." : 
-                                "Complete identity verification to access all RentCreeb features and increase your trust score."
-                            }
-                            
-                        </p>
-                    </div>
-                </span>
-
-                {
-                    verified ? (
-                    <Button size='icon' disabled className="rounded-full bg-slate-50 aspect-square">
-                        <CheckCheck className="w-4 h-4 text-primary"/>
-                    </Button>
-                    ) : (
-                    <VerifyWithNIMC />
-                    )
-                }
-            </div>
-
-            <Separator className="my-4"/>
-            <WhyVerify />
-        </div>
-    )
+/** Identity status on the profile page; the checks themselves live on the verification page. */
+export function VerificationSummary({ verified, inReview }: { verified: boolean; inReview: boolean }) {
+  const tone = verified ? "border-emerald-200 bg-emerald-50" : inReview ? "border-blue-200 bg-blue-50" : "border-amber-200 bg-amber-50";
+  return (
+    <section className={cn("flex flex-wrap items-center gap-3 rounded-2xl border p-4", tone)}>
+      <span className={cn("flex size-10 items-center justify-center rounded-full", verified ? "bg-emerald-600" : inReview ? "bg-primary" : "bg-amber-500")}>
+        {verified ? <BadgeCheck className="size-5 text-white" /> : inReview ? <Clock className="size-5 text-white" /> : <ShieldAlert className="size-5 text-white" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-xs font-semibold text-slate-800">{verified ? "Identity verified" : inReview ? "Verification in review" : "Verify your identity"}</h2>
+        <p className="text-[11px] text-slate-600">
+          {verified ? "Verified with your NIN. You have full access on the website and in the app."
+            : inReview ? "Our team is reviewing your details and will confirm by email."
+            : "Verify with your NIN to book inspections, list properties, use RentKeepa and earn a verified badge."}
+        </p>
+      </div>
+      {!verified && !inReview && <Link href={VERIFY} className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-[11px] font-medium text-white hover:bg-primary/90">Verify now</Link>}
+    </section>
+  );
 }
 
+export type StrengthItem = { label: string; done: boolean; href?: string };
 
-const WhyVerify = () => {
-    return (
-        <div className='w-full flex flex-col items-start gap-4'>
-            <h2 className='text-xs font-semibold capitalize'>why verify your identity?</h2>
-            <div className="w-full grid md:grid-cols-3 grid-cols-1 items-center gap-4 ">
-                <span className="w-full  flex items-center gap-2">
-                    <span className=' p-2 flex items-center aspect-square justify-center rounded-full bg-green-100'> <IdCard className="w-4 h-4 text-green-400" /> </span>
-                    <div className='flex flex-col items-start gap-1'>
-                        <h2 className='capitalize text-xs font-medium'>increased trust</h2>
-                        <p className='text-xs text-muted-foreground'>Verified profiles get 5x more responses from hosts.</p>
-                    </div>
-                </span>
-
-                <span className="w-full  flex items-center gap-2">
-                    <span className=' p-2 flex items-center aspect-square justify-center rounded-full bg-orange-100'> <Zap className="w-4 h-4 text-orange-400" /> </span>
-                    <div className='flex flex-col items-start gap-1'>
-                        <h2 className='capitalize text-xs font-medium'>faster bookings</h2>
-                        <p className='text-xs text-muted-foreground'>Skip manual verification for future bookings.</p>
-                    </div>
-                </span>
-
-                <span className="w-full  flex items-center gap-2">
-                    <span className=' p-2 flex items-center aspect-square justify-center rounded-full bg-blue-100'> <LockKeyhole className="w-4 h-4 text-blue-400" /> </span>
-                    <div className='flex flex-col items-start gap-1'>
-                        <h2 className='capitalize text-xs font-medium'>secured platform</h2>
-                        <p className='text-xs text-muted-foreground'>We encrypt all your data for maximum security.</p>
-                    </div>
-                </span>
-            </div>
+/** Profile strength: only things we actually know about the account (no invented scores). */
+export function ProfileStrength({ items }: { items: StrengthItem[] }) {
+  const done = items.filter((i) => i.done).length;
+  const pct = Math.round((done / items.length) * 100);
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xs font-semibold text-slate-800">Profile strength</h2>
+          <p className="text-[11px] text-muted-foreground">Complete profiles get more replies from agents, landlords and renters.</p>
         </div>
-    )
+        <span className="text-lg font-semibold text-primary">{pct}%</span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} /></div>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {items.map((i) => (
+          <li key={i.label} className="flex items-center gap-2 text-[11px]">
+            <span className={cn("flex size-5 items-center justify-center rounded-full", i.done ? "bg-emerald-500 text-white" : "border border-slate-300 text-transparent")}><Check className="size-3" /></span>
+            {i.done || !i.href ? <span className={cn(i.done ? "text-slate-700" : "text-slate-500")}>{i.label}</span>
+              : <Link href={i.href} className="font-medium text-primary hover:underline">{i.label}</Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
-
-export const TrustScore = ({userScore}: {userScore: any}) => {
-
-    const [trustScore, setTrustScore] = useState(0)
-    const pathname = usePathname()
-    const _testScoreTags = {
-        "identity verification": {lebel: 'identity verification', level: 60},
-        "profile completion": {lebel: 'profile completion', level: userScore || 0},
-        "booking history": {lebel: 'booking history', level: 30},
-        "reviews": {lebel: 'reviews', level: 70},
-        "payment methods": {lebel: 'payment methods', level: 100},
-    }
-    
-    
-    useEffect(() => {
-    const handleCalculateScore = () => {
-        const levels = Object.values(_testScoreTags).map((tag) => tag.level);
-        const totalScore = levels.reduce((acc, curr) => acc + curr, 0);
-        const average = totalScore / levels.length;
-        setTrustScore(Math.round(average));
-    };
-
-    handleCalculateScore();
-    }, [userScore, pathname, _testScoreTags]);
-
-    
-    return (
-        <div className="w-full flex items-start flex-col gap-10 bg-white p-6 rounded-[4px] border">
-            <h2 className="text-sm font-semibold capitalize">your trust score</h2>
-
-            <div className="w-full md:grid md:grid-cols-5 flex flex-col gap-2">
-                <span className="col-span-2"><CircularProgress label='trust score' progress={trustScore || 0} size={200} strokeWidth={10} /></span>
-
-                <div className="w-full gap-4 flex flex-col col-span-3">
-                    {
-                        Object.entries(_testScoreTags).map(([key, value], index) => (
-                        <div key={index} className="w-full flex flex-col gap-[2px]">
-                            <div className="w-full items-center flex justify-between gap-2 px-2">
-                                <p className="font-medium capitalize text-[11px] text-muted-foreground ">{key}</p>
-                                <p className="font-medium capitalize text-[11px] ">{value.level}%</p>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2">
-                                <div className="bg-primary h-2 rounded-full" style={{width: `${value.level}%`}}></div>
-                            </div>
-                        </div>
-                        ))
-                    }
-                </div>
-            </div>
-        </div>
-    )
+/** The same checklist, shared by the profile page and the dashboard overview. */
+export function strengthItems(user: any, verified: boolean): StrengthItem[] {
+  const profile = Routes.dashboard["account management"]["account information"];
+  return [
+    { label: "Verify your identity (NIN)", done: verified, href: VERIFY },
+    { label: "Confirm your email", done: !!user?.emailVerified, href: profile },
+    { label: "Confirm your phone number", done: !!user?.phoneVerified, href: profile },
+    { label: "Add a profile photo", done: !!user?.image, href: profile },
+    { label: "Add your phone number", done: !!user?.phone, href: profile },
+    { label: "Complete your details (gender, username)", done: !!(user?.gender && user?.username), href: profile },
+  ];
 }
-

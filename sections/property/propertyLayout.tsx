@@ -1,263 +1,147 @@
-"use client"
+"use client";
 
-import { ArrowRight, Bath, BedDouble, CarFront, Loader2, MapPin, User } from "lucide-react";
-import {
-  Carousel,
-  CarouselApi,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel"
-import { Skeleton } from "@/components/ui/skeleton";
-import React, { ReactElement, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import Autoplay from "embla-carousel-autoplay"
-import Image from 'next/image'
-import { Button } from '@/components/ui/button';
-import currency from "currency.js";
-import { useRouter } from "next/navigation";
+import { ReactElement, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import useEmblaCarousel from "embla-carousel-react";
+import { Home } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import dayjs from "dayjs";
 import LoveButton from "./LoveButton";
 
+const PERIOD: Record<string, string> = { yearly: "Year", annually: "Year", year: "Year", monthly: "Month", month: "Month", weekly: "Week", daily: "Night", nightly: "Night" };
+const BADGE: Record<string, string> = { "for-rent": "For rent", "for-sale": "For sale", "short-let": "Short let" };
 
-export default function PropertyLayout ({ property, favourites }: { property: any, favourites?: string[]}) {
-  const router = useRouter();
+/** Badge on the photo: "Popular" for listings with many views, otherwise verified / how it's listed. */
+function badgeFor(p: any) {
+  if (Number(p?.views ?? 0) >= 50) return "Popular";
+  if (p?.isVerified) return "Verified";
+  return BADGE[p?.listedIn] ?? "For rent";
+}
+const naira = (n: number) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
 
-  const { slug } = property || {};
-  const propertyUrl = (`/property/${slug}`).toLowerCase()
-  const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (propertyUrl) {
-      router.prefetch(`/${propertyUrl}`);
-    }
-  }, [router, property?._id, propertyUrl]);
-
-  const handleClick = () => {
-    startTransition(() => {
-      router.push(propertyUrl);
-    })
-  }
+/**
+ * Property card (Figma "Card 3", node 7013:10166): photo carousel with badge, arrows and save button; name and
+ * address; short description; beds / baths / size; price with the arrow to open the listing. The whole card links
+ * to the listing.
+ */
+export default function PropertyLayout({ property, favourites }: { property: any; favourites?: string[] }) {
+  const href = `/property/${property?.slug ?? property?._id}`.toLowerCase();
+  const images: string[] = (property?.images ?? []).filter((x: unknown) => typeof x === "string" && x);
+  const per = property?.listedIn === "for-sale" ? null : PERIOD[String(property?.paymentFrequency ?? "").toLowerCase()] ?? (property?.paymentFrequency ? String(property.paymentFrequency) : "Year");
+  const size = property?.floorArea ?? property?.landArea;
+  const location = [property?.address, property?.city].filter(Boolean).join(", ") || [property?.city, property?.state].filter(Boolean).join(", ");
 
   return (
-    <div className={cn("w-full bg-white rounded-3xl flex flex-col p-2")}>
-        <ImageSlider
-              images={property?.images?.map((image: string) => (typeof image === "string" ? image : "")).filter(Boolean) || []}
-              listedIn={property?.listedIn}
-              component={
-                  <LoveButton
-                      propertyId={property._id}
-                      favourites={favourites}
-                  />
-              }
-          />
+    <article className="group/card relative flex w-full flex-col gap-4 overflow-hidden rounded-[22px] bg-[#fbfcff] px-2 pb-6 pt-2 shadow-[0px_0px_50px_0px_rgba(94,97,135,0.15)] transition-shadow hover:shadow-[0px_0px_50px_0px_rgba(94,97,135,0.28)]">
+      <ImageSlider images={images} title={property?.title} badge={badgeFor(property)}
+        component={<LoveButton propertyId={property?._id} favourites={favourites} />} />
 
-          <div className="w-full p-2 flex flex-col gap-3 justify-between flex-grow">
-                <h3 className="text-md text-slate-700 capitalize font-semibold tracking-tight">
-                    {property?.title}
-                </h3>
+      <div className="flex w-full flex-col gap-5">
+        <div className="flex flex-col gap-2 px-3">
+          <h3 className="truncate text-sm font-semibold capitalize leading-none tracking-[-0.01em] text-[#1c1d38]">
+            {/* The whole card opens the listing (the stretched link sits under the buttons). */}
+            <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{property?.title}</Link>
+          </h3>
+          <p className="flex min-w-0 items-center gap-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/card/map-pin.svg" alt="" width={16} height={16} className="size-4 shrink-0" />
+            <span className="truncate text-[11px] font-medium capitalize leading-none text-[#585b8b]">{location || "Nigeria"}</span>
+          </p>
+        </div>
 
-                <p className="flex items-center gap-2 text-muted-foreground text-xs font-medium capitalize min-w-0">
-                  <MapPin className="w-4 shrink-0 text-primary" />
-                  <span className="truncate whitespace-nowrap overflow-hidden">
-                    {`${property?.city ?? ""}, ${property?.state ?? ""}`}
-                  </span>
-                </p>
+        {property?.description ? (
+          <p className="line-clamp-3 px-3 text-[11px] leading-[1.45] tracking-[-0.02em] text-[#585b8b]">{property.description}</p>
+        ) : null}
 
-                <p className="flex items-center gap-2 text-muted-foreground text-[11px] font-medium capitalize">
-                  {property?.description
-                    ? `${property.description.slice(0, 180)}${property.description.length > 180 ? "..." : ""}`
-                    : ""}
-                </p>
+        <div className="flex h-5 items-center justify-between gap-2 px-3">
+          <Fact icon="bed" label={`${property?.bedrooms ?? 0} Bed${property?.bedrooms === 1 ? "" : "s"}`} />
+          <Fact icon="bath" label={`${property?.bathrooms ?? 0} Bathroom${property?.bathrooms === 1 ? "" : "s"}`} />
+          <Fact icon="square-meters" label={size ? `${Number(size).toLocaleString("en-NG")} m²` : "—"} />
+        </div>
 
-                <div className={cn("w-full flex items-center justify-between gap-2")}>
-                  <span className="text-[11px]  px-2 py-1 rounded-xl capitalize flex items-center gap-2 font-medium text-gray-700">
-                    <BedDouble className="w-4 text-primary" /> {property?.bedrooms} Beds
-                  </span>
-
-                  <span className="size-1 bg-primary rounded-full" />
-                  <span className="text-[11px] px-2 py-1 rounded-xl capitalize flex items-center gap-2 font-medium text-gray-700">
-                    <Bath className="w-4 text-primary" /> {property?.bathrooms} Baths
-                  </span>
-                  <span className="size-1 bg-primary rounded-full" />
-                  <span className="text-[11px] px-2 py-1 rounded-xl capitalize flex items-center gap-2 font-medium text-gray-700">
-                    <CarFront className="w-4 text-primary" />{property?.parking} parks
-                  </span>
-              </div> 
-
-                {/* <div className="w-full flex items-center justify-between">
-                  <h3 className="text-[16px] font-medium text-primary flex items-center ">{currency(property?.price, { symbol: "₦", precision: 2 }).format()} <span className="text-[10px] font-medium text-muted-foreground">{property?.paymentFrequency && `/${property?.paymentFrequency}`}</span></h3>
-
-                  <PropertyAgent agent={property?.userId} />
-                  
-                </div> */}
-
-              
-
-              <div className="w-full flex items-center border-t pt-4 justify-between gap-2">
-                <h3 className="text-[17px] font-semibold text-slate-800 flex items-center ">{currency(property?.price, { symbol: "₦", precision: 2 }).format()} <span className="text-[10px] font-medium text-muted-foreground">{property?.paymentFrequency && `/${property?.paymentFrequency}`}</span></h3>
-
-                <Button size='icon' onClick={handleClick} className="rounded-full justify-center flex items-center">
-                {isPending ? <Loader2 className="size-4 animate-spin duration-500" /> : <ArrowRight className="size-4" />}
-              </Button>
-              </div>
-          </div>
-    </div>
+        <div className="flex items-center justify-between border-t border-[#c7ccf3] px-3 pt-4">
+          <p className="flex min-w-0 items-end gap-0.5 whitespace-nowrap">
+            <span className="truncate text-xl font-semibold leading-none tracking-[-0.02em] text-[#1c1d38]">{naira(property?.price)}</span>
+            {per && <span className="text-[11px] leading-none tracking-[-0.02em] text-[#7276a8]">/{per}</span>}
+          </p>
+          <Link href={href} aria-label={`View ${property?.title ?? "property"}`} tabIndex={-1}
+            className="relative z-10 flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[#2e62ff] transition-transform group-hover/card:translate-x-0.5 hover:bg-[#2552d9]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/card/arrow.svg" alt="" width={24} height={24} className="size-6" />
+          </Link>
+        </div>
+      </div>
+    </article>
   );
 }
 
+function Fact({ icon, label }: { icon: string; label: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/icons/card/${icon}.svg`} alt="" width={20} height={20} className="size-5 shrink-0" />
+      <span className="truncate whitespace-nowrap text-[11px] leading-[1.4] tracking-[-0.02em] text-[#585b8b]">{label}</span>
+    </span>
+  );
+}
 
-
-export function ImageSlider({
-  images = [],
-  component,
-  listedIn,
-}: {
-  images?: string[]
-  component: ReactElement
-  listedIn?: string
-}) {
-  const randomDelay = useMemo(
-    () => Math.floor(Math.random() * (5000 - 2500 + 1)) + 2500,
-    []
-  )
-
-  const pluginRef = useRef(
-    Autoplay({ delay: randomDelay, stopOnInteraction: true })
-  )
-
-  const [api, setApi] = useState<CarouselApi>()
-  const [current, setCurrent] = useState(0)
-  const [count, setCount] = useState(0)
-
+/** Photo area: 200px, rounded 16px; badge top-left, arrows top-right, save button bottom-right, dots at the bottom. */
+export function ImageSlider({ images = [], component, badge, title }: { images?: string[]; component: ReactElement; badge?: string; title?: string }) {
+  const [ref, api] = useEmblaCarousel({ loop: images.length > 1 });
+  const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (!api) return
-    setCount(api.scrollSnapList().length)
-    setCurrent(api.selectedScrollSnap() + 1)
-    api.on("select", () => {
-      setCurrent(api.selectedScrollSnap() + 1)
-    })
-  }, [api])
+    if (!api) return;
+    const on = () => setIndex(api.selectedScrollSnap());
+    api.on("select", on);
+    return () => { api.off("select", on); };
+  }, [api]);
+  const go = useCallback((e: React.MouseEvent, dir: -1 | 1) => { e.preventDefault(); e.stopPropagation(); if (dir < 0) api?.scrollPrev(); else api?.scrollNext(); }, [api]);
 
   return (
-    <Carousel
-      plugins={[pluginRef.current]}
-      className="w-full relative h-56 overflow-hidden rounded-xl group/slider-image"
-      onMouseEnter={() => pluginRef.current.stop()}
-      onMouseLeave={() => pluginRef.current.play()}
-      setApi={setApi}
-      opts={{ loop: true }}
-    >
-      {/* Listed Badge */}
-      {listedIn && (
-        <div className="absolute top-3 right-3 z-10">
-          <span className="bg-primary p-1 rounded-3xl text-[10px] px-2 capitalize text-white">
-            {listedIn.replaceAll("-", " ")}
-          </span>
-        </div>
-      )}
-
-      {/* Arrows */}
-      <div className="absolute top-1/2 hidden group-hover/slider-image:flex w-full -translate-y-1/2 z-10 justify-between p-2">
-        <CarouselPrevious className="border-none text-slate-900" />
-        <CarouselNext className="border-none text-slate-900" />
-      </div>
-
-      {/* Footer */}
-      <div className="absolute bottom-0 hidden group-hover/slider-image:flex w-full z-10 justify-between items-center p-2 bg-gradient-to-t from-black/40 to-transparent">
-        <p className="text-xs font-medium text-white">
-          {current} / {count}
-        </p>
-        {component}
-      </div>
-
-      {images.length === 0 ? (
-        <CarouselContent>
-          <CarouselItem>
-            <Skeleton className="w-full h-56 rounded-t-xl" />
-          </CarouselItem>
-        </CarouselContent>
-      ) : (
-        <CarouselContent>
-          {images.map((image, index) => (
-            <CarouselItem key={index}>
-              <div className="relative w-full h-56">
-                <Image
-                  src={image}
-                  alt={`Property image ${index + 1}`}
-                  fill
-                  priority={index === 0} // preload first image
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  placeholder="blur"
-                  blurDataURL="/blur-placeholder.png" // use small base64 or static blur image
-                  className="object-cover object-top rounded-t-xl transition-opacity duration-500 ease-in-out"
-                />
+    <div className="relative h-[200px] w-full shrink-0 overflow-hidden rounded-2xl bg-[#d3d7f7]">
+      {images.length ? (
+        <div ref={ref} className="size-full overflow-hidden">
+          <div className="flex h-full">
+            {images.map((src, i) => (
+              <div key={src + i} className="relative h-full min-w-0 flex-[0_0_100%]">
+                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 768px) 100vw, 33vw" priority={i === 0}
+                  loading={i === 0 ? undefined : "lazy"} className="object-cover" />
               </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-      )}
-    </Carousel>
-  )
-}
-
-export function convertNameToShort(name: string) {
-  if (!name) return "";
-
-  const parts = name.trim().split(/\s+/);
-
-  if (parts.length === 0) return "";
-
-  const firstName = parts[0].toLowerCase();
-
-  const initials = parts
-    .slice(1)
-    .map((n) => n[0].toUpperCase())
-    .join(".");
-
-  return initials ? `${firstName} ${initials}.` : firstName;
-}
-
-type AgentProps = {
-  agent: {
-    image?: string, name?: string, createdAt: Date, email: string
-  }
-}
-
-export function PropertyAgent ({agent} : AgentProps) {
-  const {createdAt, image, name, email} = agent
-  return (
-    <HoverCard>
-      <HoverCardTrigger asChild>
-        <Button variant="link" className="text-[10px] font-medium capitalize text-muted-foreground  flex items-center gap-2">
-          <User className="size-4 text-primary" /> {name && convertNameToShort(name)}
-        </Button>
-      </HoverCardTrigger>
-      <HoverCardContent className="w-80">
-        <div className="flex justify-between gap-4">
-          <Avatar>
-            <AvatarImage src={image} />
-            <AvatarFallback>{name?.slice(0, 2)}</AvatarFallback>
-          </Avatar>
-
-          <div className="space-y-3">
-            <h4 className="text-xs capitalize font-medium text-slate-700">{name}</h4>
-            <p className="text-[11px] lowercase text-muted-foreground">
-              {email}
-            </p>
-            <div className="text-muted-foreground text-[11px]">
-              Joined {dayjs(createdAt).format("MMMM YYYY")}
-            </div>
+            ))}
           </div>
         </div>
-      </HoverCardContent>
-    </HoverCard>
-  )
+      ) : <div className="flex size-full items-center justify-center"><Home className="size-8 text-white/80" /></div>}
+
+      {/* Top: badge + arrows */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between p-2">
+        {badge ? (
+          <span className="flex items-center gap-1 rounded-2xl bg-[#2e62ff] px-2.5 py-2 text-[11px] font-medium capitalize leading-none tracking-[-0.02em] text-[#fcfdfe]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/card/stars.svg" alt="" width={12} height={12} className="size-3" />{badge}
+          </span>
+        ) : <span />}
+        {images.length > 1 && (
+          <span className="pointer-events-auto flex items-center gap-2">
+            {([-1, 1] as const).map((d) => (
+              <button key={d} type="button" onClick={(e) => go(e, d)} aria-label={d < 0 ? "Previous photo" : "Next photo"}
+                className="flex size-7 items-center justify-center rounded-full bg-[#fbfcff] transition-transform hover:scale-105">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/icons/card/${d < 0 ? "chevron-left" : "chevron-right"}.svg`} alt="" width={20} height={20} className="size-5" />
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+
+      {/* Bottom: photo position + save */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between p-2">
+        {images.length > 1 ? (
+          <span className="flex gap-1 pl-1">
+            {images.slice(0, 6).map((_, i) => <span key={i} className={cn("h-1.5 rounded-full bg-white/70 transition-all", i === Math.min(index, 5) ? "w-4 bg-white" : "w-1.5")} />)}
+          </span>
+        ) : <span />}
+        <span className="pointer-events-auto">{component}</span>
+      </div>
+    </div>
+  );
 }

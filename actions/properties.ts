@@ -7,6 +7,11 @@ import { SearchPropertySchemaType } from "@/sections/SearchForms/formSchemas";
 import { _properties } from "@/_data/images";
 import { api, ApiError } from "@/lib/backend";
 import { fromWebProperty, toWebProperty } from "@/lib/adapters";
+import { uploadImages } from "@/lib/uploads";
+import type { NewPropertySchemaType } from "@/sections/dashboard/formSchemas";
+
+const isNewImage = (img: unknown): img is string | File => (typeof img === "string" && img.startsWith("data:")) || (typeof File !== "undefined" && img instanceof File);
+const isUrl = (img: unknown): img is string => typeof img === "string" && /^https?:\/\//.test(img);
 
 /**
  * Listings now live in the RentCreeb backend (Supabase + Bunny), shared with the app. Functions keep their old
@@ -25,10 +30,58 @@ function listingError(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
 }
 
+// ------------------------- UPDATE PROPERTY -------------------------
+export async function updateProperty(propertyId: string, payload: Partial<NewPropertySchemaType>) {
+  try {
+    if (!propertyId || typeof propertyId !== "string") throw new Error("Invalid property ID");
+    const { property } = await api(`/properties/${encodeURIComponent(propertyId)}`, { auth: "required" });
+    const id = property.id as string;
+    const body = fromWebProperty({ ...toWebProperty(property), ...payload } as any);
+    delete body.media;
+    delete body.publish;
+    await api(`/properties/${id}`, { method: "PATCH", body, auth: "required" });
+
+    // Photos: remove the ones taken out of the form, upload the new ones (appended after the kept ones).
+    if (Array.isArray(payload.images)) {
+      const keep = new Set(payload.images.filter(isUrl));
+      const media = (property.property_media ?? []) as { id: string; url: string; media_type: string }[];
+      for (const m of media) if (m.media_type === "image" && !keep.has(m.url)) await api(`/properties/${id}/media/${m.id}`, { method: "DELETE", auth: "required" });
+      const fresh = payload.images.filter(isNewImage);
+      if (fresh.length) {
+        const urls = await uploadImages(fresh, "properties");
+        await api(`/properties/${id}/media`, { body: { media: urls.map((url) => ({ url, type: "image" })) }, auth: "required" });
+      }
+    }
+    revalidatePath(Routes.dashboard["professional tools"]["my properties"]);
+    return { success: true, message: "Property updated successfully" };
+  } catch (err) {
+    return errorMessage(listingError(err));
+  }
+}
+
+// ------------------------- CREATE NEW PROPERTY -------------------------
+export async function createNewProperty(payload: NewPropertySchemaType) {
+  try {
+    if (!payload?.title || !payload.listedIn || !payload.type) throw new Error("Missing required property fields.");
+    const images = (payload.images ?? []) as (string | File)[];
+    const uploaded = images.filter(isNewImage).length ? await uploadImages(images.filter(isNewImage), "properties") : [];
+    const urls = [...images.filter(isUrl), ...uploaded];
+    if (!urls.length) throw new Error("Image upload failed. No valid images returned.");
+    const { property, message } = await api("/properties", { body: fromWebProperty(payload as any, urls), auth: "required" });
+    revalidatePath("/");
+    return {
+      success: true,
+      message: message === "Submitted for approval" ? "Property submitted. It goes live once RentCreeb approves it." : "Property created successfully.",
+      data: { id: property.id, slug: property.slug ?? property.id },
+    };
+  } catch (err) {
+    return errorMessage(listingError(err) || "Failed to create property.");
+  }
+}
+
 // ------------------------- STATUS -------------------------
 /**
- * Listings are created and edited in the RentCreeb app only. On the website an owner can still change a listing's
- * status (from My Properties).
+ * Change only a listing's status (from My Properties), without re-sending its details or photos.
  */
 export async function updatePropertyStatus(propertyId: string, status: string) {
   try {

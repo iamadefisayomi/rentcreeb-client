@@ -25,7 +25,7 @@ const Routes = {
   commercial: '/commercial?status=coming-soon',
   land: '/land?status=coming-soon',
   neighborhoods: '/neighborhoods?status=coming-soon',
-  agents: '/agents?status=coming-soon',
+  agents: '/agents',
   mortgage: '/mortgage?status=coming-soon',
   calculator: '/mortgage/calculator?status=coming-soon',
   map: "/map",
@@ -34,14 +34,17 @@ const Routes = {
 
   // Dashboard
   dashboard: {
+        home: '/dashboard',
         'account management' : {
             'account information': '/dashboard/account',
+            verification: '/dashboard/account/verification',
             'social profile': '/dashboard/account/socials',
             'password': '/dashboard/account/password',
         },
         'professional tools' : {
             'professional details': '/dashboard/tools/details',
             'my properties': '/dashboard/tools/properties',
+            'add new properties': '/dashboard/tools/add-new',
             'my plan': '/dashboard/tools/plan',
         },
         engagement: {

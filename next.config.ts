@@ -4,11 +4,6 @@ const nextConfig: NextConfig = {
    async redirects() {
     return [
       {
-        source: '/dashboard',    
-        destination: '/dashboard/account', 
-        permanent: true,
-      },
-      {
         source: '/dashboard/tools',    
         destination: '/dashboard/tools/details', 
         permanent: true,

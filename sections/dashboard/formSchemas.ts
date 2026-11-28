@@ -23,6 +23,8 @@ export const socialsFormSchema = yup.object({
     linkedin: yup.string().url().optional(),
     instagram: yup.string().url().optional(),
     twitter: yup.string().url().optional(),
+    tiktok: yup.string().url().optional(),
+    website: yup.string().url().optional(),
 });
 export type SocialsType = yup.InferType<typeof socialsFormSchema>;
 export const socialAllowedKeys = getAllowedKeysAndType(socialsFormSchema)
@@ -52,49 +54,9 @@ export const accountInformationSchema = yup.object().shape({
   export type AccountinformationType = yup.InferType<typeof accountInformationSchema>
 
 
-  export const professionalDetailsSchema = yup.object().shape({
-    experience: yup
-      .string()
-      .optional(),
-    specialization: yup
-      .string()
-      .optional(),
-    bio: yup
-      .string()
-      .optional(),
-  
-    address: yup
-      .string()
-      .optional(),
-    agency: yup.string().optional().trim(),
-    license: yup
-      .string()
-      .trim()
-  });
 
-export type ProfessionalDetailType = yup.InferType<typeof professionalDetailsSchema>;
-export const professionalDetailKeys = getAllowedKeysAndType<yup.InferType<typeof professionalDetailsSchema>>(professionalDetailsSchema)
 
-export const notificationsSchema = yup.object().shape({
-    getNews: yup.boolean().default(Math.random() < 0.5),
-    getAccountUpdate: yup.boolean().default(Math.random() < 0.5),
-    getClientEmail: yup.boolean().default(Math.random() < 0.5),
-    getMeetupNews: yup.boolean().default(Math.random() < 0.5),
-    getListingUpdates: yup.boolean().default(Math.random() < 0.5),
-    getInquiryNotification: yup.boolean().default(Math.random() < 0.5),
-    getCommentNotification: yup.boolean().default(Math.random() < 0.5),
-    getMentionNotification: yup.boolean().default(Math.random() < 0.5),
-    getExpiryNotification: yup.boolean().default(Math.random() < 0.5),
-    getScheduleNotification: yup.boolean().default(Math.random() < 0.5),
-    getBookmarkNotification: yup.boolean().default(Math.random() < 0.5),
-    getMarketInsight: yup.boolean().default(Math.random() < 0.5),
-    getOpportunity: yup.boolean().default(Math.random() < 0.5),
-    getInsiderNews: yup.boolean().default(Math.random() < 0.5),
-    getInspirations: yup.boolean().default(Math.random() < 0.5),
-})
 
-export type NotificationType = yup.InferType<typeof notificationsSchema>;
-export const notificationAllowedKeys = getAllowedKeysAndType(notificationsSchema)
 
 // New propety schema 
 export const newPropertySchema = yup.object().shape({

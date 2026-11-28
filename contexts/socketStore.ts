@@ -59,6 +59,8 @@ export const useSocketStore = create<State>((set, getState) => {
   let unreadKey = '';
   let lastTypingSent = 0;
   let stopped = false;
+  let tickNo = 0;
+  let conversationsCache: any[] = [];
 
   async function tick() {
     const socket = getState().socket;
@@ -69,7 +71,11 @@ export const useSocketStore = create<State>((set, getState) => {
         if (!s?.user) return schedule(30_000); // signed out: check again later
         me = { id: s.user.id, name: s.user.name, image: s.user.image };
       }
-      const { conversations = [] } = (await get('conversations')) ?? {};
+      // With a chat open, the list (badges, other chats) refreshes every 4th tick; the open chat every tick.
+      tickNo++;
+      const refreshList = !activeChat || tickNo % 4 === 1 || !conversationsCache.length;
+      const conversations: any[] = refreshList ? (((await get('conversations')) ?? {}).conversations ?? []) : conversationsCache;
+      if (refreshList) conversationsCache = conversations;
 
       // Unread badge / toasts.
       const unread = conversations.filter((c: any) => c.unreadCount > 0 && c.id !== activeChat)
@@ -77,7 +83,7 @@ export const useSocketStore = create<State>((set, getState) => {
       const key = JSON.stringify(unread.map((u: any) => [u.chatId, u.count]));
       if (key !== unreadKey) { unreadKey = key; socket.dispatch('unread:updated', unread); }
 
-      for (const c of conversations) {
+      for (const c of refreshList ? conversations : []) {
         const last = c.lastMessage;
         if (!last) continue;
         const known = lastSeen.get(c.id);
@@ -116,7 +122,7 @@ export const useSocketStore = create<State>((set, getState) => {
           if (!activity.online && isOn) { set({ onlineUsers: online.filter((id) => id !== other._id) }); socket.dispatch('userStatus', { userId: other._id, status: 'offline' }); socket.dispatch('onlineUsers', getState().onlineUsers); }
         }
       }
-      schedule(activeChat ? 3000 : 8000);
+      schedule(activeChat ? 2500 : 8000);
     } catch (e: any) {
       if (e?.status === 401) { me = null; return schedule(30_000); }
       schedule(15_000);
@@ -130,7 +136,7 @@ export const useSocketStore = create<State>((set, getState) => {
   }
 
   onEmit = (event, data) => {
-    if (event === 'joinChat' && data?.chatId) { activeChat = data.chatId; activeCursor.delete(data.chatId); ownSeen.delete(data.chatId); schedule(500); }
+    if (event === 'joinChat' && data?.chatId) { activeChat = data.chatId; activeCursor.delete(data.chatId); ownSeen.delete(data.chatId); tickNo = 0; schedule(500); }
     if (event === 'userTyping' && data?.chatId && Date.now() - lastTypingSent > 2000) { lastTypingSent = Date.now(); void post(`conversations/${data.chatId}/typing`, { typing: true }); }
   };
 

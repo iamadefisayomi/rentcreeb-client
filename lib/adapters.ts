@@ -246,9 +246,11 @@ export function toWebMessage(m: any, chatId: string, people: Record<string, any>
     chatId,
     sender: { _id: sender._id, name: sender.name, image: sender.image },
     receiver: { _id: receiver._id, name: receiver.name, image: receiver.image },
-    content: m.body ?? (m.attachment_url ? m.attachment_url : ""),
-    messageType: m.attachment_type?.startsWith?.("image/") || (m.attachment_url && !m.body) ? "image" : "text",
+    // Private attachments (chat-files) carry a name/type and a short-lived signed link; older ones are a public URL.
+    content: m.body ?? (m.attachment_url && !m.attachment_path ? m.attachment_url : ""),
+    messageType: m.attachment_path ? (m.attachment_type?.startsWith?.("image/") ? "image" : "file") : m.attachment_url && !m.body ? "image" : "text",
     attachmentUrl: m.attachment_url ?? null,
+    attachment: m.attachment_path ? { name: m.attachment_name ?? "File", type: m.attachment_type ?? "", size: m.attachment_size ?? null } : null,
     status: seen ? "seen" : "sent",
     seenBy: seen ? [{ userId: receiver._id, seenAt: m.read_at }] : [],
     createdAt: m.created_at,

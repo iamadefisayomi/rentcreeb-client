@@ -2,10 +2,10 @@ import { api } from "@/lib/backend";
 
 /**
  * Photos go to the RentCreeb backend (POST /uploads → Bunny storage + CDN), the same place the app stores them.
- * The backend does the processing (`optimize`: WebP, max 1080px); the website only checks the file and passes it on.
- * Listing photos are not uploaded from the website: listings are created and edited in the RentCreeb app.
+ * The backend does the processing: `optimize` converts to WebP (max 1080px) and `watermark` adds the
+ * "Posted on Rentcreeb" mark to listing photos. The website only checks the file and passes it on.
  */
-export type Folder = "avatars" | "chat" | "reports";
+export type Folder = "properties" | "avatars" | "chat" | "reports";
 const MAX_SIZE = 8 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
@@ -29,7 +29,7 @@ function toBlob(input: string | File | Blob): Blob {
 /** Upload images; returns CDN URLs in the same order. */
 export async function uploadImages(inputs: (string | File | Blob)[], folder: Folder): Promise<string[]> {
   const blobs = inputs.map(toBlob);
-  const query = `folder=${folder}&optimize=1`;
+  const query = `folder=${folder}&optimize=1${folder === "properties" ? "&watermark=1" : ""}`;
   const batches: Blob[][] = [];
   for (let i = 0; i < blobs.length; i += 10) batches.push(blobs.slice(i, i + 10));
 

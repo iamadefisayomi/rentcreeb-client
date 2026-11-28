@@ -89,39 +89,48 @@ export async function deleteReview(_reviewId: string) {
   return errorMessage("Reviews can't be deleted from the website. Contact support if you need a review removed.");
 }
 
-// ── Dashboard → Reviews ──
+// ── Dashboard → Reviews (same data and filters as the app's "My Reviews") ──
 export type DashboardReview = {
-  id: string; name: string; avatar: string | null; date: string; rating: number; comment: string; helpful: number;
-  photos: string[]; reply: string | null; propertyTitle: string | null; propertyId: string | null; mine: boolean;
+  id: string; name: string; avatar: string | null; date: string; rating: number; comment: string; helpful: number; flagged: boolean;
+  photo: string | null; reply: string | null; repliedAt: string | null; propertyTitle: string | null; propertyArea: string | null; propertyHref: string | null; mine: boolean;
 };
+export type ReviewSummary = { count: number; average: number; distribution: { stars: number; percent: number }[] };
 
-/** Agents see the reviews they received; renters see the reviews they wrote. */
+/** Agents, landlords and estate managers see reviews they received (with the backend's rating summary); renters see the reviews they wrote. */
 export async function getDashboardReviews() {
   try {
     const profile = await getMyProfile();
     const agent = ["agent", "landlord", "estate_manager"].includes(profile.role);
     const all: any[] = [];
+    let summary: ReviewSummary | null = null;
     for (let page = 1; page <= 4; page++) {
       const out = await api(agent ? "/reviews/received" : "/reviews/mine", { query: { page, limit: 50 }, auth: "required" });
+      if (page === 1 && out.summary) summary = { count: out.summary.total ?? 0, average: Number(out.summary.average ?? 0), distribution: out.summary.distribution ?? [] };
       all.push(...(out.reviews ?? []));
       if ((out.reviews ?? []).length < 50) break;
     }
     const me = [profile.first_name, profile.last_name].filter(Boolean).join(" ");
     const data: DashboardReview[] = all.map((r) => {
       const who = agent ? r.reviewer : profile;
-      const photos = [...(r.properties?.property_media ?? [])].sort((a: any, b: any) => a.position - b.position).map((m: any) => m.url);
+      const media = [...(r.properties?.property_media ?? [])].sort((a: any, b: any) => a.position - b.position);
+      const last = who?.last_name ? `${String(who.last_name)[0]}.` : "";
       return {
         id: r.id,
-        name: agent ? [who?.first_name, who?.last_name].filter(Boolean).join(" ") || "RentCreeb user" : me || "You",
+        name: agent ? [who?.first_name, last].filter(Boolean).join(" ") || "Tenant" : me || "You",
         avatar: who?.avatar_url ?? null,
-        date: r.created_at, rating: r.rating, comment: r.comment ?? "", helpful: r.helpful_count ?? 0,
-        photos, reply: r.reply ?? null, propertyTitle: r.properties?.title ?? null, propertyId: r.properties?.slug ?? r.properties?.id ?? null,
-        mine: !agent,
+        date: r.created_at, rating: Number(r.rating), comment: r.comment ?? "", helpful: Number(r.helpful_count ?? 0), flagged: Number(r.flag_count ?? 0) > 0,
+        photo: media[0]?.url ?? null, reply: r.reply ?? null, repliedAt: r.replied_at ?? null,
+        propertyTitle: r.properties?.title ?? null, propertyArea: r.properties?.area ?? null,
+        propertyHref: r.properties ? `/property/${r.properties.slug ?? r.properties.id}` : null, mine: !agent,
       };
     });
-    return { success: true, message: null, data, canReply: agent };
+    if (!summary && data.length) {
+      const avg = data.reduce((t, r) => t + r.rating, 0) / data.length;
+      summary = { count: data.length, average: +avg.toFixed(1), distribution: [5, 4, 3, 2, 1].map((st) => ({ stars: st, percent: Math.round((data.filter((r) => r.rating === st).length / data.length) * 100) })) };
+    }
+    return { success: true, message: null, data, summary, canReply: agent };
   } catch (err: any) {
-    return { ...errorMessage(err.message), data: [] as DashboardReview[], canReply: false };
+    return { ...errorMessage(err.message), data: [] as DashboardReview[], summary: null as ReviewSummary | null, canReply: false };
   }
 }
 

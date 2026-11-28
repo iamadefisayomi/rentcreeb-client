@@ -20,6 +20,8 @@ export type FurnishedOption = typeof FURNISHED_OPTIONS[number];
 export type PropertyCondition = typeof PROPERTY_CONDITIONS[number];
 export type ConstructionStatus = typeof CONSTRUCTION_STATUSES[number];
 export type WaterSupply = typeof WATER_SUPPLY[number];
+
+export const FIELD_NAMES = ["bedrooms", "bathrooms", "kitchens", "parking"] as const;
 export type Electricity = typeof ELECTRICITY[number];
 
 

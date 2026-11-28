@@ -1,16 +1,13 @@
-import { getCurrentUser } from "@/actions/auth";
-import { getMessages } from '@/actions/chat';
+import { notFound } from "next/navigation";
+import { getConversationPage } from "@/actions/chat";
 import ChatIdWindow from "@/sections/messages/ChatIdWindow";
 
-type Props = {
-    params: Promise<{ id: string }>;
-  };
+export const dynamic = "force-dynamic";
 
-
-export default async function ChatPage({ params }: Props) {
-  const user = await (await getCurrentUser()).data
-  const {id} = await params
-  const messages = await getMessages(id)
-
-  return <ChatIdWindow chatId={id} user={user} messages={messages} />
+/** One conversation: partner, listing context and the newest messages, loaded together. */
+export default async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const page = await getConversationPage(id);
+  if (!page) notFound();
+  return <ChatIdWindow chatId={id} initial={page as any} />;
 }

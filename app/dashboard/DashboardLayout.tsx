@@ -1,155 +1,91 @@
-"use client"
+"use client";
 
-import { ReactNode, Suspense, useEffect, useState } from "react";
+import { ReactNode, Suspense } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BadgeCheck, Loader2, LogOut, ShieldAlert } from "lucide-react";
 import BaseLayout from "@/sections/layout";
 import Routes from "@/Routes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import Link from "next/link";
-import {  usePathname } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import useCookies from "@/hooks/useCookies";
+import { activeItem, navFor } from "@/sections/dashboard/nav";
 
+/** Pages that lay out their own cards (no outer white box). */
+const FULL_WIDTH = [
+  "/dashboard", "/dashboard/account", "/dashboard/account/verification", "/dashboard/account/password", "/dashboard/account/socials",
+  "/dashboard/engagement/rentkeepa", "/dashboard/engagement/transactions", "/dashboard/settings/notifications",
+  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new",
+];
+const isFullWidth = (p: string) => FULL_WIDTH.includes(p) || p.startsWith("/dashboard/engagement/transactions/") || p.startsWith("/dashboard/tools/properties/edit/");
 
-export default function DashboardLayout({children}: {children: ReactNode}) {
+const ROLE_LABEL: Record<string, string> = { tenant: "Renter", agent: "Agent", landlord: "Landlord", estate_manager: "Estate manager", admin: "RentCreeb staff" };
 
-  const {user} = useAuth()
-  const pathname = usePathname()
-  const [disableContainer, setDisableContainer] = useState(false)
-  const [activeDiv, setActiveDiv] = useCookies('activeNavDiv',{url: '', title: ''}, 24);
-
-  useEffect(() => {
-  const findActiveDiv = (list: any): { title: string; url: string } | null => {
-    for (const [key, value] of Object.entries(list)) {
-      if (value && typeof value === "object") {
-        const found = findActiveDiv(value);
-        if (found) return found;
-      } else if (value === pathname) {
-        return { title: key, url: value };
-      }
-    }
-    return null;
-  };
-
-  const active = findActiveDiv(Routes.dashboard);
-  if (active && (active.url !== activeDiv.url || active.title !== activeDiv.title)) {
-    setActiveDiv(active);
-  }
-}, [pathname, setActiveDiv, activeDiv]);
-
-
-  useEffect(() => {
-    if (pathname === Routes.dashboard["account management"]["account information"]) {
-      return setDisableContainer(true)
-    }
-    return setDisableContainer(false)
-    
-  }, [pathname])
-
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const { user, logOut } = useAuth();
+  const pathname = usePathname();
+  const groups = navFor(user?.accountType);
+  const current = activeItem(pathname, groups);
+  const fullWidth = isFullWidth(pathname);
+  const verified = !!(user as any)?.ninVerified;
+  const role = ROLE_LABEL[(user as any)?.backendRole] ?? (user?.accountType === "agent" ? "Agent" : user?.accountType === "renter" ? "Renter" : null);
 
   return (
     <BaseLayout>
-        <div className="w-full min-h-screen bg-theme-main py-10">
-          <div className="w-full max-w-5xl mx-auto space-y-5">
-            <div className="w-full flex items-center gap-2 p-2 relative">
-                <Avatar className="border-2 cursor-pointer w-11 h-11 flex items-center justify-center">
-                    <AvatarImage className="w-full h-full object-cover rounded-full" src={user?.image || ''} />
-                    <AvatarFallback className="uppercase text-sm">
-                    {user?.name?.slice(0, 2) || user?.email?.slice(0, 2) }
-                    </AvatarFallback>
-                </Avatar>
-              <div className="flex flex-col items-start gap-1 cursor-default w-full">
-                <h4 className="text-xs font-semibold capitalize">
-                  {user?.name || user?.email} / {activeDiv.title}
-                </h4>
-                <p className="text-[10px] text-muted-foreground">
-                  Manage your account activities.
-                </p>
+      <div className="min-h-screen w-full bg-slate-50 py-6 md:py-10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-3 md:px-4">
+          {/* Account header */}
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-white p-4">
+            <Avatar className="size-12 border-2">
+              <AvatarImage className="size-full rounded-full object-cover" src={user?.image || ""} />
+              <AvatarFallback className="text-sm uppercase">{(user?.name || user?.email || "RC").slice(0, 2)}</AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-sm font-semibold capitalize text-slate-800">{user?.name || user?.email || "Your account"}</h1>
+                {role && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">{role}</span>}
+                {user && (verified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"><BadgeCheck className="size-3" /> Verified</span>
+                ) : (
+                  <Link href={Routes.dashboard["account management"].verification} className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 hover:bg-amber-100">
+                    <ShieldAlert className="size-3" /> Verify identity
+                  </Link>
+                ))}
               </div>
-
-              {user?.accountType && <span className="absolute rounded-full h-6 flex items-center justify-center w-6  -bottom-1 left-0 border-2 border-slate-50 text-[11px] font-medium capitalize bg-black text-white">
-                {user?.accountType.split("").at(0)}
-                </span>}
-            </div>
-
-            <div className="w-full rounded-[4px] flex items-start justify-between gap-4 px-2 md:px-0">
-              <Navigation
-                activeDiv={activeDiv}
-                setActiveDiv={setActiveDiv}
-                role={user?.accountType ?? null}
-              />
-
-              {
-                disableContainer ? <>{children}</> : (
-                <div  className={cn("flex flex-col gap-5 w-full border bg-white p-6 rounded-[4px] min-h-80")}>
-                  <Suspense fallback={<div className="w-full h-full flex items-center justify-center">
-                    <Loader2 className="w-10 h-10 animate-spin " />
-                    </div>
-                  }>
-                    {children}
-                  </Suspense>
-                </div>
-                )
-              }
-
+              <p className="text-[11px] text-muted-foreground">{current ? current.label : "Manage your account and activity"}</p>
             </div>
           </div>
+
+          <div className="flex w-full items-start gap-5">
+            {/* Sidebar (desktop; the mobile menu in the site header uses the same items) */}
+            <nav aria-label="Dashboard" className="sticky top-24 hidden w-56 shrink-0 flex-col gap-4 rounded-2xl border bg-white p-3 md:flex">
+              {groups.map((g) => (
+                <div key={g.title} className="flex flex-col gap-0.5">
+                  <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{g.title}</p>
+                  {g.items.map((i) => {
+                    const on = current?.href === i.href;
+                    return (
+                      <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
+                        className={cn("flex items-center gap-2.5 rounded-lg px-2 py-2 text-[11px] font-medium transition-colors", on ? "bg-primary/10 text-primary" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}>
+                        <i.icon className="size-4" />{i.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
+              <button type="button" onClick={logOut} className="mt-1 flex items-center gap-2.5 rounded-lg border-t px-2 pb-1 pt-3 text-[11px] font-medium text-slate-500 hover:text-red-600">
+                <LogOut className="size-4" /> Log out
+              </button>
+            </nav>
+
+            <main className="min-w-0 flex-1">
+              <Suspense fallback={<div className="flex min-h-80 items-center justify-center"><Loader2 className="size-8 animate-spin text-slate-400" /></div>}>
+                {fullWidth ? children : <div className="flex min-h-80 w-full flex-col gap-5 rounded-2xl border bg-white p-5 md:p-6">{children}</div>}
+              </Suspense>
+            </main>
+          </div>
         </div>
+      </div>
     </BaseLayout>
   );
 }
-
-
-interface NavigationProps {
-  activeDiv: {
-    url: string,
-    title: string
-  };
-  setActiveDiv: (path: {title: string, url:string}) => void;
-  role?: string | any
-}
-
-const Navigation = ({ activeDiv, setActiveDiv, role }: NavigationProps) => {
-  const {logOut } = useAuth();
-
-  return (
-    <div className="w-full border-x border-t rounded-[4px] max-w-[250px] md:block hidden">
-      {Object.entries(Routes.dashboard).map(([section, items], index) => {
-        // Skip "professional tools" if the user is not an agent
-        if (section === "professional tools" && role !== "agent") return null;
-
-        return (
-          <div key={index} className="w-full">
-            <h3 className={cn("p-4 text-xs font-semibold uppercase bg-white border-b text-gray-700", index === 0 && "rounded-t-[4px]")}>
-              {section}
-            </h3>
-
-            {
-              Object.entries(items)
-                .filter(([label]) => !(label === "rentkeepa" && role === "agent"))
-                .map(([label, path], subIndex) => (
-                  <Link href={path} key={subIndex} onClick={() => setActiveDiv({ title: label, url: path })}>
-                    <div
-                      className={cn("w-full hover:border-primary text-muted-foreground duration-100 border-b p-4 h-[45px] flex items-center hover:text-primary", activeDiv.url === path && "bg-slate-100 border-l-4 border-l-primary text-primary")}
-                    >
-                      <p className={cn("text-[11px] font-medium capitalize", activeDiv.url === path && "text-primary")}>
-                        {label}
-                      </p>
-                    </div>
-                  </Link>
-                ))
-            }
-          </div>
-        );
-      })}
-
-      <button
-        onClick={logOut}
-        className="w-full hover:border-primary text-muted-foreground text-[11px] font-medium capitalize duration-100 border-b p-4 h-[45px] flex items-center hover:text-primary"
-      >
-        Logout
-      </button>
-    </div>
-  );
-};

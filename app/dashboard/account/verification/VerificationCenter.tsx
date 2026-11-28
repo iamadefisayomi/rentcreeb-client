@@ -1,0 +1,265 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { BadgeCheck, Camera, CheckCircle2, Clock, FileUp, IdCard, Lock, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { payForNinCheck, requestManualReview, submitNinCheck, type NinResult, type VerificationState } from "@/actions/verification";
+
+// The face capture loads MediaPipe; only fetch it when the camera step opens.
+const AdvancedFaceCapture = dynamic(() => import("@/components/AdvancedFaceCapture"), { ssr: false, loading: () => <p className="py-10 text-center text-xs text-muted-foreground">Starting camera…</p> });
+
+const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
+const field = "h-11 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary";
+const label = "text-xs font-medium text-slate-700";
+
+type Step = "intro" | "details" | "selfie" | "submitting" | "result";
+
+export default function VerificationCenter({ state, returnedFromPayment }: { state: VerificationState | null; returnedFromPayment: boolean }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!returnedFromPayment) return;
+    const t = setTimeout(() => router.replace("/dashboard/account/verification"), 3000); // let the payment webhook land
+    return () => clearTimeout(t);
+  }, [returnedFromPayment, router]);
+
+  if (!state) return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">We could not load your verification status. Please refresh the page.</p>;
+
+  if (state.ninVerified || state.status === "verified") {
+    return (
+      <Card>
+        <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><BadgeCheck className="size-8" /></span>
+          <h2 className="text-sm font-semibold text-slate-800">Your identity is verified</h2>
+          <p className="max-w-md text-xs text-muted-foreground">Verified with your NIN. You have full access to RentCreeb on the website and in the app, and a verified badge on your profile.</p>
+        </div>
+      </Card>
+    );
+  }
+
+  if (state.inReview) {
+    return (
+      <Card>
+        <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-blue-50 text-primary"><Clock className="size-8" /></span>
+          <h2 className="text-sm font-semibold text-slate-800">Your verification is being reviewed</h2>
+          <p className="max-w-md text-xs text-muted-foreground">Our team is checking your details and will confirm by email, usually within 24 hours. You don&apos;t need to do anything else.</p>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {returnedFromPayment && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Payment received. You can run your NIN check now.</p>}
+      <NinFlow state={state} />
+      <ManualReview />
+    </div>
+  );
+}
+
+function Card({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <section className={cn("rounded-2xl border bg-white p-5 md:p-6", className)}>{children}</section>;
+}
+
+function NinFlow({ state }: { state: VerificationState }) {
+  const [step, setStep] = useState<Step>("intro");
+  const [consent, setConsent] = useState(false);
+  const [d, setD] = useState({ nin: "", firstName: "", middleName: "", lastName: "", dateOfBirth: "", gender: "" as "" | "male" | "female" });
+  const [selfie, setSelfie] = useState<string | null>(null);
+  const [result, setResult] = useState<NinResult | null>(null);
+  const [paying, startPay] = useTransition();
+  const [payError, setPayError] = useState<string | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+
+  const needsPayment = state.feeKobo > 0 && state.paidChecks < 1;
+  const locked = state.attemptsRemaining === 0;
+  const ninOk = /^\d{11}$/.test(d.nin);
+  const go = (s: Step) => { setStep(s); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  const pay = () => startPay(async () => {
+    setPayError(null);
+    const res = await payForNinCheck();
+    if (!res.success) return void setPayError(res.message);
+    if (res.url) window.location.href = res.url; else window.location.reload(); // already paid: refresh the status
+  });
+
+  const submit = async (photo: string) => {
+    go("submitting");
+    const r = await submitNinCheck({ ...d, selfie: photo, consent });
+    setResult(r);
+    go("result");
+  };
+
+  return (
+    <Card>
+      <div ref={top} className="scroll-mt-24" />
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800"><IdCard className="size-4 text-primary" /> Verify with your NIN</h2>
+        {step !== "intro" && step !== "result" && <Steps step={step} />}
+      </div>
+
+      {step === "intro" && (
+        <div className="flex flex-col gap-4">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            We confirm your identity with the National Identity Management Commission (NIMC) through our licensed verification partner. It takes about two minutes and works on any phone or computer with a camera.
+          </p>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {[[IdCard, "Your 11-digit NIN", "From your NIN slip or ID card"], [Camera, "A quick selfie", "Good light, face the camera"], [ShieldCheck, "Your consent", "To check your details with NIMC"]].map(([Icon, t, s]) => {
+              const I = Icon as typeof IdCard;
+              return <li key={t as string} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3"><I className="mt-0.5 size-4 shrink-0 text-primary" /><span><span className="block text-xs font-medium text-slate-800">{t as string}</span><span className="text-[11px] text-muted-foreground">{s as string}</span></span></li>;
+            })}
+          </ul>
+          {state.feeKobo > 0 && (
+            <p className="rounded-xl bg-blue-50 p-3 text-[11px] text-slate-700">
+              Each automatic check costs <b>{naira(state.feeKobo)}</b>, paid securely with Paystack. {state.paidChecks > 0 ? <>You have <b>{state.paidChecks}</b> paid check{state.paidChecks > 1 ? "s" : ""} ready.</> : "If our partner cannot run the check, you get the check back."}
+            </p>
+          )}
+          {state.feeKobo === 0 && state.attemptsRemaining != null && (
+            <p className="text-[11px] text-muted-foreground">{state.attemptsRemaining} automatic attempt{state.attemptsRemaining === 1 ? "" : "s"} left.</p>
+          )}
+          <label className="flex items-start gap-2 text-[11px] text-slate-700">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-3.5 accent-[hsl(var(--primary))]" />
+            <span>I agree that RentCreeb and its verification partner may check my NIN, details and selfie with NIMC to confirm my identity. My selfie is stored securely and used only for verification and fraud prevention.</span>
+          </label>
+          {payError && <p className="text-[11px] text-red-600">{payError}</p>}
+          {locked ? (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800">You have used all your automatic attempts. Please ask for a manual review below.</p>
+          ) : needsPayment ? (
+            <Button className="h-11 text-xs" disabled={!consent} loading={paying} onClick={pay}>Pay {naira(state.feeKobo)} and continue</Button>
+          ) : (
+            <Button className="h-11 text-xs" disabled={!consent} onClick={() => go("details")}>Start verification</Button>
+          )}
+          <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground"><Lock className="size-3" /> Your NIN is never shown in full and is sent over an encrypted connection.</p>
+        </div>
+      )}
+
+      {step === "details" && (
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5"><span className={label}>NIN (11 digits) *</span>
+            <input inputMode="numeric" autoComplete="off" maxLength={11} value={d.nin} onChange={(e) => setD({ ...d, nin: e.target.value.replace(/\D/g, "").slice(0, 11) })} className={cn(field, "tracking-[0.2em]")} placeholder="00000000000" />
+            {d.nin && !ninOk && <span className="text-[11px] text-red-600">Enter all 11 digits</span>}
+          </label>
+          <p className="text-[11px] text-muted-foreground">Optional, but helps us match you faster: enter these exactly as they appear on your NIN slip.</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="flex flex-col gap-1.5"><span className={label}>First name</span><input value={d.firstName} onChange={(e) => setD({ ...d, firstName: e.target.value })} className={field} /></label>
+            <label className="flex flex-col gap-1.5"><span className={label}>Middle name</span><input value={d.middleName} onChange={(e) => setD({ ...d, middleName: e.target.value })} className={field} /></label>
+            <label className="flex flex-col gap-1.5"><span className={label}>Last name</span><input value={d.lastName} onChange={(e) => setD({ ...d, lastName: e.target.value })} className={field} /></label>
+            <label className="flex flex-col gap-1.5"><span className={label}>Date of birth</span><input type="date" max={new Date().toISOString().slice(0, 10)} value={d.dateOfBirth} onChange={(e) => setD({ ...d, dateOfBirth: e.target.value })} className={field} /></label>
+            <label className="flex flex-col gap-1.5"><span className={label}>Gender</span>
+              <select value={d.gender} onChange={(e) => setD({ ...d, gender: e.target.value as any })} className={field}><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option></select>
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" className="h-11 text-xs" onClick={() => go("intro")}>Back</Button>
+            <Button className="h-11 flex-1 text-xs" disabled={!ninOk} onClick={() => go("selfie")}>Continue to selfie</Button>
+          </div>
+        </div>
+      )}
+
+      {step === "selfie" && (
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-muted-foreground">Face the camera in good light, remove glasses or hats, and follow the prompts. Allow camera access when your browser asks.</p>
+          {selfie ? (
+            <div className="flex flex-col items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={selfie} alt="Your selfie" className="w-full max-w-xs rounded-2xl object-cover" />
+              <div className="flex w-full max-w-xs gap-2">
+                <Button variant="outline" className="h-11 flex-1 text-xs" onClick={() => setSelfie(null)}><RefreshCw className="mr-1 size-3.5" /> Retake</Button>
+                <Button className="h-11 flex-1 text-xs" onClick={() => submit(selfie)}>Verify me</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl bg-slate-950"><AdvancedFaceCapture onCapture={setSelfie} /></div>
+          )}
+          <Button variant="ghost" className="h-10 self-start text-xs" onClick={() => go("details")}>Back</Button>
+        </div>
+      )}
+
+      {step === "submitting" && (
+        <div className="flex flex-col items-center gap-3 py-10 text-center">
+          <span className="size-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+          <p className="text-xs font-medium text-slate-700">Checking your details with NIMC…</p>
+          <p className="text-[11px] text-muted-foreground">This can take up to a minute. Please keep this page open.</p>
+        </div>
+      )}
+
+      {step === "result" && result && <Result result={result} onRetry={() => { setSelfie(null); setResult(null); go("details"); }} />}
+    </Card>
+  );
+}
+
+function Steps({ step }: { step: Step }) {
+  const i = step === "details" ? 1 : step === "selfie" ? 2 : 3;
+  return <span className="text-[11px] text-muted-foreground">Step {i} of 3</span>;
+}
+
+function Result({ result, onRetry }: { result: NinResult; onRetry: () => void }) {
+  const router = useRouter();
+  const ok = result.outcome === "verified";
+  const review = result.outcome === "in_review";
+  const left = "attemptsRemaining" in result ? result.attemptsRemaining : undefined;
+  const canRetry = (result.outcome === "mismatch" || result.outcome === "not_found" || result.outcome === "error") && left !== 0;
+  return (
+    <div className="flex flex-col items-center gap-3 py-6 text-center">
+      <span className={cn("flex size-14 items-center justify-center rounded-full", ok ? "bg-emerald-50 text-emerald-600" : review ? "bg-blue-50 text-primary" : "bg-red-50 text-red-600")}>
+        {ok ? <CheckCircle2 className="size-8" /> : review ? <Clock className="size-8" /> : <XCircle className="size-8" />}
+      </span>
+      <h3 className="text-sm font-semibold text-slate-800">{ok ? "You're verified!" : review ? "Sent for review" : result.outcome === "payment_required" ? "Payment needed" : "We couldn't verify you yet"}</h3>
+      <p className="max-w-md text-xs text-muted-foreground">{result.message}</p>
+      {left != null && !ok && !review && <p className="text-[11px] text-muted-foreground">{left} automatic attempt{left === 1 ? "" : "s"} left.</p>}
+      {(result.outcome === "mismatch") && <p className="max-w-md text-[11px] text-muted-foreground">Tips: use bright, even light, look straight at the camera, and make sure the details you typed match your NIN slip exactly.</p>}
+      <div className="flex gap-2">
+        {ok || review ? <Button className="h-10 text-xs" onClick={() => router.refresh()}>Done</Button> : null}
+        {canRetry && <Button className="h-10 text-xs" onClick={onRetry}>Try again</Button>}
+        {result.outcome === "payment_required" && <Button className="h-10 text-xs" onClick={() => window.location.reload()}>Pay and try again</Button>}
+      </div>
+    </div>
+  );
+}
+
+const DOC_TYPES = [["nin_slip", "NIN slip"], ["national_id", "National ID card"], ["passport", "International passport"], ["drivers_licence", "Driver's licence"], ["voters_card", "Voter's card"], ["other", "Other"]];
+
+/** Manual review with an ID document, for when the automatic check can't verify someone. */
+function ManualReview() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [pending, start] = useTransition();
+  const submit = (form: FormData) => start(async () => {
+    const res = await requestManualReview(form);
+    setMsg({ ok: res.success, text: res.message });
+    if (res.success) router.refresh();
+  });
+  return (
+    <Card className="bg-slate-50">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 text-left">
+        <span className="flex items-center gap-2 text-xs font-semibold text-slate-800"><FileUp className="size-4 text-primary" /> Can&apos;t verify automatically?</span>
+        <span className="text-[11px] font-medium text-primary">{open ? "Hide" : "Ask for a manual review"}</span>
+      </button>
+      {open && (
+        <form action={submit} className="mt-4 flex flex-col gap-3">
+          <p className="text-[11px] text-muted-foreground">Upload a clear photo or PDF of an ID. Our team checks it by hand and confirms by email, usually within 1–2 business days.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5"><span className={label}>Document type</span>
+              <select name="documentType" className={field}>{DOC_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            </label>
+            <label className="flex flex-col gap-1.5"><span className={label}>NIN (optional)</span><input name="nin" inputMode="numeric" maxLength={11} className={field} /></label>
+          </div>
+          <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed bg-white p-5 text-center hover:border-primary">
+            <Upload className="size-5 text-primary" />
+            <span className="text-xs font-medium text-slate-700">{fileName || "Choose a photo or PDF"}</span>
+            <span className="text-[10px] text-muted-foreground">JPG, PNG or PDF, up to 8MB</span>
+            <input name="document" type="file" accept="image/*,application/pdf" required className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
+          </label>
+          <label className="flex flex-col gap-1.5"><span className={label}>Note (optional)</span><textarea name="note" rows={2} maxLength={500} className="rounded-xl border-2 border-slate-100 bg-white p-3 text-xs outline-none focus:border-primary" placeholder="Anything we should know" /></label>
+          {msg && <p className={cn("text-[11px]", msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p>}
+          <Button type="submit" className="h-10 self-start text-xs" loading={pending}>Send for review</Button>
+        </form>
+      )}
+    </Card>
+  );
+}

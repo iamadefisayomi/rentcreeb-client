@@ -1,43 +1,24 @@
-import { getCurrentUserSubscription, getSubscriptionPlans } from "@/actions/subscription";
-import PaymentPlan from "@/sections/PaymentPlan";
 import { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/actions/auth";
+import { confirmPlanPayment, getPlanPage } from "@/actions/plans";
+import MyPlan from "@/sections/PaymentPlan/MyPlan";
+import Routes from "@/Routes";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 0;
-export const fetchCache = "force-no-store";
+export const metadata: Metadata = { title: "My plan", description: "Your RentCreeb plan, privileges and payments" };
 
-export const metadata: Metadata = {
-  title: "Subscription Plans",
-  description: "Manage all your activities here",
-};
+export default async function Page({ searchParams }: { searchParams: Promise<{ reference?: string; trxref?: string }> }) {
+  const sp = await searchParams;
+  const { data: user } = await getCurrentUser();
+  if (!user) redirect(Routes.login);
 
-export default async function Page() {
-  let activePlans: any[] = [];
-  let subscription: any = null;
+  // Back from Paystack: confirm first so the page shows the new plan straight away.
+  const reference = sp.reference || sp.trxref;
+  const notice = reference ? await confirmPlanPayment(reference).then((r) => ({ ok: r.success, text: r.message })) : null;
 
-  try {
-    // Plans come from the RentCreeb backend (the same plans agents see in the app).
-    const { data, success, message } = await getSubscriptionPlans();
-    if (!success) throw new Error(message)
-
-    const plans = data || [];
-    activePlans = plans.filter( (plan: any) => !plan.is_deleted && !plan.is_archived );
-  } catch (err: any) {
-    console.error("⚠️ Paystack fetch failed during build:", err.message);
-  }
-
-  try {
-    const res = await getCurrentUserSubscription();
-    subscription = res.data;
-  } catch (err: any) {
-    console.error("⚠️ Subscription fetch failed:", err.message);
-  }
-
-  return (
-    <PaymentPlan
-      title="my plan"
-      plans={(activePlans || []) as any}
-      subscription={subscription || {}}
-    />
-  );
+  const res = await getPlanPage();
+  if (!res.success) return <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-700">{res.message}</p>;
+  const { plans, subscription, active, entitlements, history } = res.data;
+  return <MyPlan plans={plans} subscription={subscription} active={active} entitlements={entitlements} history={history} verified={!!user.ninVerified} notice={notice} />;
 }
