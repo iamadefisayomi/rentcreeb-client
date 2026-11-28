@@ -10,11 +10,11 @@ const Routes = {
   services: '/services',
   faq: '/faq',
   blog: '/blog?status=coming-soon',
-  careers: '/careers?status=coming-soon',
-  inspection: '/careers?status=coming-soon',
+  careers: '/careers',
+  inspection: '/for-rent', // inspections are booked from a listing
   terms: '/terms',
   privacy: '/privacy',
-  legal: '/legal-assistance',
+  legal: '/legal',
 
   // Listings
   buy: '/for-sale',

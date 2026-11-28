@@ -50,7 +50,7 @@ export default function WaitListForm() {
   }, [location, form]);
 
   async function onSubmit(data: Values) {
-    const res = await joinWaitlist({ ...data, source: "website-waitlist" });
+    const res = await joinWaitlist(data);
     if (!res.success) {
       setAlert(res.message || "Could not join the waitlist. Please try again.", /already/i.test(res.message ?? "") ? "info" : "error");
       return;

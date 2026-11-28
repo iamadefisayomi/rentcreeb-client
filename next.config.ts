@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        // The legal services page moved from /legal-assistance to /legal.
+        source: '/legal-assistance',
+        destination: '/legal',
+        permanent: true,
+      },
+      {
         source: '/for-rent/property',    
         destination: '/for-rent', 
         permanent: true,
