@@ -28,8 +28,10 @@ export default function WaitlistModal() {
     // }
 
     useEffect(() => {
-        // Not on the waitlist page itself, the maintenance page or payment results.
-        if (["/waitlist", "/maintenance", "/transaction/successful", "/inspection/successful"].includes(pathname)) {
+        // Not on the waitlist page itself, the maintenance page, payment results, or pages where someone is in the
+        // middle of a task (password reset from an email, sign-in / sign-up, their dashboard and messages).
+        const task = ["/reset", "/signin", "/signup", "/dashboard", "/messages"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+        if (task || ["/waitlist", "/maintenance", "/transaction/successful", "/inspection/successful"].includes(pathname)) {
             setOpen(false);
             return;
         }

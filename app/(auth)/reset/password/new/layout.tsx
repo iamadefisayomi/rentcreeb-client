@@ -2,11 +2,13 @@ import { Metadata } from "next";
 import { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "New Password",
-  description:
-    "Enter your new password quickly and securely. Regain access to your account and continue enjoying your personalized experience.",
+  title: "Choose a new password",
+  description: "Choose a new password for your RentCreeb account.",
+  // The reset token is in the address: never pass it on to other sites, never index the page.
+  referrer: "no-referrer",
+  robots: { index: false, follow: false },
 };
 
-export default function Layout ({children}: {children: ReactNode}) {
-    return <>{children}</>
+export default function Layout({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }
