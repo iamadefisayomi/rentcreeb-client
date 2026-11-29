@@ -28,7 +28,8 @@ const err = (e: unknown, fallback = 500) => {
 };
 const safeNext = (u: string | null, fallback = "/") => {
   if (!u) return fallback;
-  if (u.startsWith("/") && !u.startsWith("//")) return u;
+  // "/\evil.com" is treated by browsers like "//evil.com": no backslashes or protocol-relative paths.
+  if (u.startsWith("/") && !u.startsWith("//") && !/[\\\s]/.test(u)) return u;
   try { const x = new URL(u); return x.origin === new URL(NEXT_PUBLIC_BASE_URL).origin ? x.pathname + x.search : fallback; } catch { return fallback; }
 };
 const absolute = (req: NextRequest, path: string) => new URL(path, req.nextUrl.origin);

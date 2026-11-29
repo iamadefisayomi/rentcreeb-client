@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers as nextHeaders } from "next/headers";
 import { cache } from "react";
 
 /**
@@ -51,7 +51,19 @@ async function rawFetch(path: string, init: RequestInit & { token?: string | nul
   const headers = new Headers(rest.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   // Marks requests from this web server so the backend rate-limits per visitor, not per server IP (server-only secret).
-  if (process.env.RENTCREEB_WEB_KEY) headers.set("x-rentcreeb-web", process.env.RENTCREEB_WEB_KEY);
+  if (process.env.RENTCREEB_WEB_KEY) {
+    headers.set("x-rentcreeb-web", process.env.RENTCREEB_WEB_KEY);
+    // Sign-in, sign-up, password reset and website forms are rate-limited strictly per visitor: pass the visitor's IP
+    // (trusted by the backend only together with the key above). Only on these uncached calls, which always run
+    // per request (route handlers / server actions), so pre-built pages stay pre-built.
+    if (!revalidate && /^\/(auth|web)\//.test(path)) {
+      try {
+        const h = await nextHeaders();
+        const ip = h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim();
+        if (ip) headers.set("x-rentcreeb-client-ip", ip);
+      } catch { /* not inside a request */ }
+    }
+  }
   if (rest.body && !(rest.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   // Public, anonymous GETs may be cached by Next's data cache; everything signed-in or mutating is always fresh.
   const caching: RequestInit = revalidate && !token ? { next: { revalidate } } as RequestInit : { cache: "no-store" };

@@ -7,6 +7,21 @@ const ROOT = path.resolve(__dirname);
 const nextConfig: NextConfig = {
   outputFileTracingRoot: ROOT,
   turbopack: { root: ROOT },
+  // Security headers on every page and API route.
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" }, // no framing (clickjacking on payment / account pages)
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; object-src 'none'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        // Camera for the NIN selfie, location for the map; nothing else.
+        { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()" },
+      ],
+    }];
+  },
    async redirects() {
     return [
       {
