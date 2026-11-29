@@ -8,7 +8,8 @@ import SigninForm from "@/sections/auth/SigninForm"
 import { SocialAuth } from "@/sections/auth/SocialAuth"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Suspense } from "react"
 
 
 export default function Signin () {
@@ -33,7 +34,7 @@ export default function Signin () {
                         <p className="text-center text-muted-foreground text-[11px]">Please enter your login credentials to access your account.</p>
                     </div>
 
-                    <SigninForm />
+                    <Suspense fallback={<SigninForm />}><SigninWithTwoFactor /></Suspense>
                     <LabelSeparator label='or' className="bg-white my-2 text-[10px] font-medium text-muted-foreground" />
                     <SocialAuth />
 
@@ -43,4 +44,11 @@ export default function Signin () {
             </div>
         </div>
     )
+}
+
+/** After Google sign-in on a two-factor account, the server sends people back here at the code step. */
+function SigninWithTwoFactor() {
+    const q = useSearchParams()
+    const m = q.get("twofactor")
+    return <SigninForm twoFactor={m === "sms" || m === "email" ? { method: m, destination: q.get("to") ?? "" } : null} />
 }

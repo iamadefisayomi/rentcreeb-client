@@ -15,6 +15,9 @@ export const dynamic = "force-dynamic";
 const PUBLIC_ROLES = ["tenant", "landlord", "estate_manager", "artisan", "agent", "developer", "investor"];
 const HINT = "rc_user"; // non-secret routing hint for proxy.ts: "<accountType>:<role>"
 const PKCE = "rc_pkce";
+/** Two-factor sign-in in progress: the server's challenge, kept out of page scripts (httpOnly, 10 minutes). */
+const TWO_FA = "rc_2fa";
+const twoFaCookie = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 };
 
 async function signedIn(profile: any, session: Session, remember = true) {
   await setSessionCookies(session, remember);
@@ -87,6 +90,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ all: string
         (await cookies()).delete(PKCE);
         if (!code || !saved?.verifier) return NextResponse.redirect(absolute(req, `/api/auth/error?error=${encodeURIComponent(q.get("error_description") ?? "Google sign-in was cancelled")}`));
         const out = await api("/auth/oauth/finish", { body: { code, codeVerifier: saved.verifier, source: "website", ...(saved.role ? { role: saved.role } : {}) }, auth: "none" });
+        if (out.twoFactorRequired) {
+          (await cookies()).set(TWO_FA, JSON.stringify({ challenge: out.challenge, remember: true, next: out.isNewUser ? saved.newUser : saved.next }), twoFaCookie);
+          return NextResponse.redirect(absolute(req, `/signin?twofactor=${out.method}&to=${encodeURIComponent(out.destination ?? "")}`));
+        }
         await signedIn(out.profile, out.session);
         return NextResponse.redirect(absolute(req, out.isNewUser ? saved.newUser : saved.next));
       }
@@ -118,8 +125,27 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ all: strin
     switch (path) {
       case "sign-in/email": {
         const out = await api("/auth/login", { body: { identifier: String(b.email ?? "").trim(), password: b.password }, auth: "none" });
+        if (out.twoFactorRequired) {
+          (await cookies()).set(TWO_FA, JSON.stringify({ challenge: out.challenge, remember: b.rememberMe !== false, next: safeNext(b.callbackURL ?? null) }), twoFaCookie);
+          return NextResponse.json({ user: null, twoFactor: { method: out.method, destination: out.destination } });
+        }
         const user = await signedIn(out.profile, out.session, b.rememberMe !== false);
         return NextResponse.json({ user, redirect: false });
+      }
+      // Two-factor sign-in, step 2: the code (the challenge comes from the cookie set above).
+      case "two-factor/verify": {
+        const saved = JSON.parse((await cookies()).get(TWO_FA)?.value ?? "null");
+        if (!saved?.challenge) return NextResponse.json({ message: "This sign-in has expired. Please sign in again.", code: "CHALLENGE_EXPIRED" }, { status: 401 });
+        const out = await api("/auth/2fa/verify", { body: { challenge: saved.challenge, code: String(b.code ?? "") }, auth: "none" });
+        const user = await signedIn(out.profile, out.session, saved.remember !== false);
+        (await cookies()).delete(TWO_FA);
+        return NextResponse.json({ user, redirect: saved.next || "/" });
+      }
+      case "two-factor/resend": {
+        const saved = JSON.parse((await cookies()).get(TWO_FA)?.value ?? "null");
+        if (!saved?.challenge) return NextResponse.json({ message: "This sign-in has expired. Please sign in again.", code: "CHALLENGE_EXPIRED" }, { status: 401 });
+        const out = await api("/auth/2fa/resend", { body: { challenge: saved.challenge }, auth: "none" });
+        return NextResponse.json({ method: out.method, destination: out.destination });
       }
       case "sign-up/email": {
         await api("/web/auth/register", {

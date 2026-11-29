@@ -67,8 +67,9 @@ export const authClient = {
   getSession: () => call<SessionData>("get-session"),
   signIn: {
     email: async (b: { email: string; password: string; rememberMe?: boolean; callbackURL?: string }) => {
-      const r = await call<{ user: WebUser }>("sign-in/email", { body: b });
-      if (!r.error) { await refetch(); if (b.callbackURL) go(b.callbackURL); }
+      const r = await call<{ user: WebUser | null; twoFactor?: { method: "sms" | "email"; destination: string } }>("sign-in/email", { body: b });
+      // Two-factor on: nothing is signed in yet; the form shows the code step.
+      if (!r.error && !r.data?.twoFactor) { await refetch(); if (b.callbackURL) go(b.callbackURL); }
       return r;
     },
     /** `role`: the role picked on the sign-up page; only applied when Google creates a new account. */
@@ -77,6 +78,15 @@ export const authClient = {
       go(`/api/auth/sign-in/social?${qs}`);
       return { data: { redirect: true }, error: null } as Result<{ redirect: boolean }>;
     },
+  },
+  /** Two-factor sign-in, step 2 (the challenge is in an httpOnly cookie set by the server). */
+  twoFactor: {
+    verify: async (code: string) => {
+      const r = await call<{ user: WebUser; redirect: string }>("two-factor/verify", { body: { code } });
+      if (!r.error) { await refetch(); go(r.data?.redirect || "/"); }
+      return r;
+    },
+    resend: () => call<{ method: "sms" | "email"; destination: string }>("two-factor/resend", { body: {} }),
   },
   signUp: {
     email: (b: { name: string; email: string; password: string; username?: string; accountType?: string; role?: string; callbackURL?: string }) => call("sign-up/email", { body: b }),

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
+import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import {
   clearReadNotifications, deleteNotification, listNotifications, markAllNotificationsRead, markNotification, saveNotificationPrefs,
@@ -212,6 +213,9 @@ function Settings({ initial }: { initial: NotificationPrefs }) {
   const [prefs, setPrefs] = useState(initial);
   const [pending, start] = useTransition();
   const muted = !prefs.all;
+  const { user } = useAuth();
+  const hasEmail = !!user?.email;
+  const phoneOk = !!(user as any)?.phoneVerified;
   const dirty = (Object.keys(prefs) as (keyof NotificationPrefs)[]).some((k) => prefs[k] !== saved[k]);
   const flip = (k: keyof NotificationPrefs) => (v: boolean) => setPrefs((p) => ({ ...p, [k]: v }));
   const save = () => start(async () => {
@@ -254,12 +258,12 @@ function Settings({ initial }: { initial: NotificationPrefs }) {
             <Switch on={!muted && prefs.channel_push} onChange={muted ? undefined : flip("channel_push")} disabled={muted} label="Push notifications" />
           </li>
           <li className="flex items-center justify-between gap-3 py-2.5">
-            <span className="flex items-center gap-2 text-[11px] text-slate-700"><Mail className="size-4 text-slate-500" /><span>Email alerts<span className="block text-[10px] text-muted-foreground">Coming soon</span></span></span>
-            <Switch on={false} disabled label="Email alerts (coming soon)" />
+            <span className="flex items-center gap-2 text-[11px] text-slate-700"><Mail className="size-4 text-slate-500" /><span>Email alerts<span className="block text-[10px] text-muted-foreground">{hasEmail ? `To ${user!.email} · everything except chat messages` : "Add an email address to get email alerts"}</span></span></span>
+            <Switch on={!muted && hasEmail && prefs.channel_email} onChange={muted || !hasEmail ? undefined : flip("channel_email")} disabled={muted || !hasEmail} label="Email alerts" />
           </li>
           <li className="flex items-center justify-between gap-3 py-2.5">
-            <span className="flex items-center gap-2 text-[11px] text-slate-700"><MessageSquare className="size-4 text-slate-500" /><span>SMS alerts<span className="block text-[10px] text-muted-foreground">Coming soon</span></span></span>
-            <Switch on={false} disabled label="SMS alerts (coming soon)" />
+            <span className="flex items-center gap-2 text-[11px] text-slate-700"><MessageSquare className="size-4 text-slate-500" /><span>SMS alerts<span className="block text-[10px] text-muted-foreground">{phoneOk ? "Important alerts only: payments, bookings, rent reminders and security" : "Verify your phone number in the RentCreeb app to get SMS alerts"}</span></span></span>
+            <Switch on={!muted && phoneOk && prefs.channel_sms} onChange={muted || !phoneOk ? undefined : flip("channel_sms")} disabled={muted || !phoneOk} label="SMS alerts" />
           </li>
         </ul>
       </div>

@@ -20,20 +20,30 @@ import { Checkbox } from "@/components/ui/checkbox"
 import Routes from "@/Routes"
 import Link from "next/link"
 import { useAuth } from "@/hooks/useAuth"
+import TwoFactorStep from "./TwoFactorStep"
 
 
 type SignupRenterFormData = yup.InferType<typeof signinSchema>;
 
-export default function SigninForm () {
+type TwoFactorInfo = { method: "sms" | "email"; destination: string };
+
+export default function SigninForm ({ twoFactor: initialTwoFactor = null }: { twoFactor?: TwoFactorInfo | null }) {
 
   const {emailSignin} = useAuth()
+  const [twoFactor, setTwoFactor] = useState<TwoFactorInfo | null>(initialTwoFactor)
   const [viewPass, setViewPass] = useState(false)
   const form = useForm<SignupRenterFormData>({
     resolver: yupResolver(signinSchema),
     defaultValues: {},
   });
 
-  const onSubmit = async (data: SignupRenterFormData) => emailSignin(data)
+  const onSubmit = async (data: SignupRenterFormData) => {
+    const r: any = await emailSignin(data)
+    if (r?.twoFactor) setTwoFactor(r.twoFactor)
+  }
+
+  // Two-factor on: the code step replaces the form.
+  if (twoFactor) return <TwoFactorStep method={twoFactor.method} destination={twoFactor.destination} onCancel={() => setTwoFactor(null)} />
 
     return (
         <div className=" w-full">

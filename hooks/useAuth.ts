@@ -70,6 +70,8 @@ export function useAuth () {
                     callbackURL: Routes.home,
                 });
                 if (error) throw new Error(error.message)
+                // Two-factor on: hand the code step back to the form.
+                if (res?.twoFactor) return { twoFactor: res.twoFactor }
                 if (res && res.user) {
                     setAlert(`welcome back ${res.user?.name.split(' ')[0]}`, 'success')
                 }
