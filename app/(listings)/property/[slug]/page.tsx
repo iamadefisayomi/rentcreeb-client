@@ -9,6 +9,7 @@ import { getReviews } from "@/actions/reviews";
 export const maxDuration = 60;
 
 type Props = { params: Promise<{ slug: string }> };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One backend request per page view, shared by the metadata and the page. */
 const loadProperty = cache(async (slug: string) => {
@@ -30,7 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
+  // Listing addresses are usually the listing id: then the reviews load at the same time as the listing.
+  const early = UUID.test(slug) ? getReviews(slug) : null;
   const property = await loadProperty(slug);
-  const reviews = ((await getReviews(property._id)).data ?? []) as PropertyReview[];
+  const reviews = ((await (early ?? getReviews(property._id))).data ?? []) as PropertyReview[];
   return <PropertyDetails property={property} reviews={reviews} />;
 }

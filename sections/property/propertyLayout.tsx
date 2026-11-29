@@ -1,11 +1,11 @@
 "use client";
 
-import { ReactElement, useCallback, useEffect, useState } from "react";
+import { ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { Home } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, isCdnImage } from "@/lib/utils";
 import LoveButton from "./LoveButton";
 
 const PERIOD: Record<string, string> = { yearly: "Year", annually: "Year", year: "Year", monthly: "Month", month: "Month", weekly: "Week", daily: "Night", nightly: "Night" };
@@ -87,25 +87,40 @@ function Fact({ icon, label }: { icon: string; label: string }) {
 
 /** Photo area: 200px, rounded 16px; badge top-left, arrows top-right, save button bottom-right, dots at the bottom. */
 export function ImageSlider({ images = [], component, badge, title }: { images?: string[]; component: ReactElement; badge?: string; title?: string }) {
+  // Only the cover photo is in the page at first; the others are added when someone starts browsing this card
+  // (hovering the photo or using an arrow), so a grid of 20 cards doesn't download 100+ photos up front.
+  const [all, setAll] = useState(false);
+  const shown = all ? images : images.slice(0, 1);
   const [ref, api] = useEmblaCarousel({ loop: images.length > 1 });
   const [index, setIndex] = useState(0);
+  const pending = useRef<-1 | 1 | null>(null);
   useEffect(() => {
     if (!api) return;
     const on = () => setIndex(api.selectedScrollSnap());
     api.on("select", on);
     return () => { api.off("select", on); };
   }, [api]);
-  const go = useCallback((e: React.MouseEvent, dir: -1 | 1) => { e.preventDefault(); e.stopPropagation(); if (dir < 0) api?.scrollPrev(); else api?.scrollNext(); }, [api]);
+  // After the extra photos are added, finish the arrow press that asked for them.
+  useEffect(() => {
+    if (!api || !all || !pending.current) return;
+    api.reInit();
+    if (pending.current < 0) api.scrollPrev(); else api.scrollNext();
+    pending.current = null;
+  }, [api, all]);
+  const go = useCallback((e: React.MouseEvent, dir: -1 | 1) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!all) { pending.current = dir; setAll(true); return; }
+    if (dir < 0) api?.scrollPrev(); else api?.scrollNext();
+  }, [api, all]);
 
   return (
-    <div className="relative h-[200px] w-full shrink-0 overflow-hidden rounded-2xl bg-[#d3d7f7]">
+    <div className="relative h-[200px] w-full shrink-0 overflow-hidden rounded-2xl bg-[#d3d7f7]" onPointerEnter={() => images.length > 1 && setAll(true)}>
       {images.length ? (
         <div ref={ref} className="size-full overflow-hidden">
           <div className="flex h-full">
-            {images.map((src, i) => (
+            {shown.map((src, i) => (
               <div key={src + i} className="relative h-full min-w-0 flex-[0_0_100%]">
-                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 768px) 100vw, 33vw" priority={i === 0}
-                  loading={i === 0 ? undefined : "lazy"} className="object-cover" />
+                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 768px) 100vw, 33vw" unoptimized={isCdnImage(src)} loading="lazy" className="object-cover" />
               </div>
             ))}
           </div>

@@ -89,7 +89,8 @@ export default function ListingForm({ listing }: { listing?: any }) {
 
   const [f, setF] = useState({
     title: edit?.title ?? "", type: edit?.property_type ?? "", description: edit?.description ?? "",
-    listedIn: (edit?.listed_in ?? (edit?.price_period === "outright" ? "for-sale" : "for-rent")) as ListingInput["listedIn"],
+    // A sale price always means "for sale" (older app listings may not have listed_in set).
+    listedIn: (edit?.price_period === "outright" ? "for-sale" : edit?.listed_in && edit.listed_in !== "for-sale" ? edit.listed_in : "for-rent") as ListingInput["listedIn"],
     beds: edit?.bedrooms ?? 1, baths: edit?.bathrooms ?? 1, parking: edit?.parking_spaces ?? (edit?.parking ? 1 : 0),
     size: edit?.size_sqm ? String(edit.size_sqm) : "", year: edit?.year_built ? String(edit.year_built) : "",
     plots: edit?.plot_count ? String(edit.plot_count) : "", titleDoc: edit?.title_document ?? "", use: edit?.commercial_use ?? "",
@@ -99,6 +100,16 @@ export default function ListingForm({ listing }: { listing?: any }) {
     fee: money(edit?.inspection_fee_kobo), caution: money(edit?.caution_fee_kobo), agency: money(edit?.agency_fee_kobo),
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
+  /** For rent / For sale / Short let (land: For sale / Lease). Sale is one price; rent and short lets are per year or month. */
+  const setListing = (k: ListingInput["listedIn"]) => setF((p) => ({
+    ...p, listedIn: k,
+    period: k === "for-sale" ? "outright" : p.period !== "outright" ? p.period : k === "short-let" ? "month" : "year",
+  }));
+  const changeType = (t: string) => setF((p) => {
+    // Land is sold or leased (per year), never a short let or monthly rent.
+    if (isLand(t)) return { ...p, type: t, listedIn: p.listedIn === "short-let" ? "for-sale" : p.listedIn, period: p.listedIn === "for-rent" ? "year" : "outright" };
+    return { ...p, type: t };
+  });
   const toggle = (k: "amenities" | "security", v: string) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
   const [pin, setPin] = useState<[number, number] | null>(edit?.lat != null && edit?.lng != null ? [Number(edit.lat), Number(edit.lng)] : null);
 
@@ -157,14 +168,14 @@ export default function ListingForm({ listing }: { listing?: any }) {
   const next = () => { const p = problems[step]; if (p) return setAlert(p, "error"); setStep(step + 1); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
   const body = (): ListingInput => ({
-    title: f.title.trim(), description: f.description.trim() || undefined, propertyType: f.type || "apartment", listedIn: f.period === "outright" ? "for-sale" : f.listedIn === "for-sale" ? "for-rent" : f.listedIn,
+    title: f.title.trim(), description: f.description.trim() || undefined, propertyType: f.type || "apartment", listedIn: f.period === "outright" ? "for-sale" : f.listedIn,
     bedrooms: land || commercial ? 0 : f.beds, bathrooms: land ? 0 : f.baths, parking: f.parking > 0, parkingSpaces: f.parking,
     sizeSqm: num(f.size) || undefined, yearBuilt: num(f.year) || undefined,
     plotCount: land && num(f.plots) ? num(f.plots) : undefined, titleDocument: land && f.titleDoc ? f.titleDoc : undefined, commercialUse: commercial && f.use ? f.use : undefined,
     address: f.address.trim(), area: f.area.trim(), city: f.city.trim() || "Lagos", state: f.state.trim() || "Lagos", landmark: f.landmark.trim() || undefined,
     ...(pin ? { lat: pin[0], lng: pin[1] } : {}),
     priceKobo: kobo(f.price), pricePeriod: f.period,
-    inspectionFeeKobo: num(f.fee) ? kobo(f.fee) : undefined, cautionFeeKobo: num(f.caution) ? kobo(f.caution) : undefined, agencyFeeKobo: num(f.agency) ? kobo(f.agency) : undefined,
+    inspectionFeeKobo: num(f.fee) ? kobo(f.fee) : undefined, cautionFeeKobo: f.listedIn !== "for-sale" && num(f.caution) ? kobo(f.caution) : undefined, agencyFeeKobo: num(f.agency) ? kobo(f.agency) : undefined,
     amenities: f.amenities, securityFeatures: f.security, videoUrls: videos,
   });
 
@@ -277,18 +288,21 @@ export default function ListingForm({ listing }: { listing?: any }) {
           <Field label="Property title"><input className={input} maxLength={200} placeholder="e.g. Lovely 3-bedroom flat in Lekki" value={f.title} onChange={(e) => set("title", e.target.value)} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Property type">
-              <select className={input} value={f.type} onChange={(e) => { const t = e.target.value; set("type", t); if (isLand(t) && f.period === "month") set("period", "outright"); if (!isLand(t) && f.period === "outright") set("period", "year"); }}>
+              <select className={input} value={f.type} onChange={(e) => changeType(e.target.value)}>
                 <option value="">Choose a type</option>
                 {LISTING_TYPES.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
               </select>
             </Field>
-            {!land && (
-              <Field label="Listing">
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(["for-rent", "short-let"] as const).map((k) => <button key={k} type="button" onClick={() => set("listedIn", k)} className={cn("h-11 rounded-xl border-2 text-[11px] font-medium", f.listedIn === k ? "border-primary bg-primary/5 text-primary" : "border-slate-100 text-slate-600")}>{k === "for-rent" ? "For rent" : "Short let"}</button>)}
-                </div>
-              </Field>
-            )}
+            <Field label="Listing">
+              <div className={cn("grid gap-1.5", land ? "grid-cols-2" : "grid-cols-3")} role="radiogroup" aria-label="Listing">
+                {(land ? (["for-sale", "for-rent"] as const) : (["for-rent", "for-sale", "short-let"] as const)).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={f.listedIn === k} onClick={() => setListing(k)}
+                    className={cn("h-11 rounded-xl border-2 text-[11px] font-medium", f.listedIn === k ? "border-primary bg-primary/5 text-primary" : "border-slate-100 text-slate-600")}>
+                    {k === "for-sale" ? "For sale" : k === "short-let" ? "Short let" : land ? "Lease" : "For rent"}
+                  </button>
+                ))}
+              </div>
+            </Field>
           </div>
           {land ? (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -315,7 +329,17 @@ export default function ListingForm({ listing }: { listing?: any }) {
           <Field label="Description" optional>
             <textarea className={cn(input, "h-auto min-h-32 py-3 leading-relaxed")} maxLength={5000} placeholder="Describe the property, the street, power and water supply, and who it suits…" value={f.description} onChange={(e) => set("description", e.target.value)} />
           </Field>
-          <GenerateDescription className="self-start" description={f.description} property={JSON.stringify({ title: f.title, type: typeLabel(f.type), bedrooms: f.beds, bathrooms: f.baths, area: f.area, city: f.city, amenities: f.amenities })} setDescription={(t: string) => set("description", t)} />
+          <GenerateDescription className="self-start" description={f.description} setDescription={(t: string) => set("description", t)} property={{
+            listing: f.listedIn === "for-sale" ? "For sale" : f.listedIn === "short-let" ? "Short let" : land ? "Lease" : "For rent",
+            type: f.type ? typeLabel(f.type) : undefined, title: f.title || undefined,
+            ...(land ? { plots: f.plots || undefined, titleDocument: f.titleDoc || undefined }
+              : commercial ? { use: f.use || undefined, toilets: f.baths, parkingSpaces: f.parking || undefined }
+              : { bedrooms: f.beds, bathrooms: f.baths, parkingSpaces: f.parking || undefined }),
+            sizeSqm: f.size || undefined, yearBuilt: f.year || undefined,
+            area: f.area || undefined, city: f.city || undefined, state: f.state || undefined, landmark: f.landmark || undefined,
+            amenities: f.amenities, security: f.security,
+            price: num(f.price) ? `${naira(num(f.price))}${perSuffix(f.period)}` : undefined,
+          }} />
         </div>
       )}
 
@@ -403,18 +427,22 @@ export default function ListingForm({ listing }: { listing?: any }) {
           </div>
           <div className={card}>
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pricing</h3>
-            <div className="flex flex-wrap gap-1.5">
-              {((land ? ["outright", "year"] : ["year", "month"]) as PricePeriod[]).map((p) => (
-                <button key={p} type="button" onClick={() => set("period", p)} className={cn("rounded-full px-3 py-1.5 text-[11px] font-medium", f.period === p ? "bg-primary text-white" : "bg-slate-100 text-slate-600")}>
-                  {p === "outright" ? "For sale" : p === "year" ? (land ? "Lease (per year)" : "Annual rent") : "Monthly rent"}
-                </button>
-              ))}
-            </div>
+            {f.listedIn === "for-sale" ? (
+              <p className="text-[11px] text-muted-foreground">Listed <b className="text-slate-700">for sale</b>: enter the asking price. Change this in step 1.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {((land ? ["year"] : f.listedIn === "short-let" ? ["month", "year"] : ["year", "month"]) as PricePeriod[]).map((p) => (
+                  <button key={p} type="button" onClick={() => set("period", p)} className={cn("rounded-full px-3 py-1.5 text-[11px] font-medium", f.period === p ? "bg-primary text-white" : "bg-slate-100 text-slate-600")}>
+                    {p === "year" ? (land ? "Lease (per year)" : f.listedIn === "short-let" ? "Per year" : "Annual rent") : f.listedIn === "short-let" ? "Per month" : "Monthly rent"}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Money label={priceLabel(f.period)} value={f.price} onChange={(v) => set("price", v)} placeholder={f.period === "outright" ? "e.g. 25,000,000" : f.period === "year" ? "e.g. 1,200,000" : "e.g. 150,000"} />
               <Money label="Inspection fee" value={f.fee} onChange={(v) => set("fee", v)} placeholder="e.g. 5,000" hint="Charged per inspection booking. Leave blank for the platform default." />
-              <Money label="Caution fee" optional value={f.caution} onChange={(v) => set("caution", v)} placeholder="e.g. 100,000" />
-              <Money label="Agency fee" optional value={f.agency} onChange={(v) => set("agency", v)} placeholder="e.g. 100,000" />
+              {f.listedIn !== "for-sale" && <Money label="Caution fee" optional value={f.caution} onChange={(v) => set("caution", v)} placeholder="e.g. 100,000" />}
+              <Money label={f.listedIn === "for-sale" ? "Agency / commission fee" : "Agency fee"} optional value={f.agency} onChange={(v) => set("agency", v)} placeholder={f.listedIn === "for-sale" ? "e.g. 500,000" : "e.g. 100,000"} />
             </div>
           </div>
         </>

@@ -4,3 +4,9 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+/**
+ * Photos on RentCreeb's CDN are already resized and converted to WebP by the backend, so they are served straight
+ * from the CDN (pass as `unoptimized` to next/image). Re-optimising them only added a slow first load.
+ */
+export const isCdnImage = (src?: unknown) => typeof src === "string" && /^https:\/\/[^/]*\.b-cdn\.net\//.test(src);

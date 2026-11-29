@@ -1,4 +1,5 @@
 "use client";
+import { Suspense as UrlSuspense } from "react";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -43,7 +44,7 @@ function buildQuery(data: SearchPropertySchemaType) {
   return new URLSearchParams(filtered as Record<string,string>).toString();
 }
 
-export function HomeSearchBox() {
+function HomeSearchBoxInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isDesktop = useResponsive() === "desktop";
@@ -293,4 +294,9 @@ export function HomeSearchBox() {
       </form>
     </Form>
   );
+}
+
+/** Reads the URL query, so it renders inside its own Suspense boundary (pages can be pre-built). */
+export function HomeSearchBox() {
+  return <UrlSuspense fallback={null}><HomeSearchBoxInner /></UrlSuspense>;
 }

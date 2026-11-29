@@ -1,22 +1,24 @@
-"use server"
+"use server";
 
-import { errorMessage } from '@/constants';
-import { api, ApiError } from '@/lib/backend';
+import { api, ApiError } from "@/lib/backend";
 
-/** "Generate description": written by the RentCreeb backend's AI (no AI key on the website any more). */
-export async function generatePropertyDescription({
-  description,
-  property,
-}: {
-  description: string;
-  property?: string;
-}) {
+const UNAVAILABLE = "Service unavailable. Please try again later.";
+
+/**
+ * "Use our AI to generate description": written by the RentCreeb backend's AI (NVIDIA) from the listing's details
+ * and any notes. The backend allows a few uses per day; when it says no (or the AI is down) the answer is simply
+ * "service unavailable".
+ */
+export async function generatePropertyDescription({ description = "", property }: { description?: string; property?: Record<string, unknown> }) {
   try {
-    if (!description || description.length < 20) throw new Error('invalid request.');
-    const { description: text } = await api('/web/ai/property-description', { body: { description, property }, auth: 'required' });
-    return { success: true, message: '', data: text as string };
-  } catch (err: any) {
-    if (err instanceof ApiError && err.status === 403) return errorMessage('Only agent and landlord accounts can use this.');
-    return errorMessage(err.message);
+    const { description: text } = await api<{ description: string }>("/web/ai/property-description", { body: { description, property }, auth: "required" });
+    return { success: true as const, data: text, message: "" };
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (err.status === 403) return { success: false as const, data: "", message: "Only agent, landlord and estate manager accounts can use this." };
+      if (err.code === "NOT_ENOUGH_DETAILS") return { success: false as const, data: "", message: err.message };
+      if (err.status === 401) return { success: false as const, data: "", message: "Please sign in again." };
+    }
+    return { success: false as const, data: "", message: UNAVAILABLE };
   }
 }

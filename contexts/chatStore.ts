@@ -1,6 +1,25 @@
 import { create } from 'zustand';
 import { toWebMessage } from '@/lib/adapters';
-import { stopRealtime, subscribeInbox, subscribeMessageUpdates, typingChannel, type Unsub } from '@/lib/realtime';
+import type { Unsub } from '@/lib/realtime';
+
+/**
+ * The Supabase Realtime client is loaded only once a signed-in user is found, so visitors who aren't signed in never
+ * download it. Subscriptions made before it has loaded start as soon as it arrives.
+ */
+type RT = typeof import('@/lib/realtime');
+let rtModule: Promise<RT> | null = null;
+const loadRealtime = () => (rtModule ??= import('@/lib/realtime'));
+function lazySub(make: (m: RT) => Unsub): Unsub {
+  let off: Unsub | null = null; let closed = false;
+  loadRealtime().then((m) => { if (!closed) off = make(m); }).catch(() => undefined);
+  return () => { closed = true; off?.(); };
+}
+type Typing = { send: (typing: boolean) => void; unsubscribe: () => void };
+function lazyTyping(make: (m: RT) => Typing): Typing {
+  let t: Typing | null = null; let closed = false;
+  loadRealtime().then((m) => { if (!closed) t = make(m); }).catch(() => undefined);
+  return { send: (v) => t?.send(v), unsubscribe: () => { closed = true; t?.unsubscribe(); } };
+}
 
 /**
  * Live chat for the website, the same as the app: Supabase Realtime delivers new messages, read receipts and
@@ -70,7 +89,7 @@ export const useChatStore = create<State>((set, getState) => {
   // Realtime subscriptions.
   let inboxUnsub: Unsub | null = null;
   let chatUnsubs: Unsub[] = [];
-  let typing: ReturnType<typeof typingChannel> | null = null;
+  let typing: Typing | null = null;
   let inboxLive = false;
   let listTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -121,14 +140,15 @@ export const useChatStore = create<State>((set, getState) => {
 
   function startInbox() {
     if (inboxUnsub || !me) return;
-    inboxUnsub = subscribeInbox(me.id, (row) => { void onRealtimeInsert(row); }, (ok) => {
+    const myId = me.id;
+    inboxUnsub = lazySub((rt) => rt.subscribeInbox(myId, (row) => { void onRealtimeInsert(row); }, (ok) => {
       const was = inboxLive;
       inboxLive = ok;
       set({ live: ok });
       // Reconnected: catch up on anything missed while disconnected, then go back to the slow check.
       if (ok && !was) { tickNo = 0; schedule(200); }
       if (!ok && was) schedule(1000);
-    });
+    }));
   }
 
   /** Realtime for the open chat: read receipts and typing. */
@@ -137,20 +157,20 @@ export const useChatStore = create<State>((set, getState) => {
     typing?.unsubscribe(); typing = null;
     if (!me) return;
     const myId = me.id;
-    chatUnsubs.push(subscribeMessageUpdates(chatId, (row) => {
+    chatUnsubs.push(lazySub((rt) => rt.subscribeMessageUpdates(chatId, (row) => {
       if (row?.sender_id === myId && row?.read_at) {
         const { other } = peopleFor(chatId);
         ownSeen.set(chatId, true);
         getState().socket?.dispatch('messageSeen', { chatId, userId: other._id });
       }
-    }));
-    typing = typingChannel(chatId, myId, (isTyping) => {
+    })));
+    typing = lazyTyping((rt) => rt.typingChannel(chatId, myId, (isTyping) => {
       if (!isTyping) return;
       const { other } = peopleFor(chatId);
       const u = { id: other._id, name: other.name };
       set({ typingUser: u });
       getState().socket?.dispatch('userTyping', { chatId, user: u });
-    });
+    }));
   }
 
   async function tick() {
@@ -240,7 +260,8 @@ export const useChatStore = create<State>((set, getState) => {
       inboxUnsub?.(); inboxUnsub = null; inboxLive = false;
       chatUnsubs.forEach((u) => u()); chatUnsubs = [];
       typing?.unsubscribe(); typing = null;
-      stopRealtime();
+      // Only if it was ever loaded (signed-out visitors never download the Realtime client).
+      if (rtModule) void rtModule.then((m) => m.stopRealtime()).catch(() => undefined);
       getState().socket?.disconnect();
       activeChat = null; me = null;
       set({ socket: null, live: false });

@@ -6,7 +6,6 @@ import { ChevronLeft } from "lucide-react"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
-import Loading from "@/app/loading"
 
 export default function NotFound() {
   const searchParams = useSearchParams()
@@ -28,7 +27,7 @@ export default function NotFound() {
   if (checking) {
     // Skeleton loader while "optimistically" checking the status
     return (
-      <Loading />
+      <div className="flex min-h-[60vh] items-center justify-center" aria-busy="true"><span className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
     )
   }
 

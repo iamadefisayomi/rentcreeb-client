@@ -1,6 +1,12 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
+// This folder is the website project (the mobile app's package-lock.json sits one level up).
+const ROOT = path.resolve(__dirname);
+
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: ROOT,
+  turbopack: { root: ROOT },
    async redirects() {
     return [
       {
@@ -27,6 +33,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Optimised copies (outside images like Unsplash) are kept for 30 days instead of re-made after a few hours.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
       {
         protocol: "https",

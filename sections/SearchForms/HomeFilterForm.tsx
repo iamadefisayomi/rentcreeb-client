@@ -1,4 +1,5 @@
 "use client"
+import { Suspense as UrlSuspense } from "react";
 
 import { useEffect, useMemo, useRef, useTransition } from "react"
 import { useForm } from "react-hook-form"
@@ -76,7 +77,7 @@ function buildQuery(values: any) {
   return params.toString()
 }
 
-export default function HomeFilterForm({ onClose }: { onClose?: () => void }) {
+function HomeFilterFormInner({ onClose }: { onClose?: () => void }) {
 
   const router = useRouter()
   const pathname = usePathname()
@@ -400,4 +401,9 @@ function RadioGroupField({ control, name, label, options }: any) {
       )}
     />
   )
+}
+
+/** Reads the URL query, so it renders inside its own Suspense boundary (pages can be pre-built). */
+export default function HomeFilterForm({ onClose }: { onClose?: () => void }) {
+  return <UrlSuspense fallback={null}><HomeFilterFormInner onClose={onClose} /></UrlSuspense>;
 }

@@ -1,84 +1,69 @@
-"use client"
+"use client";
 
-import { generatePropertyDescription } from "@/actions/ai"
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { useState } from "react"
+import { useState } from "react";
+import { RefreshCw, Sparkles } from "lucide-react";
+import { generatePropertyDescription } from "@/actions/ai";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import useAlert from "@/hooks/useAlert";
+import { cn } from "@/lib/utils";
 
+/**
+ * "Write with AI": drafts a listing description from the property's details (and any notes typed in), shows it, and
+ * lets the lister use it or try again. Failures show one plain message; usage limits are never shown.
+ */
+export default function GenerateDescription({ description, property, className, setDescription }: {
+  description: string; property?: Record<string, unknown>; className?: string; setDescription?: (text: string) => void;
+}) {
+  const { setAlert } = useAlert();
+  const [open, setOpen] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(false);
 
-export default function GenerateDescription ({description, property, className, setDescription}: {description: string, property?: any, className?: string, setDescription?: any}) {
-  const [prompt, setPrompt] = useState(description || `Generate standard description ${property?.title ? ` this ${property.title}` : 'this property'}`)
-  const [text, setText] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(false)
-  // 
-  const handleGetDescription = async () => {
-    setLoading(true)
-    try {
-      const {success, message, data} = await generatePropertyDescription({description: prompt, property})
-      if (!success && message) throw new Error(message)
-        // 
-      setText(data)
-    }
-    catch(err: any) {
-      return err.message
-    }
-    finally {
-      setLoading(false)
-    }
-  }
-
-  const handleUse = () => {
-    setDescription(text)
-    return setOpen(false)
-  }
-
+  const generate = async () => {
+    setLoading(true);
+    const r = await generatePropertyDescription({ description: [description, notes].map((x) => x?.trim()).filter(Boolean).join("\n\n"), property });
+    setLoading(false);
+    if (!r.success) return setAlert(r.message, "error");
+    setDraft(r.data);
+  };
+  const use = () => { setDescription?.(draft); setOpen(false); setDraft(""); setNotes(""); };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setDraft(""); }}>
       <AlertDialogTrigger asChild className={className}>
-        <Button className="text-[10px]" size='sm'>Use our AI to generate description</Button>
+        <Button type="button" variant="outline" className="h-9 gap-1.5 text-[11px]"><Sparkles className="size-3.5 text-primary" />Write with AI</Button>
       </AlertDialogTrigger>
-
-      <AlertDialogContent>
+      <AlertDialogContent className="max-w-lg">
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-xs font-medium">
-            Let our AI generate a standard Property description that converts for you.
-          </AlertDialogTitle>
-          
-          <AlertDialogDescription>
-            <p className="text-[10px] text-muted-foreground lowercase">Write a prompt</p>
-            <Textarea 
-              disabled={loading}
-              value={text || prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              rows={8}
-            />
+          <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />Write the description with AI</AlertDialogTitle>
+          <AlertDialogDescription className="text-[11px]">
+            We use the details you've entered (type, rooms, location, amenities, price). Add anything else worth mentioning below. Always check the result before publishing.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter>
-          <AlertDialogCancel className="text-[11px] min-w-[150px]">Cancel</AlertDialogCancel>
-          <Button 
-            onClick={text ? handleUse : handleGetDescription}
-            className="text-[11px] min-w-[150px]"
-            disabled={loading}
-            loading={loading}
-          >
-            {loading ? 'Generating description...' : text ? 'use' : 'Generate description'}
-          </Button>
+        {draft ? (
+          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={10} disabled={loading}
+            className="w-full rounded-xl border-2 border-slate-100 bg-slate-50 p-3 text-xs leading-relaxed outline-none focus:border-primary" aria-label="AI description (you can edit it)" />
+        ) : (
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} maxLength={1500} disabled={loading}
+            placeholder="Optional: e.g. newly painted, prepaid meter, close to the expressway, suits a small family"
+            className="w-full rounded-xl border-2 border-slate-100 p-3 text-xs outline-none placeholder:text-slate-400 focus:border-primary" aria-label="Extra notes for the AI" />
+        )}
+
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel className="h-10 text-[11px]">Cancel</AlertDialogCancel>
+          {draft ? (
+            <>
+              <Button type="button" variant="outline" className="h-10 gap-1.5 text-[11px]" onClick={generate} disabled={loading} loading={loading}><RefreshCw className={cn("size-3.5", loading && "hidden")} />Try again</Button>
+              <Button type="button" className="h-10 text-[11px]" onClick={use} disabled={loading}>Use this description</Button>
+            </>
+          ) : (
+            <Button type="button" className="h-10 text-[11px]" onClick={generate} disabled={loading} loading={loading}>{loading ? "Writing…" : "Write description"}</Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

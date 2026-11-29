@@ -50,6 +50,8 @@ async function rawFetch(path: string, init: RequestInit & { token?: string | nul
   const { token, revalidate, ...rest } = init;
   const headers = new Headers(rest.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  // Marks requests from this web server so the backend rate-limits per visitor, not per server IP (server-only secret).
+  if (process.env.RENTCREEB_WEB_KEY) headers.set("x-rentcreeb-web", process.env.RENTCREEB_WEB_KEY);
   if (rest.body && !(rest.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   // Public, anonymous GETs may be cached by Next's data cache; everything signed-in or mutating is always fresh.
   const caching: RequestInit = revalidate && !token ? { next: { revalidate } } as RequestInit : { cache: "no-store" };

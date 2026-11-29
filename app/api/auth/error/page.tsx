@@ -1,11 +1,12 @@
 "use client";
+import { Suspense as UrlSuspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
-export default function AuthErrorPage() {
+function AuthErrorPageInner() {
   const params = useSearchParams();
   const error = params.get("error");
   const description = params.get("error_description") || null
@@ -36,4 +37,9 @@ export default function AuthErrorPage() {
         </div>
     </div>
   );
+}
+
+/** Reads the URL query, so it renders inside its own Suspense boundary (pages can be pre-built). */
+export default function AuthErrorPage() {
+  return <UrlSuspense fallback={null}><AuthErrorPageInner /></UrlSuspense>;
 }

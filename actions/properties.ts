@@ -111,7 +111,7 @@ export async function getPropertyById(propertyId: string) {
       nearby: ((property.nearby_places ?? []) as any[])
         .map((n) => ({ id: n.id as string, name: n.name as string, category: n.category as NearbyCategory, distanceKm: n.distance_km == null ? null : Number(n.distance_km), rating: n.rating == null ? null : Number(n.rating) }))
         .sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9)),
-      similar: mapList(similar ?? []).slice(0, 4),
+      similar: mapList(similar ?? []).slice(0, 4).map(toCard),
     };
     return { success: true, data };
   } catch (err: any) {
@@ -124,6 +124,17 @@ export async function getPropertyById(propertyId: string) {
 const LIST_TTL = 60;
 
 const mapList = (list: any[] = []) => list.map((p) => toWebProperty(p, p.owner)).filter(Boolean) as any[];
+
+/**
+ * Just what a property card shows (sections/property/propertyLayout.tsx). Listing grids send this instead of the
+ * full listing (about 60 fields with the whole description), which cut the /for-rent page to a fraction of its size.
+ */
+const toCard = (p: any) => ({
+  _id: p._id, slug: p.slug, title: p.title, images: (p.images ?? []).slice(0, 6), listedIn: p.listedIn, views: p.views, isVerified: p.isVerified,
+  paymentFrequency: p.paymentFrequency, price: p.price, bedrooms: p.bedrooms, bathrooms: p.bathrooms, floorArea: p.floorArea, landArea: p.landArea,
+  address: p.address, city: p.city, state: p.state,
+  description: p.description && p.description.length > 220 ? `${p.description.slice(0, 217).trimEnd()}…` : p.description,
+});
 
 export async function getPropertyByUserId(userId: string) {
   try {
@@ -174,7 +185,7 @@ function boxAround(coords?: (number | undefined | null)[] | null, km = 5) {
 function searchQuery(filters: Partial<SearchPropertySchemaType & { sortBy: string }>, limit: number, page: number) {
   const type = clean(filters.type)?.toLowerCase();
   return {
-    page, limit, withOwner: true,
+    page, limit,
     // The listing pages pass "listenIn" (sic); accept both spellings.
     listedIn: LISTED[String(clean(filters.listedIn ?? (filters as any).listenIn) ?? "").toLowerCase()],
     type: type ? TYPE[type] ?? type : undefined,
@@ -201,7 +212,7 @@ export async function getProperties({
 }) {
   try {
     const { properties: rows } = await api("/properties", { query: searchQuery(filters, limit, page), revalidate: LIST_TTL });
-    return { properties: mapList(rows) };
+    return { properties: mapList(rows).map(toCard) };
   } catch (err: any) {
     console.error("getProperties failed:", err.message);
     return { properties: [] as any[] };
