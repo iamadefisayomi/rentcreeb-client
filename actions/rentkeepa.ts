@@ -18,13 +18,15 @@ export type RentKeepaInsights = {
   expectedByNowKobo: number | null; consistencyPercent: number | null; status: RentKeepaStatus; catchUpExtraKobo: number; message?: string;
 };
 export type RentKeepaPlan = {
-  id: string; name: string; status: "active" | "paused" | "completed"; frequency: RentKeepaFrequency; interval_days: number | null;
+  id: string; name: string; status: "active" | "paused" | "completed" | "cancellation_pending" | "cancelled"; frequency: RentKeepaFrequency; interval_days: number | null;
+  cancelled_at?: string | null; funds_choice?: "wallet" | "keep" | null;
+  funds_return_status?: "not_requested" | "pending" | "successful" | "failed" | "reversed"; funds_return_kobo?: number | null;
   contribution_kobo: number; saved_kobo: number; target_kobo: number; rent_kobo: number | null; rent_frequency: RentFrequency;
   external_saved_kobo: number; extras_kobo: number; extras_note: string | null; target_date: string | null; reminders_enabled: boolean;
   created_at: string; insights: RentKeepaInsights;
 };
 export type RentKeepaHistoryItem = {
-  id: string; kind: "deposit" | "withdrawal" | "apply_to_rent"; amountKobo: number;
+  id: string; kind: "deposit" | "withdrawal" | "apply_to_rent" | "cancel_return" | "clear_return"; amountKobo: number;
   status: "successful" | "pending" | "failed" | "reversed" | "cancelled"; reference: string; date: string;
 };
 export type GoalInput = {
@@ -44,9 +46,13 @@ const friendly = (e: unknown) => {
 export async function getRentKeepa() {
   try {
     const { plans } = await api<{ plans: RentKeepaPlan[] }>("/rentkeepa", { auth: "required" });
-    const plan = plans.find((p) => p.status !== "completed") ?? plans[0] ?? null;
+    // The current goal is the latest active / paused one (then completed); cancelled goals are listed as past goals.
+    const ended = (p: RentKeepaPlan) => p.status === "cancelled" || p.status === "cancellation_pending";
+    const live = plans.filter((p) => !ended(p));
+    const plan = live.find((p) => p.status !== "completed") ?? live[0] ?? null;
+    const past = plans.filter(ended);
     const history = plan ? (await api<{ items: RentKeepaHistoryItem[] }>(`/rentkeepa/${plan.id}/history`, { auth: "required" })).items : [];
-    return { success: true as const, message: null, data: { plans, plan, history } };
+    return { success: true as const, message: null, data: { plans, plan, past, history } };
   } catch (err) {
     return errorMessage(friendly(err));
   }
@@ -100,6 +106,53 @@ export async function withdrawFromRentKeepa(id: string, amountKobo: number) {
     await api(`/rentkeepa/${encodeURIComponent(id)}/withdraw`, { body: { amountKobo }, auth: "required" });
     revalidatePath(PAGE);
     return { success: true as const, message: "Moved to your RentCreeb wallet", data: null };
+  } catch (err) {
+    return errorMessage(friendly(err));
+  }
+}
+
+/**
+ * Cancel a rent goal (no penalty, any time). Savings are never lost: "wallet" returns them to the RentCreeb wallet
+ * (credited only once the move succeeds), "keep" leaves them on the cancelled goal.
+ */
+export async function cancelRentKeepaGoal(id: string, fundsChoice: "wallet" | "keep") {
+  try {
+    const r = await api<{ returnedKobo: number; fundsReturnStatus: string }>(`/rentkeepa/${encodeURIComponent(id)}/cancel`, { body: { fundsChoice }, auth: "required" });
+    revalidatePath(PAGE);
+    return { success: true as const, message: "Goal cancelled", data: r };
+  } catch (err) {
+    return errorMessage(friendly(err));
+  }
+}
+
+/** Try again to return a cancelled goal's savings to the wallet. */
+export async function retryRentKeepaReturn(id: string) {
+  try {
+    const r = await api<{ returnedKobo: number; fundsReturnStatus: string }>(`/rentkeepa/${encodeURIComponent(id)}/cancel/retry`, { method: "POST", auth: "required" });
+    revalidatePath(PAGE);
+    return r.fundsReturnStatus === "failed" ? errorMessage("We still couldn't return your savings. Please try again shortly or contact Support.") : { success: true as const, message: "Savings returned to your wallet", data: r };
+  } catch (err) {
+    return errorMessage(friendly(err));
+  }
+}
+
+/** Mark a goal achieved (contributions and reminders stop; savings stay available for rent). */
+export async function completeRentKeepaGoal(id: string) {
+  try {
+    await api(`/rentkeepa/${encodeURIComponent(id)}/complete`, { method: "POST", auth: "required" });
+    revalidatePath(PAGE);
+    return { success: true as const, message: "Goal marked complete" };
+  } catch (err) {
+    return errorMessage(friendly(err));
+  }
+}
+
+/** Clear progress (start over): savings go to the wallet (never erased), progress resets to 0%, the goal stays. */
+export async function clearRentKeepaGoal(id: string) {
+  try {
+    const r = await api<{ returnedKobo: number }>(`/rentkeepa/${encodeURIComponent(id)}/clear`, { method: "POST", auth: "required" });
+    revalidatePath(PAGE);
+    return { success: true as const, message: r.returnedKobo > 0 ? `Progress cleared. ₦${Math.round(r.returnedKobo / 100).toLocaleString("en-NG")} is now in your RentCreeb wallet.` : "Progress cleared" };
   } catch (err) {
     return errorMessage(friendly(err));
   }

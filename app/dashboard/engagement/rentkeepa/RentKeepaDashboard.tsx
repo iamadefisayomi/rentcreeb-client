@@ -3,13 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownToLine, CalendarClock, CheckCircle2, Info, Pause, PencilLine, Play, Plus, TrendingUp } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, CheckCircle2, Info, Pause, PencilLine, Play, Plus, RotateCcw, TrendingUp, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import useAlert from "@/hooks/useAlert";
 import {
-  createRentKeepaGoal, depositToRentKeepa, previewRentKeepa, updateRentKeepaGoal, withdrawFromRentKeepa,
+  cancelRentKeepaGoal, clearRentKeepaGoal, completeRentKeepaGoal, createRentKeepaGoal, depositToRentKeepa, previewRentKeepa, retryRentKeepaReturn, updateRentKeepaGoal, withdrawFromRentKeepa,
   type RentFrequency, type RentKeepaFrequency, type RentKeepaHistoryItem, type RentKeepaInsights, type RentKeepaPlan, type RentKeepaStatus,
 } from "@/actions/rentkeepa";
 
@@ -28,7 +28,7 @@ const STATUS: Record<RentKeepaStatus, { label: string; cls: string }> = {
   no_deadline: { label: "No rent date", cls: "bg-slate-100 text-slate-600" },
 };
 
-type Data = { plan: RentKeepaPlan | null; history: RentKeepaHistoryItem[] } | null;
+type Data = { plan: RentKeepaPlan | null; past?: RentKeepaPlan[]; history: RentKeepaHistoryItem[] } | null;
 
 export default function RentKeepaDashboard({ data, error, returnedFromDeposit }: { data: Data; error: string | null; returnedFromDeposit: boolean }) {
   const router = useRouter();
@@ -48,6 +48,7 @@ export default function RentKeepaDashboard({ data, error, returnedFromDeposit }:
       {returnedFromDeposit && <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Thanks! Your deposit is being confirmed; your balance updates in a few seconds.</p>}
       {error ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>
         : data?.plan ? <Overview plan={data.plan} history={data.history} /> : <GoalForm />}
+      {!error && data?.past?.length ? <PastGoals plans={data.past} /> : null}
     </div>
   );
 }
@@ -56,7 +57,7 @@ export default function RentKeepaDashboard({ data, error, returnedFromDeposit }:
 function Overview({ plan, history }: { plan: RentKeepaPlan; history: RentKeepaHistoryItem[] }) {
   const router = useRouter();
   const { setAlert } = useAlert();
-  const [dialog, setDialog] = useState<null | "deposit" | "withdraw" | "edit">(null);
+  const [dialog, setDialog] = useState<null | "deposit" | "withdraw" | "edit" | "cancel" | "complete" | "clear">(null);
   const [pending, start] = useTransition();
   const i = plan.insights;
   const st = STATUS[i.status];
@@ -115,6 +116,11 @@ function Overview({ plan, history }: { plan: RentKeepaPlan; history: RentKeepaHi
           {plan.status === "paused" ? <><Play className="mr-1 size-3.5" /> Resume</> : <><Pause className="mr-1 size-3.5" /> Pause</>}
         </Button>
       </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="ghost" className="h-9 text-xs" disabled={plan.status === "completed"} onClick={() => setDialog("complete")}><Trophy className="mr-1 size-3.5" /> {plan.status === "completed" ? "Completed" : "Mark complete"}</Button>
+        <Button variant="ghost" className="h-9 text-xs" disabled={plan.saved_kobo <= 0 && !(plan.external_saved_kobo > 0)} onClick={() => setDialog("clear")}><RotateCcw className="mr-1 size-3.5" /> Clear progress</Button>
+      </div>
+      <button type="button" onClick={() => setDialog("cancel")} className="self-start text-[11px] font-medium text-red-600 underline hover:text-red-700">Cancel this goal</button>
       {plan.saved_kobo > 0 && <p className="text-[11px] text-muted-foreground">To pay rent from your savings, open RentKeepa in the RentCreeb app and tap “Pay Rent with RentKeepa”.</p>}
 
       {/* History (§5.4) */}
@@ -129,7 +135,7 @@ function Overview({ plan, history }: { plan: RentKeepaPlan; history: RentKeepaHi
                     {h.kind === "deposit" ? <TrendingUp className="size-4" /> : h.kind === "withdrawal" ? <ArrowDownToLine className="size-4" /> : <CheckCircle2 className="size-4" />}
                   </span>
                   <div>
-                    <p className="text-xs font-medium text-slate-800">{h.kind === "deposit" ? "Deposit" : h.kind === "withdrawal" ? "Moved to wallet" : "Paid towards rent"}</p>
+                    <p className="text-xs font-medium text-slate-800">{h.kind === "deposit" ? "Deposit" : h.kind === "withdrawal" ? "Moved to wallet" : h.kind === "cancel_return" ? "Goal cancelled: returned to wallet" : h.kind === "clear_return" ? "Progress cleared: returned to wallet" : "Paid towards rent"}</p>
                     <p className="text-[11px] text-muted-foreground">{fmtDate(h.date)} · <span className={cn(h.status === "successful" && "text-emerald-600", h.status === "pending" && "text-amber-600", h.status === "failed" && "text-red-600")}>{h.status}</span></p>
                   </div>
                 </div>
@@ -147,6 +153,22 @@ function Overview({ plan, history }: { plan: RentKeepaPlan; history: RentKeepaHi
       <DepositDialog open={dialog === "deposit"} onClose={() => setDialog(null)} plan={plan} />
       <WithdrawDialog open={dialog === "withdraw"} onClose={() => setDialog(null)} plan={plan} />
       <EditDialog open={dialog === "edit"} onClose={() => setDialog(null)} plan={plan} />
+      <CancelDialog open={dialog === "cancel"} onClose={() => setDialog(null)} plan={plan} />
+      <ConfirmDialog open={dialog === "complete"} onClose={() => setDialog(null)} title="Mark goal as complete?" confirm="Mark complete"
+        action={() => completeRentKeepaGoal(plan.id)}
+        lines={[
+          plan.insights.remainingKobo > 0 ? `You're ${naira(plan.insights.remainingKobo)} short of your target. You can still mark it complete if you're done saving.` : "You reached your rent target. Well done!",
+          "Your savings plan and reminders stop.",
+          plan.saved_kobo > 0 ? `Your ${naira(plan.saved_kobo)} stays available for rent, or move it to your wallet any time.` : "You can start a new rent goal any time.",
+          "Changed your mind? Edit the goal to keep saving.",
+        ]} />
+      <ConfirmDialog open={dialog === "clear"} onClose={() => setDialog(null)} title="Clear progress and start over?" confirm="Clear progress" danger
+        action={() => clearRentKeepaGoal(plan.id)}
+        lines={[
+          plan.saved_kobo > 0 ? `Your ${naira(plan.saved_kobo)} moves to your RentCreeb wallet. Your money is not deleted.` : "There is no RentKeepa balance to move.",
+          "This goal's progress goes back to 0%, including anything you said you saved elsewhere.",
+          "Your goal, rent target, due date and savings history stay.",
+        ]} />
     </div>
   );
 }
@@ -213,6 +235,120 @@ function DepositDialog({ open, onClose, plan }: { open: boolean; onClose: () => 
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Cancel rent goal? No penalty; savings are never lost: back to the wallet (default) or kept on the cancelled goal.
+ * Contributions and reminders stop; the history stays; a new goal can be created straight away.
+ */
+function CancelDialog({ open, onClose, plan }: { open: boolean; onClose: () => void; plan: RentKeepaPlan }) {
+  const router = useRouter();
+  const { setAlert } = useAlert();
+  const [choice, setChoice] = useState<"wallet" | "keep">("wallet");
+  const [pending, start] = useTransition();
+  const saved = Number(plan.saved_kobo);
+  const go = () => start(async () => {
+    const res = await cancelRentKeepaGoal(plan.id, choice);
+    if (!res.success) { setAlert(res.message, "error"); return; }
+    const r = res.data;
+    setAlert(r.fundsReturnStatus === "failed" ? "Goal cancelled. We couldn't return your savings yet: use \"Try again\" under Past goals. Your money is safe."
+      : r.returnedKobo > 0 ? `Goal cancelled. ${naira(r.returnedKobo)} is back in your RentCreeb wallet.`
+      : saved > 0 ? "Goal cancelled. Your savings stay safe on the cancelled goal." : "Goal cancelled.", r.fundsReturnStatus === "failed" ? "warning" : "success");
+    onClose(); router.refresh();
+  });
+  const opt = (k: "wallet" | "keep", title: string, body: string) => (
+    <button key={k} type="button" onClick={() => setChoice(k)} aria-pressed={choice === k}
+      className={cn("flex items-start gap-3 rounded-xl border-2 p-3 text-left", choice === k ? "border-primary bg-primary/5" : "border-slate-100")}>
+      <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2", choice === k ? "border-primary" : "border-slate-300")}>{choice === k && <span className="size-2 rounded-full bg-primary" />}</span>
+      <span><span className={cn("block text-xs font-semibold", choice === k ? "text-primary" : "text-slate-800")}>{title}</span><span className="block text-[11px] text-muted-foreground">{body}</span></span>
+    </button>
+  );
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md rounded-2xl">
+        <DialogHeader><DialogTitle className="text-base">Cancel rent goal?</DialogTitle>
+          <DialogDescription className="text-xs">
+            {saved > 0 ? <>You've already saved <b className="text-slate-800">{naira(saved)}</b> toward this goal. </> : null}
+            Cancelling stops your savings plan and removes this goal from your active RentKeepa plans.{saved > 0 ? " Your savings will not be lost." : ""} There is no cancellation fee.
+          </DialogDescription></DialogHeader>
+        <div className="flex flex-col gap-2">
+          {saved > 0 && (
+            <>
+              <p className="text-xs font-semibold text-slate-800">What would you like to do with your savings?</p>
+              {opt("wallet", "Return to my RentCreeb wallet", "Move the money to your wallet now, to spend or withdraw to your bank.")}
+              {opt("keep", "Keep my money in savings", "Leave it on this cancelled goal and move it to your wallet whenever you like.")}
+            </>
+          )}
+          <p className="rounded-xl bg-slate-50 p-3 text-[11px] text-muted-foreground">Your savings history stays. You can create a new rent goal straight after.</p>
+          <Button variant="destructive" className="h-10 text-xs" loading={pending} onClick={go}>Cancel goal</Button>
+          <Button variant="ghost" className="h-10 text-xs" disabled={pending} onClick={onClose}>Keep my goal</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A short confirmation: what will happen as plain points, then confirm or "Not now". */
+function ConfirmDialog({ open, onClose, title, lines, confirm, danger, action }: {
+  open: boolean; onClose: () => void; title: string; lines: string[]; confirm: string; danger?: boolean; action: () => Promise<{ success: boolean; message?: string | null }>;
+}) {
+  const router = useRouter();
+  const { setAlert } = useAlert();
+  const [pending, start] = useTransition();
+  const go = () => start(async () => {
+    const r = await action();
+    setAlert(r.message ?? "", r.success ? "success" : "error");
+    if (r.success) { onClose(); router.refresh(); }
+  });
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md rounded-2xl">
+        <DialogHeader><DialogTitle className="text-base">{title}</DialogTitle><DialogDescription className="sr-only">{lines[0]}</DialogDescription></DialogHeader>
+        <ul className="flex flex-col gap-1.5">{lines.map((l) => <li key={l} className="flex gap-2 text-xs text-slate-600"><span className="text-primary">•</span>{l}</li>)}</ul>
+        <div className="flex flex-col gap-2 pt-2">
+          <Button variant={danger ? "destructive" : "default"} className="h-10 text-xs" loading={pending} onClick={go}>{confirm}</Button>
+          <Button variant="ghost" className="h-10 text-xs" disabled={pending} onClick={onClose}>Not now</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Cancelled goals and what happened to their savings ("Try again" / "Move to wallet" where needed). */
+function PastGoals({ plans }: { plans: RentKeepaPlan[] }) {
+  const router = useRouter();
+  const { setAlert } = useAlert();
+  const [busy, setBusy] = useState<string | null>(null);
+  const act = async (id: string, fn: () => Promise<{ success: boolean; message?: string | null }>) => {
+    setBusy(id); const r = await fn(); setBusy(null);
+    setAlert(r.message ?? "", r.success ? "success" : "error"); if (r.success) router.refresh();
+  };
+  return (
+    <section className="rounded-2xl border bg-white p-5">
+      <h3 className="mb-2 text-sm font-semibold text-slate-800">Past goals</h3>
+      <ul className="divide-y">
+        {plans.map((g) => {
+          const held = Number(g.saved_kobo);
+          const failed = g.funds_return_status === "failed";
+          const returning = !failed && (g.status === "cancellation_pending" || g.funds_return_status === "pending");
+          const line = failed ? `We couldn't return ${naira(held)} to your wallet yet. Your money is safe.`
+            : returning ? `Returning ${naira(held)} to your wallet…`
+            : held > 0 ? `${naira(held)} kept in savings`
+            : g.funds_return_kobo ? `${naira(Number(g.funds_return_kobo))} returned to your wallet` : "Cancelled with no savings";
+          return (
+            <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-slate-800">{g.name}</p>
+                <p className="text-[11px] text-muted-foreground">Cancelled{g.cancelled_at ? ` ${fmtDate(g.cancelled_at)}` : ""} · <span className={cn(failed && "text-red-600")}>{line}</span></p>
+              </div>
+              {failed || returning ? <Button className="h-8 text-[11px]" loading={busy === g.id} onClick={() => act(g.id, () => retryRentKeepaReturn(g.id))}>Try again</Button>
+                : held > 0 ? <Button variant="outline" className="h-8 text-[11px]" loading={busy === g.id} onClick={() => act(g.id, () => withdrawFromRentKeepa(g.id, held))}>Move to wallet</Button> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
