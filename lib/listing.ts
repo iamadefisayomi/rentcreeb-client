@@ -42,3 +42,16 @@ export const LISTING_STATUS: Record<string, [string, string]> = {
 /** Video tour hosts the backend accepts (the backend checks the link again). */
 export const VIDEO_HOSTS = /^(https?:\/\/)?([a-z0-9-]+\.)*(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|instagram\.com|facebook\.com|fb\.watch|loom\.com|dailymotion\.com|dai\.ly|streamable\.com)\//i;
 export const MAX_VIDEO_LINKS = 5;
+
+/** For rent / For sale / Short let (land on rent = "Lease"). Same words as the app. */
+export type ListingKind = "for-rent" | "for-sale" | "short-let";
+export const listingKind = (p: { listed_in?: string | null; price_period?: string | null }): ListingKind =>
+  p.price_period === "outright" ? "for-sale" : p.listed_in === "short-let" || p.price_period === "night" ? "short-let" : p.listed_in === "for-sale" ? "for-sale" : "for-rent";
+export const KIND_INFO: Record<ListingKind, { label: string; blurb: string; badge: string; ring: string }> = {
+  "for-rent": { label: "For rent", blurb: "Yearly or monthly rent. Tenants book inspections.", badge: "bg-blue-600 text-white", ring: "border-blue-600 bg-blue-50" },
+  "for-sale": { label: "For sale", blurb: "One asking price. Buyers book inspections and enquire.", badge: "bg-emerald-600 text-white", ring: "border-emerald-600 bg-emerald-50" },
+  "short-let": { label: "Short let", blurb: "Furnished, by the night. Guests book and pay online.", badge: "bg-orange-600 text-white", ring: "border-orange-600 bg-orange-50" },
+};
+export const kindLabel = (p: { listed_in?: string | null; price_period?: string | null; property_type?: string | null }) => {
+  const k = listingKind(p); return k === "for-rent" && p.property_type === "land" ? "Lease" : KIND_INFO[k].label;
+};

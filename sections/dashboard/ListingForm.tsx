@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, ImagePlus, Info, Loader2, MapPin, Minus, Pencil, Plus, Star, Trash2, Video, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BedDouble, Check, KeyRound, Tag, CheckCircle2, ImagePlus, Info, Loader2, MapPin, Minus, Pencil, Plus, Star, Trash2, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ import { compressImage } from "@/utils/imageFiles";
 import GenerateDescription from "@/sections/dashboard/GenerateDescription";
 import {
   AMENITIES, COMMERCIAL_USES, LAND_TITLES, LISTING_TYPES, MAX_VIDEO_LINKS, NEARBY_CATEGORIES, SECURITY, VIDEO_HOSTS,
-  isCommercial, isLand, perSuffix, priceLabel, typeLabel, type PricePeriod,
+  KIND_INFO, isCommercial, isLand, kindLabel, perSuffix, priceLabel, typeLabel, type PricePeriod,
 } from "@/lib/listing";
 import ShortletFields, { shortletFromSettings, shortletProblem, shortletToApi, SHORTLET_DEFAULTS, type ShortletForm } from "@/sections/shortlets/ShortletFields";
 import { hostShortlets, saveShortletSettings } from "@/actions/shortlets";
@@ -98,7 +98,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
     plots: edit?.plot_count ? String(edit.plot_count) : "", titleDoc: edit?.title_document ?? "", use: edit?.commercial_use ?? "",
     address: edit?.address ?? "", area: edit?.area ?? "", city: edit?.city ?? "Lagos", state: edit?.state ?? "Lagos", landmark: edit?.landmark ?? "",
     amenities: (edit?.amenities ?? []) as string[], security: (edit?.security_features ?? []) as string[],
-    price: money(edit?.price_kobo), period: (edit?.price_period ?? "year") as PricePeriod,
+    price: money(edit?.price_kobo), period: (edit?.listed_in === "short-let" ? "night" : edit?.price_period ?? "year") as PricePeriod,
     fee: money(edit?.inspection_fee_kobo), caution: money(edit?.caution_fee_kobo), agency: money(edit?.agency_fee_kobo),
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -109,6 +109,9 @@ export default function ListingForm({ listing }: { listing?: any }) {
     hostShortlets().then((r) => { const row = r.success ? r.data.listings.find((x: any) => x.id === edit.id) : null; const st = Array.isArray(row?.shortlet_settings) ? row.shortlet_settings[0] : row?.shortlet_settings; if (st) setSl(shortletFromSettings(st)); });
   }, [edit?.id, edit?.listed_in]);
   const shortlet = f.listedIn === "short-let";
+  // New listings must say what they are first (For rent / For sale / Short let); edits already know.
+  const [kindChosen, setKindChosen] = useState(!!edit);
+  const kindText = kindLabel({ listed_in: f.listedIn, price_period: f.period, property_type: f.type });
   /** For rent / For sale / Short let (land: For sale / Lease). Sale is one price; rent and short lets are per year or month. */
   const setListing = (k: ListingInput["listedIn"]) => setF((p) => ({
     ...p, listedIn: k,
@@ -117,6 +120,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
   const changeType = (t: string) => setF((p) => {
     // Land is sold or leased (per year), never a short let or monthly rent.
     if (isLand(t)) return { ...p, type: t, listedIn: p.listedIn === "short-let" ? "for-sale" : p.listedIn, period: p.listedIn === "for-rent" ? "year" : "outright" };
+    if (isCommercial(t) && p.listedIn === "short-let") return { ...p, type: t, listedIn: "for-rent", period: "year" };
     return { ...p, type: t };
   });
   const toggle = (k: "amenities" | "security", v: string) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
@@ -168,7 +172,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
 
   const land = isLand(f.type), commercial = isCommercial(f.type);
   const problems: Record<number, string | null> = {
-    1: f.title.trim().length < 3 ? "Enter a property title (at least 3 characters)" : !f.type ? "Choose a property type" : null,
+    1: !kindChosen ? "Choose whether this property is for rent, for sale or a short let" : f.title.trim().length < 3 ? "Enter a property title (at least 3 characters)" : !f.type ? "Choose a property type" : null,
     2: f.address.trim().length < 5 ? "Enter the street address" : !f.area.trim() ? "Enter the area / neighbourhood" : null,
     3: items.length < 1 ? `Add at least one photo (${MIN_PHOTOS}+ recommended)` : null,
     4: num(f.price) <= 0 ? (f.period === "outright" ? "Enter the sale price" : f.period === "night" ? "Enter the price per night" : `Enter the ${f.period === "year" ? "annual" : "monthly"} rent`) : shortlet ? shortletProblem(sl) : null,
@@ -255,6 +259,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
 
   const cover = items[0]?.url ?? null;
   const summary = useMemo(() => ([
+    [1, "Listing type", shortlet ? "Short let · booked by the night" : f.period === "outright" ? "For sale · one asking price" : land ? "Lease · per year" : `For rent · ${f.period === "month" ? "monthly" : "yearly"}`],
     [1, "Basic information", land ? ["Land", num(f.plots) ? `${num(f.plots)} plot(s)` : "", f.titleDoc].filter(Boolean).join(" · ") : commercial ? ["Commercial", f.use].filter(Boolean).join(" · ") : `${typeLabel(f.type || "apartment")} · ${f.beds} bed · ${f.baths} bath`],
     [2, "Location", [f.address, f.area, f.city].filter(Boolean).join(", ") || "—"],
     [3, "Photos & video", `${items.length} photo${items.length === 1 ? "" : "s"}${videos.length ? ` · ${videos.length} video link${videos.length === 1 ? "" : "s"}` : ""}`],
@@ -283,7 +288,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-base font-semibold text-slate-800">{edit ? (draftEdit ? "Continue your draft" : "Edit listing") : "Add a new property"}</h1>
-            <p className="text-[11px] text-muted-foreground">Step {step} of {STEPS.length} · {STEPS[step - 1]}</p>
+            <p className="flex items-center gap-2 text-[11px] text-muted-foreground">Step {step} of {STEPS.length} · {STEPS[step - 1]}{kindChosen && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", KIND_INFO[f.listedIn].badge)}>{kindText}</span>}</p>
           </div>
           {(!edit || draftEdit) && <Button variant="outline" className="h-9 text-[11px]" loading={busy === "draft"} disabled={!!busy} onClick={() => save(false)}>Save as draft</Button>}
         </div>
@@ -300,7 +305,25 @@ export default function ListingForm({ listing }: { listing?: any }) {
         {edit?.status === "rejected" && edit?.rejection_reason && <p className="rounded-xl bg-red-50 p-3 text-[11px] text-red-700"><b>Changes requested:</b> {edit.rejection_reason}</p>}
       </div>
 
-      {step === 1 && (
+      {step === 1 && (<>
+        <div className={card}>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">What are you listing?</h3>
+          <div className={cn("grid gap-2", land || commercial ? "sm:grid-cols-2" : "sm:grid-cols-3")} role="radiogroup" aria-label="What are you listing?">
+            {(land || commercial ? (["for-rent", "for-sale"] as const) : (["for-rent", "for-sale", "short-let"] as const)).map((k) => {
+              const on = kindChosen && f.listedIn === k; const Icon = k === "for-sale" ? Tag : k === "short-let" ? BedDouble : KeyRound;
+              return (
+                <button key={k} type="button" role="radio" aria-checked={on} onClick={() => { setKindChosen(true); setListing(k); }}
+                  className={cn("flex items-start gap-3 rounded-xl border-2 p-3 text-left transition-colors", on ? KIND_INFO[k].ring : "border-slate-100 hover:border-slate-200")}>
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", on ? KIND_INFO[k].badge : "bg-slate-100 text-slate-500")}><Icon className="size-4" /></span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-xs font-semibold text-slate-800">{k === "for-rent" && land ? "Lease" : KIND_INFO[k].label}</span>
+                    <span className="text-[10px] leading-snug text-muted-foreground">{k === "for-rent" && land ? "Land leased by the year." : KIND_INFO[k].blurb}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className={card}>
           <Field label="Property title"><input className={input} maxLength={200} placeholder="e.g. Lovely 3-bedroom flat in Lekki" value={f.title} onChange={(e) => set("title", e.target.value)} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -309,16 +332,6 @@ export default function ListingForm({ listing }: { listing?: any }) {
                 <option value="">Choose a type</option>
                 {LISTING_TYPES.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
               </select>
-            </Field>
-            <Field label="Listing">
-              <div className={cn("grid gap-1.5", land ? "grid-cols-2" : "grid-cols-3")} role="radiogroup" aria-label="Listing">
-                {(land ? (["for-sale", "for-rent"] as const) : (["for-rent", "for-sale", "short-let"] as const)).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={f.listedIn === k} onClick={() => setListing(k)}
-                    className={cn("h-11 rounded-xl border-2 text-[11px] font-medium", f.listedIn === k ? "border-primary bg-primary/5 text-primary" : "border-slate-100 text-slate-600")}>
-                    {k === "for-sale" ? "For sale" : k === "short-let" ? "Short let" : land ? "Lease" : "For rent"}
-                  </button>
-                ))}
-              </div>
             </Field>
           </div>
           {land ? (
@@ -358,7 +371,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
             price: num(f.price) ? `${naira(num(f.price))}${perSuffix(f.period)}` : undefined,
           }} />
         </div>
-      )}
+      </>)}
 
       {step === 2 && (
         <div className={card}>
@@ -443,7 +456,8 @@ export default function ListingForm({ listing }: { listing?: any }) {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{SECURITY.map((a) => <Toggle key={a} label={a} on={f.security.includes(a)} onClick={() => toggle("security", a)} />)}</div>
           </div>
           <div className={card}>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pricing</h3>
+            <div className="flex items-center justify-between"><h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pricing</h3>
+              <button type="button" onClick={() => setStep(1)} className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-semibold", KIND_INFO[f.listedIn].badge)}>{kindText} · Change</button></div>
             {shortlet ? (
               <p className="text-[11px] text-muted-foreground">Listed as a <b className="text-slate-700">short let</b>: guests book by the night on RentCreeb and pay online. Set your nightly price and booking rules below.</p>
             ) : f.listedIn === "for-sale" ? (
@@ -474,7 +488,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
             <div className="relative flex aspect-[4/3] items-center justify-center bg-slate-100">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {cover ? <img src={cover} alt="Cover" className="size-full object-cover" /> : <span className="text-[11px] text-muted-foreground">No cover photo</span>}
-              <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-white">{f.period === "outright" ? "For sale" : f.listedIn === "short-let" ? "Short let" : "For rent"}</span>
+              <span className={cn("absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold", KIND_INFO[f.listedIn].badge)}>{kindText}</span>
             </div>
             <div className="flex flex-col gap-1 p-4">
               <p className="truncate text-sm font-semibold text-slate-800">{f.title || "Untitled property"}</p>

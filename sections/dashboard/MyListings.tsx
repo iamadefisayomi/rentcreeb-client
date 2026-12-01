@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import Routes from "@/Routes";
-import { LISTING_STATUS, perSuffix, typeLabel } from "@/lib/listing";
+import { KIND_INFO, LISTING_STATUS, kindLabel, listingKind, perSuffix, typeLabel } from "@/lib/listing";
 import { deleteListing, getListingReport, pauseListing, resumeListing, submitListing, type ListingReport, type MyListing } from "@/actions/listings";
 
 type Tab = "all" | "active" | "pending" | "paused" | "rejected";
@@ -131,6 +131,7 @@ export default function MyListings({ listings, error }: { listings: MyListing[];
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">
                       <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", sc)}>{sl}</span>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", KIND_INFO[listingKind(p)].badge)}>{kindLabel(p)}</span>
                       <span className="text-[10px] text-muted-foreground">{typeLabel(p.property_type)}</span>
                     </div>
                     <p className="truncate text-sm font-semibold text-slate-800">{p.title || "Untitled draft"}</p>
