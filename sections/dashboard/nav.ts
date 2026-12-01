@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Bell, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
+  BadgeCheck, BedDouble, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
@@ -30,6 +30,13 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { label: "RentKeepa", href: R.engagement.rentkeepa, icon: PiggyBank },
       { label: "Saved homes", href: R.engagement.favourites, icon: Heart },
+    ],
+  },
+  {
+    title: "Shortlets",
+    items: [
+      { label: "My stays", href: "/dashboard/engagement/stays", icon: BedDouble },
+      { label: "Hosting", href: "/dashboard/tools/shortlets", icon: CalendarDays, for: "agent" },
     ],
   },
   {

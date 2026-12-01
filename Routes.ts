@@ -19,7 +19,7 @@ const Routes = {
   // Listings
   buy: '/for-sale',
   rent: '/for-rent',
-  shortLet: '/short-let?status=coming-soon',
+  shortLet: '/stays',
   newHomes: '/new-homes?status=coming-soon',
   luxury: '/luxury-homes?status=coming-soon',
   commercial: '/commercial?status=coming-soon',

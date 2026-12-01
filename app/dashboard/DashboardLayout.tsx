@@ -15,7 +15,7 @@ import { activeItem, navFor } from "@/sections/dashboard/nav";
 const FULL_WIDTH = [
   "/dashboard", "/dashboard/account", "/dashboard/account/verification", "/dashboard/account/password", "/dashboard/account/socials",
   "/dashboard/engagement/rentkeepa", "/dashboard/engagement/transactions", "/dashboard/settings/notifications",
-  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new",
+  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new", "/dashboard/engagement/stays", "/dashboard/tools/shortlets",
 ];
 const isFullWidth = (p: string) => FULL_WIDTH.includes(p) || p.startsWith("/dashboard/engagement/transactions/") || p.startsWith("/dashboard/tools/properties/edit/");
 

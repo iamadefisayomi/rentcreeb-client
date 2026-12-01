@@ -76,7 +76,7 @@ export const toWebPerson = (p: any) =>
     : null;
 
 // ── Listings ──
-const PERIOD_TO_FREQ: Record<string, string | null> = { year: "yearly", month: "monthly", outright: null };
+const PERIOD_TO_FREQ: Record<string, string | null> = { year: "yearly", month: "monthly", night: "nightly", outright: null };
 /** Website types → the app's property types (anything else is kept in web_details and shown as typed). */
 const TYPE_MAP: Record<string, string> = {
   apartment: "apartment", flat: "apartment", condo: "apartment", penthouse: "apartment", loft: "apartment",

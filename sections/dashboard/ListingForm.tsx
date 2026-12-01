@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,8 @@ import {
   AMENITIES, COMMERCIAL_USES, LAND_TITLES, LISTING_TYPES, MAX_VIDEO_LINKS, NEARBY_CATEGORIES, SECURITY, VIDEO_HOSTS,
   isCommercial, isLand, perSuffix, priceLabel, typeLabel, type PricePeriod,
 } from "@/lib/listing";
+import ShortletFields, { shortletFromSettings, shortletProblem, shortletToApi, SHORTLET_DEFAULTS, type ShortletForm } from "@/sections/shortlets/ShortletFields";
+import { hostShortlets, saveShortletSettings } from "@/actions/shortlets";
 import { createListing, removeListingMedia, submitListing, updateListing, uploadListingPhotos, type ListingInput, type MediaRow } from "@/actions/listings";
 
 const AddPropertyMap = dynamic(() => import("@/components/AddPropertyMap"), { ssr: false, loading: () => <div className="h-64 animate-pulse rounded-xl bg-slate-100" /> });
@@ -100,10 +102,17 @@ export default function ListingForm({ listing }: { listing?: any }) {
     fee: money(edit?.inspection_fee_kobo), caution: money(edit?.caution_fee_kobo), agency: money(edit?.agency_fee_kobo),
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
+  // Shortlet (nightly stays): booking settings saved with the listing (calendar and requests live in Hosting).
+  const [sl, setSl] = useState<ShortletForm>(SHORTLET_DEFAULTS);
+  useEffect(() => {
+    if (!edit?.id || edit.listed_in !== "short-let") return;
+    hostShortlets().then((r) => { const row = r.success ? r.data.listings.find((x: any) => x.id === edit.id) : null; const st = Array.isArray(row?.shortlet_settings) ? row.shortlet_settings[0] : row?.shortlet_settings; if (st) setSl(shortletFromSettings(st)); });
+  }, [edit?.id, edit?.listed_in]);
+  const shortlet = f.listedIn === "short-let";
   /** For rent / For sale / Short let (land: For sale / Lease). Sale is one price; rent and short lets are per year or month. */
   const setListing = (k: ListingInput["listedIn"]) => setF((p) => ({
     ...p, listedIn: k,
-    period: k === "for-sale" ? "outright" : p.period !== "outright" ? p.period : k === "short-let" ? "month" : "year",
+    period: k === "for-sale" ? "outright" : k === "short-let" ? "night" : p.period === "outright" || p.period === "night" ? "year" : p.period,
   }));
   const changeType = (t: string) => setF((p) => {
     // Land is sold or leased (per year), never a short let or monthly rent.
@@ -162,7 +171,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
     1: f.title.trim().length < 3 ? "Enter a property title (at least 3 characters)" : !f.type ? "Choose a property type" : null,
     2: f.address.trim().length < 5 ? "Enter the street address" : !f.area.trim() ? "Enter the area / neighbourhood" : null,
     3: items.length < 1 ? `Add at least one photo (${MIN_PHOTOS}+ recommended)` : null,
-    4: num(f.price) <= 0 ? (f.period === "outright" ? "Enter the sale price" : `Enter the ${f.period === "year" ? "annual" : "monthly"} rent`) : null,
+    4: num(f.price) <= 0 ? (f.period === "outright" ? "Enter the sale price" : f.period === "night" ? "Enter the price per night" : `Enter the ${f.period === "year" ? "annual" : "monthly"} rent`) : shortlet ? shortletProblem(sl) : null,
     5: null,
   };
   const next = () => { const p = problems[step]; if (p) return setAlert(p, "error"); setStep(step + 1); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -196,6 +205,12 @@ export default function ListingForm({ listing }: { listing?: any }) {
     return urls;
   };
 
+  const saveShortlet = async (id: string) => {
+    setProgress("Saving booking settings…");
+    const r = await saveShortletSettings(id, shortletToApi(sl, kobo(f.price)));
+    if (!r.success) throw new Error(`Listing saved, but the booking settings were not: ${r.message}. Open Hosting to finish.`);
+  };
+
   const save = async (publish: boolean) => {
     const checks = !publish ? [] : edit ? [1, 2, 4] : [1, 2, 3, 4];
     const first = checks.map((k) => problems[k]).find(Boolean);
@@ -213,6 +228,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
         const order = orderChanged || fresh.length ? items.map((x) => (x.saved ? x.saved.id : newIndex.get(x.key)!)) : [];
         const r = await updateListing(edit.id, body(), urls.map((url) => ({ url, type: "image" as const })), order);
         if (!r.success) throw Object.assign(new Error(r.message), { code: r.code });
+        if (shortlet) await saveShortlet(edit.id);
         if (draftEdit && publish) {
           const s = await submitListing(edit.id);
           if (!s.success) throw Object.assign(new Error(s.message), { code: s.code });
@@ -223,6 +239,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
         const nearby = places.filter((p) => p.name.trim() && num(p.km) > 0).map((p) => ({ category: p.category, name: p.name.trim(), distanceKm: num(p.km) }));
         const r = await createListing(body(), media, publish, nearby);
         if (!r.success) throw Object.assign(new Error(r.message), { code: r.code });
+        if (shortlet) await saveShortlet(r.data.id);
         setDone(publish
           ? { title: "Listing submitted!", body: "Your property is under review. We'll notify you once it's approved and live (usually within 24 hours)." }
           : { title: "Draft saved", body: "Your property is saved privately. Publish it from My Properties when you're ready." });
@@ -427,7 +444,9 @@ export default function ListingForm({ listing }: { listing?: any }) {
           </div>
           <div className={card}>
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pricing</h3>
-            {f.listedIn === "for-sale" ? (
+            {shortlet ? (
+              <p className="text-[11px] text-muted-foreground">Listed as a <b className="text-slate-700">short let</b>: guests book by the night on RentCreeb and pay online. Set your nightly price and booking rules below.</p>
+            ) : f.listedIn === "for-sale" ? (
               <p className="text-[11px] text-muted-foreground">Listed <b className="text-slate-700">for sale</b>: enter the asking price. Change this in step 1.</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
@@ -439,12 +458,13 @@ export default function ListingForm({ listing }: { listing?: any }) {
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Money label={priceLabel(f.period)} value={f.price} onChange={(v) => set("price", v)} placeholder={f.period === "outright" ? "e.g. 25,000,000" : f.period === "year" ? "e.g. 1,200,000" : "e.g. 150,000"} />
-              <Money label="Inspection fee" value={f.fee} onChange={(v) => set("fee", v)} placeholder="e.g. 5,000" hint="Charged per inspection booking. Leave blank for the platform default." />
-              {f.listedIn !== "for-sale" && <Money label="Caution fee" optional value={f.caution} onChange={(v) => set("caution", v)} placeholder="e.g. 100,000" />}
-              <Money label={f.listedIn === "for-sale" ? "Agency / commission fee" : "Agency fee"} optional value={f.agency} onChange={(v) => set("agency", v)} placeholder={f.listedIn === "for-sale" ? "e.g. 500,000" : "e.g. 100,000"} />
+              <Money label={priceLabel(f.period)} value={f.price} onChange={(v) => set("price", v)} placeholder={f.period === "outright" ? "e.g. 25,000,000" : f.period === "night" ? "e.g. 80,000" : f.period === "year" ? "e.g. 1,200,000" : "e.g. 150,000"} />
+              {!shortlet && <Money label="Inspection fee" value={f.fee} onChange={(v) => set("fee", v)} placeholder="e.g. 5,000" hint="Charged per inspection booking. Leave blank for the platform default." />}
+              {f.listedIn === "for-rent" && <Money label="Caution fee" optional value={f.caution} onChange={(v) => set("caution", v)} placeholder="e.g. 100,000" />}
+              {!shortlet && <Money label={f.listedIn === "for-sale" ? "Agency / commission fee" : "Agency fee"} optional value={f.agency} onChange={(v) => set("agency", v)} placeholder={f.listedIn === "for-sale" ? "e.g. 500,000" : "e.g. 100,000"} />}
             </div>
           </div>
+          {shortlet && <ShortletFields value={sl} onChange={setSl} />}
         </>
       )}
 

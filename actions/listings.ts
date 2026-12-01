@@ -14,7 +14,7 @@ export type ListingInput = {
   bedrooms: number; bathrooms: number; parking: boolean; parkingSpaces: number; sizeSqm?: number; yearBuilt?: number;
   plotCount?: number; titleDocument?: string; commercialUse?: string;
   address: string; area: string; city: string; state: string; landmark?: string; lat?: number; lng?: number;
-  priceKobo: number; pricePeriod: "year" | "month" | "outright"; inspectionFeeKobo?: number; cautionFeeKobo?: number; agencyFeeKobo?: number;
+  priceKobo: number; pricePeriod: "year" | "month" | "outright" | "night"; inspectionFeeKobo?: number; cautionFeeKobo?: number; agencyFeeKobo?: number;
   amenities: string[]; securityFeatures: string[]; videoUrls: string[];
 };
 export type MediaRow = { id: string; url: string; media_type: "image" | "video"; position: number };

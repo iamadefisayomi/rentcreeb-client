@@ -25,9 +25,9 @@ export const NEARBY_CATEGORIES: [string, string][] = [["education", "School"], [
 export const isLand = (t?: string | null) => t === "land";
 export const isCommercial = (t?: string | null) => t === "commercial";
 
-export type PricePeriod = "year" | "month" | "outright";
-export const perSuffix = (p?: string | null) => (p === "outright" ? "" : p === "month" ? "/month" : "/year");
-export const priceLabel = (p?: string | null) => (p === "outright" ? "Sale price" : p === "month" ? "Monthly rent" : "Annual rent");
+export type PricePeriod = "year" | "month" | "outright" | "night";
+export const perSuffix = (p?: string | null) => (p === "outright" ? "" : p === "night" ? "/night" : p === "month" ? "/month" : "/year");
+export const priceLabel = (p?: string | null) => (p === "outright" ? "Sale price" : p === "night" ? "Price per night" : p === "month" ? "Monthly rent" : "Annual rent");
 
 /** Listing status labels and colours (same meaning as the app's My Listings). */
 export const LISTING_STATUS: Record<string, [string, string]> = {

@@ -49,7 +49,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
-        disabled={loading}>
+        disabled={loading || props.disabled}>
         {loading ? (
           <span className="flex items-center gap-1">
             <Minus className=" h-4 w-4 animate-spin" />

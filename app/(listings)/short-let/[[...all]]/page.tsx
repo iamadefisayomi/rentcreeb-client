@@ -1,7 +1,6 @@
-import { ListingPage, type ListingsProps } from "../../listingPage";
+import { redirect } from "next/navigation";
 
-export const maxDuration = 60;
-
-export default function ShortLet({ searchParams }: ListingsProps) {
-  return <ListingPage listedIn="short-let" searchParams={searchParams} />;
+/** Shortlets have their own booking experience at /stays (nightly prices, dates, instant booking). */
+export default function ShortLet() {
+  redirect("/stays");
 }

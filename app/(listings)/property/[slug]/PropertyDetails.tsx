@@ -85,7 +85,10 @@ export default function PropertyDetails({ property, reviews }: { property: any; 
 
               <Price amount={Number(property?.price ?? 0)} frequency={property?.paymentFrequency} listedIn={property?.listedIn} />
 
-              <StartMessageAndBookInspection propertyId={property?._id} agentEmail={agent?.email ?? ""} />
+              {property?.listedIn === "short-let" ? (
+                // Shortlets are booked by the night with dates, guests and online payment.
+                <Link href={`/stays/${property?._id}`} className="flex h-11 items-center justify-center rounded-lg bg-primary text-xs font-medium text-white hover:bg-primary/90">Check dates and book this stay</Link>
+              ) : <StartMessageAndBookInspection propertyId={property?._id} agentEmail={agent?.email ?? ""} />}
 
               {nearby.length > 0 && <Neighbourhood places={nearby} area={property?.city || property?.state || ""} />}
             </div>

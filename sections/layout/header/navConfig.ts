@@ -19,6 +19,10 @@ export const navConfig = [
     },
   },
   {
+    title: "Shortlets",
+    href: Routes.shortLet,
+  },
+  {
     title: "Services",
     href: Routes.services,
   },

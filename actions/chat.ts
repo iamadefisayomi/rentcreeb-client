@@ -60,7 +60,7 @@ export async function getConversationPage(chatId: string) {
     messages: ((page.messages ?? []) as any[]).reverse().map((m) => toWebMessage(m, c.id, ppl, user.id)),
     hasMore: (page.messages ?? []).length === PAGE_SIZE,
     partner: { _id: partnerId, ...ppl[partnerId], verified: !!c.other?.nin_verified },
-    context: ctx ? { title: ctx.title ?? null, href: ctx.slug || ctx.propertyId ? `/property/${ctx.slug ?? ctx.propertyId}` : null, kind: ctx.kind ?? c.contextType } : null,
+    context: ctx ? { title: ctx.title ?? null, href: ctx.kind === 'shortlet' && ctx.propertyId ? `/stays/${ctx.propertyId}` : ctx.slug || ctx.propertyId ? `/property/${ctx.slug ?? ctx.propertyId}` : null, kind: ctx.kind ?? c.contextType } : null,
     closed: !!c.closed,
     me: { _id: user.id, name: user.name, image: user.image ?? null },
   };
