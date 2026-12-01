@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BedDouble, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
+  BadgeCheck, BedDouble, Megaphone, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
@@ -8,7 +8,7 @@ import Routes from "@/Routes";
  * Dashboard navigation (desktop sidebar and mobile menu). `for`: who sees the item — the website's account types are
  * "renter" (tenants) and "agent" (agents, landlords, estate managers).
  */
-export type DashboardNavItem = { label: string; href: string; icon: LucideIcon; for?: "renter" | "agent" };
+export type DashboardNavItem = { label: string; href: string; icon: LucideIcon; for?: "renter" | "agent"; /** Only these backend roles (overrides `for`). */ roles?: string[] };
 export type DashboardNavGroup = { title: string; items: DashboardNavItem[]; for?: "renter" | "agent" };
 
 const R = Routes.dashboard;
@@ -22,6 +22,8 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Verification", href: R["account management"].verification, icon: BadgeCheck },
       { label: "Social profiles", href: R["account management"]["social profile"], icon: Share2 },
       { label: "Password & security", href: R["account management"].password, icon: KeyRound },
+      // Developers, investors and artisans have plans too (listers find theirs under Professional tools).
+      { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard, roles: ["developer", "investor", "artisan"] },
     ],
   },
   {
@@ -46,7 +48,8 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "My properties", href: R["professional tools"]["my properties"], icon: Building2 },
       { label: "Add a property", href: R["professional tools"]["add new properties"], icon: PlusCircle },
       { label: "Professional details", href: R["professional tools"]["professional details"], icon: Briefcase },
-      { label: "My plan", href: R["professional tools"]["my plan"], icon: CreditCard },
+      { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard },
+      { label: "My promotions", href: "/dashboard/tools/promotions", icon: Megaphone },
     ],
   },
   {
@@ -62,9 +65,10 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
 ];
 
 /** Groups and items visible to an account type (no account type yet = shared items only). */
-export function navFor(accountType?: string | null): DashboardNavGroup[] {
+export function navFor(accountType?: string | null, role?: string | null): DashboardNavGroup[] {
   const ok = (f?: "renter" | "agent") => !f || f === accountType;
-  return DASHBOARD_NAV.filter((g) => ok(g.for)).map((g) => ({ ...g, items: g.items.filter((i) => ok(i.for)) })).filter((g) => g.items.length);
+  const itemOk = (i: DashboardNavItem) => (i.roles ? !!role && i.roles.includes(role) : ok(i.for));
+  return DASHBOARD_NAV.filter((g) => ok(g.for)).map((g) => ({ ...g, items: g.items.filter(itemOk) })).filter((g) => g.items.length);
 }
 
 /** Item that matches the current path (longest match wins, so /dashboard does not swallow every page). */

@@ -15,7 +15,7 @@ import { activeItem, navFor } from "@/sections/dashboard/nav";
 const FULL_WIDTH = [
   "/dashboard", "/dashboard/account", "/dashboard/account/verification", "/dashboard/account/password", "/dashboard/account/socials",
   "/dashboard/engagement/rentkeepa", "/dashboard/engagement/transactions", "/dashboard/settings/notifications",
-  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new", "/dashboard/engagement/stays", "/dashboard/tools/shortlets",
+  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new", "/dashboard/engagement/stays", "/dashboard/tools/shortlets", "/dashboard/tools/promotions",
 ];
 const isFullWidth = (p: string) => FULL_WIDTH.includes(p) || p.startsWith("/dashboard/engagement/transactions/") || p.startsWith("/dashboard/tools/properties/edit/");
 
@@ -24,7 +24,7 @@ const ROLE_LABEL: Record<string, string> = { tenant: "Renter", agent: "Agent", l
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, logOut } = useAuth();
   const pathname = usePathname();
-  const groups = navFor(user?.accountType);
+  const groups = navFor(user?.accountType, (user as any)?.backendRole);
   const current = activeItem(pathname, groups);
   const fullWidth = isFullWidth(pathname);
   const verified = !!(user as any)?.ninVerified;

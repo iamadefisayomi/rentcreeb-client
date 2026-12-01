@@ -191,7 +191,7 @@ function Inbox({ initial }: { initial: NotificationPage }) {
 // ───────────────────────── Settings (same groups as the app) ─────────────────────────
 const GROUPS: { title: string; rows: [keyof NotificationPrefs, string][] }[] = [
   { title: "Bookings & inspections", rows: [["inspection_confirmations", "Inspection confirmations"], ["booking_reminders", "Booking reminders"], ["cancellations", "Cancellations"]] },
-  { title: "Payments & transactions", rows: [["payment_confirmations", "Payment confirmations"], ["rentsave_deductions", "RentKeepa reminders & progress"], ["escrow_updates", "Escrow updates"], ["refund_status", "Refund status"]] },
+  { title: "Payments & transactions", rows: [["payment_confirmations", "Payment confirmations"], ["rentsave_deductions", "RentKeepa reminders & progress"], ["escrow_updates", "Protected payment updates"], ["refund_status", "Refund status"]] },
   { title: "Maintenance", rows: [["ticket_status", "Ticket status updates"], ["artisan_assigned", "Artisan assigned"], ["repair_completed", "Repair completed"]] },
   { title: "Messages", rows: [["new_messages", "New messages"], ["message_reminders", "Message reminders"]] },
   { title: "Reviews & ratings", rows: [["new_review", "New review received"], ["review_reminders", "Review reminders"]] },

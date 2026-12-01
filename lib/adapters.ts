@@ -97,6 +97,8 @@ export function toWebProperty(p: any, owner?: any) {
   return {
     _id: p.id,
     id: p.id,
+    // Paid placement (migration 047): cards label these Sponsored / Featured / Premium.
+    sponsored: !!p.sponsored, promotion: p.promotion ?? null,
     slug: p.slug || p.id,
     title: p.title ?? "",
     description: p.description ?? "",

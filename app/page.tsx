@@ -16,6 +16,8 @@ import ExploreProperties, {
 
 import { HomeSearchBox2 } from "@/sections/SearchForms/HomeSearchBox2";
 import { getProperties } from "@/actions/properties";
+import { getSpotlight } from "@/actions/promotions";
+import { toWebProperty } from "@/lib/adapters";
 
 import {
   Avatar,
@@ -50,8 +52,14 @@ const propUsers = [
  * Each section awaits it inside its own <Suspense>, so the hero and the static sections render right away.
  */
 const getHomeListings = cache(async () => {
-  const { properties } = await getProperties({ limit: 8 });
-  return { featured: properties.slice(0, 4), explore: properties.slice(4, 8) };
+  // Homepage Spotlight (migration 047): paid spotlight listings come first in Featured, labelled Sponsored.
+  const [{ properties }, spot] = await Promise.all([getProperties({ limit: 8 }), getSpotlight()]);
+  const spotlight = (spot.listings ?? []).map((p: any) => toWebProperty(p)).filter(Boolean) as any[];
+  const ids = new Set(spotlight.map((p) => p._id));
+  const rest = properties.filter((p: any) => !ids.has(p._id));
+  const featured = [...spotlight, ...rest].slice(0, Math.max(4, Math.min(8, spotlight.length)));
+  const shown = new Set(featured.map((p: any) => p._id));
+  return { featured, explore: rest.filter((p: any) => !shown.has(p._id)).slice(0, 4) };
 });
 
 async function FeaturedSection() {

@@ -130,7 +130,7 @@ const mapList = (list: any[] = []) => list.map((p) => toWebProperty(p, p.owner))
  * full listing (about 60 fields with the whole description), which cut the /for-rent page to a fraction of its size.
  */
 const toCard = (p: any) => ({
-  _id: p._id, slug: p.slug, title: p.title, images: (p.images ?? []).slice(0, 6), listedIn: p.listedIn, views: p.views, isVerified: p.isVerified,
+  _id: p._id, slug: p.slug, title: p.title, images: (p.images ?? []).slice(0, 6), listedIn: p.listedIn, views: p.views, isVerified: p.isVerified, sponsored: !!p.sponsored, promotion: p.promotion ?? null,
   paymentFrequency: p.paymentFrequency, price: p.price, bedrooms: p.bedrooms, bathrooms: p.bathrooms, floorArea: p.floorArea, landArea: p.landArea,
   address: p.address, city: p.city, state: p.state,
   description: p.description && p.description.length > 220 ? `${p.description.slice(0, 217).trimEnd()}…` : p.description,

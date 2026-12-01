@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import Routes from "@/Routes";
 import { KIND_INFO, LISTING_STATUS, kindLabel, listingKind, perSuffix, typeLabel } from "@/lib/listing";
 import { deleteListing, getListingReport, pauseListing, resumeListing, submitListing, type ListingReport, type MyListing } from "@/actions/listings";
+import PromoteButton from "@/sections/promotions/PromoteDialog";
 
 type Tab = "all" | "active" | "pending" | "paused" | "rejected";
 const MATCH: Record<Tab, (p: MyListing) => boolean> = {
@@ -148,6 +149,7 @@ export default function MyListings({ listings, error }: { listings: MyListing[];
                     {(p.status === "pending" || p.status === "rejected") && <Button variant="ghost" className="h-9 text-[11px]" onClick={() => openReport(p)}><ClipboardCheck className="mr-1 size-3.5" />Review report</Button>}
                     {fix ? <Button variant="outline" className="h-9 text-[11px]" asChild><Link href={editHref(p.id)}><PenLine className="mr-1 size-3.5" />{p.status === "rejected" ? "Edit & resubmit" : "Continue"}</Link></Button>
                       : <Button variant="outline" className="h-9 text-[11px]" asChild><Link href={editHref(p.id)}><PenLine className="mr-1 size-3.5" />Edit</Link></Button>}
+                    {p.status === "approved" && <PromoteButton target="listing" targetId={p.id} title={p.title} area={(p as any).area} className="h-9" />}
                     {primary && (() => { const [l, I] = primary as [string, any]; return <Button variant={p.status === "approved" ? "outline" : "default"} className="h-9 text-[11px]" disabled={busy === p.id} onClick={() => act(p)}>{busy === p.id ? <Loader2 className="size-3.5 animate-spin" /> : <><I className="mr-1 size-3.5" />{l}</>}</Button>; })()}
                     <Popover>
                       <PopoverTrigger asChild><button type="button" aria-label="More actions" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><MoreVertical className="size-4" /></button></PopoverTrigger>

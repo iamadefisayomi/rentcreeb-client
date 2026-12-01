@@ -13,6 +13,10 @@ const BADGE: Record<string, string> = { "for-rent": "For rent", "for-sale": "For
 
 /** Badge on the photo: "Popular" for listings with many views, otherwise verified / how it's listed. */
 function badgeFor(p: any) {
+  // Paid placements are always labelled (master plan §13: sponsored placements must be labelled).
+  if (p?.sponsored) return "Sponsored";
+  if (p?.promotion === "premium") return "Premium";
+  if (p?.promotion === "featured" || p?.promotion === "spotlight") return "Featured";
   if (Number(p?.views ?? 0) >= 50) return "Popular";
   if (p?.isVerified) return "Verified";
   return BADGE[p?.listedIn] ?? "For rent";

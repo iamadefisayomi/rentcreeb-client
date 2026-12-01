@@ -13,7 +13,7 @@ import { compressImage } from "@/utils/imageFiles";
 import GenerateDescription from "@/sections/dashboard/GenerateDescription";
 import {
   AMENITIES, COMMERCIAL_USES, LAND_TITLES, LISTING_TYPES, MAX_VIDEO_LINKS, NEARBY_CATEGORIES, SECURITY, VIDEO_HOSTS,
-  KIND_INFO, isCommercial, isLand, kindLabel, perSuffix, priceLabel, typeLabel, type PricePeriod,
+  KIND_INFO, RESIDENTIAL_TYPES, isCommercial, isLand, kindLabel, perSuffix, priceLabel, typeLabel, type PricePeriod,
 } from "@/lib/listing";
 import ShortletFields, { shortletFromSettings, shortletProblem, shortletToApi, SHORTLET_DEFAULTS, type ShortletForm } from "@/sections/shortlets/ShortletFields";
 import { hostShortlets, saveShortletSettings } from "@/actions/shortlets";
@@ -21,7 +21,7 @@ import { createListing, removeListingMedia, submitListing, updateListing, upload
 
 const AddPropertyMap = dynamic(() => import("@/components/AddPropertyMap"), { ssr: false, loading: () => <div className="h-64 animate-pulse rounded-xl bg-slate-100" /> });
 
-const STEPS = ["Basic information", "Location", "Photos & video", "Amenities & pricing", "Review"];
+const STEPS_FOR = (shortlet: boolean) => ["Basic information", "Location", "Photos & video", shortlet ? "Pricing & booking" : "Amenities & pricing", "Review"];
 const MIN_PHOTOS = 5;
 const MAX_PHOTOS = 30;
 const num = (s: string) => Number(String(s).replace(/[^\d.]/g, "")) || 0;
@@ -109,12 +109,16 @@ export default function ListingForm({ listing }: { listing?: any }) {
     hostShortlets().then((r) => { const row = r.success ? r.data.listings.find((x: any) => x.id === edit.id) : null; const st = Array.isArray(row?.shortlet_settings) ? row.shortlet_settings[0] : row?.shortlet_settings; if (st) setSl(shortletFromSettings(st)); });
   }, [edit?.id, edit?.listed_in]);
   const shortlet = f.listedIn === "short-let";
+  const STEPS = STEPS_FOR(shortlet);
+  const forSale = f.period === "outright";
+  // Short lets are homes: no land or commercial property in the type list.
+  const typeChoices = shortlet ? RESIDENTIAL_TYPES : LISTING_TYPES;
   // New listings must say what they are first (For rent / For sale / Short let); edits already know.
   const [kindChosen, setKindChosen] = useState(!!edit);
   const kindText = kindLabel({ listed_in: f.listedIn, price_period: f.period, property_type: f.type });
   /** For rent / For sale / Short let (land: For sale / Lease). Sale is one price; rent and short lets are per year or month. */
   const setListing = (k: ListingInput["listedIn"]) => setF((p) => ({
-    ...p, listedIn: k,
+    ...p, listedIn: k, type: k === "short-let" && (isLand(p.type) || isCommercial(p.type)) ? "" : p.type,
     period: k === "for-sale" ? "outright" : k === "short-let" ? "night" : p.period === "outright" || p.period === "night" ? "year" : p.period,
   }));
   const changeType = (t: string) => setF((p) => {
@@ -184,7 +188,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
     title: f.title.trim(), description: f.description.trim() || undefined, propertyType: f.type || "apartment", listedIn: f.period === "outright" ? "for-sale" : f.listedIn,
     bedrooms: land || commercial ? 0 : f.beds, bathrooms: land ? 0 : f.baths, parking: f.parking > 0, parkingSpaces: f.parking,
     sizeSqm: num(f.size) || undefined, yearBuilt: num(f.year) || undefined,
-    plotCount: land && num(f.plots) ? num(f.plots) : undefined, titleDocument: land && f.titleDoc ? f.titleDoc : undefined, commercialUse: commercial && f.use ? f.use : undefined,
+    plotCount: land && num(f.plots) ? num(f.plots) : undefined, titleDocument: (land || forSale) && f.titleDoc ? f.titleDoc : undefined, commercialUse: commercial && f.use ? f.use : undefined,
     address: f.address.trim(), area: f.area.trim(), city: f.city.trim() || "Lagos", state: f.state.trim() || "Lagos", landmark: f.landmark.trim() || undefined,
     ...(pin ? { lat: pin[0], lng: pin[1] } : {}),
     priceKobo: kobo(f.price), pricePeriod: f.period,
@@ -263,7 +267,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
     [1, "Basic information", land ? ["Land", num(f.plots) ? `${num(f.plots)} plot(s)` : "", f.titleDoc].filter(Boolean).join(" · ") : commercial ? ["Commercial", f.use].filter(Boolean).join(" · ") : `${typeLabel(f.type || "apartment")} · ${f.beds} bed · ${f.baths} bath`],
     [2, "Location", [f.address, f.area, f.city].filter(Boolean).join(", ") || "—"],
     [3, "Photos & video", `${items.length} photo${items.length === 1 ? "" : "s"}${videos.length ? ` · ${videos.length} video link${videos.length === 1 ? "" : "s"}` : ""}`],
-    [4, "Amenities", f.amenities.length ? f.amenities.join(", ") : "None selected"],
+    ...(shortlet ? [] : [[4, "Amenities", f.amenities.length ? f.amenities.join(", ") : "None selected"] as const]),
     [4, "Pricing", `${naira(num(f.price))}${perSuffix(f.period)}${num(f.fee) ? ` · ${naira(num(f.fee))} inspection fee` : ""}`],
   ] as const), [f, items.length, videos.length, land, commercial]);
 
@@ -325,12 +329,12 @@ export default function ListingForm({ listing }: { listing?: any }) {
           </div>
         </div>
         <div className={card}>
-          <Field label="Property title"><input className={input} maxLength={200} placeholder="e.g. Lovely 3-bedroom flat in Lekki" value={f.title} onChange={(e) => set("title", e.target.value)} /></Field>
+          <Field label="Property title"><input className={input} maxLength={200} placeholder={shortlet ? "e.g. Cosy studio with fast Wi-Fi in Lekki Phase 1" : forSale ? (land ? "e.g. 2 plots of dry land with C of O in Ibeju-Lekki" : "e.g. 4-bedroom detached duplex for sale in Lekki") : land ? "e.g. 1 plot for lease in Ikeja" : "e.g. Lovely 3-bedroom flat in Lekki"} value={f.title} onChange={(e) => set("title", e.target.value)} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Property type">
               <select className={input} value={f.type} onChange={(e) => changeType(e.target.value)}>
                 <option value="">Choose a type</option>
-                {LISTING_TYPES.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+                {typeChoices.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
               </select>
             </Field>
           </div>
@@ -354,10 +358,11 @@ export default function ListingForm({ listing }: { listing?: any }) {
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Property size (sqm)" optional><input className={input} inputMode="numeric" placeholder="e.g. 120" value={f.size} onChange={(e) => set("size", e.target.value.replace(/\D/g, ""))} /></Field>
-            {!land && <Field label="Year built" optional><input className={input} inputMode="numeric" maxLength={4} placeholder="e.g. 2019" value={f.year} onChange={(e) => set("year", e.target.value.replace(/\D/g, ""))} /></Field>}
+            {forSale && !land && <Field label="Title document" optional><select className={input} value={f.titleDoc} onChange={(e) => set("titleDoc", e.target.value)}><option value="">Choose</option>{LAND_TITLES.map((t) => <option key={t}>{t}</option>)}</select></Field>}
+            {!land && !shortlet && <Field label="Year built" optional><input className={input} inputMode="numeric" maxLength={4} placeholder="e.g. 2019" value={f.year} onChange={(e) => set("year", e.target.value.replace(/\D/g, ""))} /></Field>}
           </div>
           <Field label="Description" optional>
-            <textarea className={cn(input, "h-auto min-h-32 py-3 leading-relaxed")} maxLength={5000} placeholder="Describe the property, the street, power and water supply, and who it suits…" value={f.description} onChange={(e) => set("description", e.target.value)} />
+            <textarea className={cn(input, "h-auto min-h-32 py-3 leading-relaxed")} maxLength={5000} placeholder={shortlet ? "What makes the stay special: the view, power and Wi-Fi, what's nearby, who it suits (business trips, couples, families)…" : forSale ? "Describe the property, its condition, the title and documents, the estate or street, and why it's a good buy…" : "Describe the property, the street, power and water supply, and who it suits…"} value={f.description} onChange={(e) => set("description", e.target.value)} />
           </Field>
           <GenerateDescription className="self-start" description={f.description} setDescription={(t: string) => set("description", t)} property={{
             listing: f.listedIn === "for-sale" ? "For sale" : f.listedIn === "short-let" ? "Short let" : land ? "Lease" : "For rent",
@@ -449,12 +454,12 @@ export default function ListingForm({ listing }: { listing?: any }) {
 
       {step === 4 && (
         <>
-          <div className={card}>
+          {!shortlet && <div className={card}>
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Amenities</h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{AMENITIES.map((a) => <Toggle key={a} label={a} on={f.amenities.includes(a)} onClick={() => toggle("amenities", a)} />)}</div>
             <h3 className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Security features</h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{SECURITY.map((a) => <Toggle key={a} label={a} on={f.security.includes(a)} onClick={() => toggle("security", a)} />)}</div>
-          </div>
+          </div>}
           <div className={card}>
             <div className="flex items-center justify-between"><h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pricing</h3>
               <button type="button" onClick={() => setStep(1)} className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-semibold", KIND_INFO[f.listedIn].badge)}>{kindText} · Change</button></div>

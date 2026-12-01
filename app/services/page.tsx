@@ -89,7 +89,7 @@ const STEPS = [
 
 const TRUST = [
   { icon: BadgeCheck, title: "Verified people", body: "Agents, landlords and artisans verify their identity (NIN) before they can list or take jobs." },
-  { icon: ShieldCheck, title: "Protected payments", body: "Payments are processed by Paystack and held in escrow until the agreed condition is met." },
+  { icon: ShieldCheck, title: "Protected payments", body: "Payments are processed by Paystack and held by RentCreeb until the agreed condition is met." },
   { icon: MessagesSquare, title: "Genuine reviews", body: "Only renters who inspected a property through RentCreeb can review it." },
   { icon: Lock, title: "Your data, protected", body: "We handle personal data under the Nigeria Data Protection Act 2023 and never sell it." },
 ];

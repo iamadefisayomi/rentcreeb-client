@@ -38,10 +38,10 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
-      heading: '4. Payments, escrow and fees',
+      heading: '4. Payments, payment protection and fees',
       body: [
         'Payments are processed by our licensed payment partner (Paystack). Card and bank details are handled by them and never stored by RentCreeb.',
-        'Where a payment is held in escrow, we release it to the recipient once the agreed condition is met (for example, a confirmed inspection or an approved repair), minus the platform fee displayed before you pay.',
+        'Where a payment is protected (held by RentCreeb through our payment provider), we release it to the recipient once the agreed condition is met (for example, a confirmed inspection or an approved repair), minus the platform fee displayed before you pay.',
         'All prices and payments on RentCreeb are in Nigerian Naira (₦). Refunds, where due, are returned to your RentCreeb wallet or original payment method.',
         'You must never ask for, make or accept payment outside RentCreeb for a transaction that started on RentCreeb. Doing so removes our protection and may lead to account suspension.',
       ],
@@ -116,7 +116,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: 'How we use it',
       body: [
-        'To run your account and the services you ask for, such as bookings, payments, escrow and RentKeepa.',
+        'To run your account and the services you ask for, such as bookings, payments, payment protection and RentKeepa.',
         'To keep RentCreeb safe: verifying identities, preventing fraud and scams, and investigating reports.',
         'To send you notifications you have chosen in Notification Settings.',
         'With your consent, to understand how the app is used (analytics), personalise property suggestions, and send promotional offers. You can change these choices any time in Cookie Preferences.',
@@ -206,9 +206,9 @@ export const FAQ: FaqGroup[] = [
   {
     title: 'Payments & wallet', icon: 'wallet-outline',
     items: [
-      { q: 'Is my money safe?', a: 'Payments go through Paystack, a licensed payment processor, and are held in escrow until the service is delivered. RentCreeb never stores your card details.' },
+      { q: 'Is my money safe?', a: 'Payments go through Paystack, a licensed payment processor, and are held as protected payments until the service is delivered. RentCreeb never stores your card details.' },
       { q: 'How long do withdrawals take?', a: 'Withdrawals to your saved bank account are usually instant, but can take up to 24 hours depending on your bank.' },
-      { q: 'Why was I charged a platform fee?', a: 'A small fee is deducted from payments to agents and artisans to cover escrow, verification and support. It is always shown before you pay.' },
+      { q: 'Why was I charged a platform fee?', a: 'A small fee is deducted from payments to agents and artisans to cover payment protection, verification and support. It is always shown before you pay.' },
       { q: 'Which currencies are supported?', a: 'All payments on RentCreeb are in Nigerian Naira (₦).' },
     ],
   },

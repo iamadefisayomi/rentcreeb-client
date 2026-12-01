@@ -195,7 +195,7 @@ export function DashboardNav({ setOpen }: { setOpen: Function }) {
         <h2 className="text-xs text-gray-600 font-semibold uppercase">Dashboard</h2>
         <Wrench className="w-4 text-primary" />
       </div>
-      {navFor(user?.accountType).map((g) => (
+      {navFor(user?.accountType, (user as any)?.backendRole).map((g) => (
         <AccordionItem key={g.title} value={g.title}>
           <AccordionTrigger className="w-full font-medium text-[11px] rounded-none hover:no-underline hover:bg-slate-100 text-gray-700 p-4 pl-6 border-b capitalize">{g.title}</AccordionTrigger>
           <AccordionContent>

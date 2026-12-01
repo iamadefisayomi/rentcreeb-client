@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { acceptStay, cancelStay, claimDeposit, declineStay, getHostCalendar, saveHostCalendar, saveShortletSettings, type StayBooking } from "@/actions/shortlets";
 import ShortletFields, { shortletFromSettings, shortletProblem, shortletToApi, type ShortletForm } from "./ShortletFields";
 import { StatusPill, fmtDay, naira } from "./MyStays";
+import PromoteButton from "@/sections/promotions/PromoteDialog";
 
 const todayLagos = () => new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
 const settingsOf = (l: any) => (Array.isArray(l.shortlet_settings) ? l.shortlet_settings[0] : l.shortlet_settings) ?? null;
@@ -48,6 +49,12 @@ export default function Hosting({ listings, payoutAccount, bookings, summary, er
           <span>Add a payout bank account in the RentCreeb app (Wallet → Withdraw) before guests can book. Your shortlets stay hidden from search until then.</span></p>
       )}
 
+      {summary?.commissionPct != null && (
+        <Link href="/dashboard/tools/plan?audience=host" className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 p-3 text-xs hover:bg-primary/10">
+          <span><b className="text-slate-800">Your booking commission: {summary.commissionPct}%</b> <span className="text-muted-foreground">· {summary.commissionPct >= 12 ? "lower it to 8% or 5% with a host plan" : "from your host plan"}</span></span>
+          <span className="font-medium text-primary">Host plans ›</span>
+        </Link>
+      )}
       {summary && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {[["Requests", String(summary.pendingRequests)], ["Upcoming check-ins", String(summary.upcomingCheckIns)], ["Earned this month", naira(summary.monthRevenueKobo)], ["Pending payout", naira(summary.pendingPayoutKobo)]].map(([l, v]) => (
@@ -107,6 +114,7 @@ export default function Hosting({ listings, payoutAccount, bookings, summary, er
                   <div className="mt-auto flex flex-wrap gap-1.5">
                     <Button variant={st ? "outline" : "default"} className="h-8 text-[11px]" onClick={() => setEditing(l)}><Pencil className="mr-1 size-3.5" />{st ? "Booking settings" : "Set up booking"}</Button>
                     {st && <Button variant="outline" className="h-8 text-[11px]" onClick={() => setCal(l)}><CalendarDays className="mr-1 size-3.5" />Calendar</Button>}
+                    {st && l.status === "approved" && <PromoteButton target="listing" targetId={l.id} title={l.title} area={l.area} />}
                   </div>
                 </div>
               </li>
