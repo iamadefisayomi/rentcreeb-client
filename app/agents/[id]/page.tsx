@@ -7,6 +7,8 @@ import { ArrowLeft, BadgeCheck, Briefcase, Building2, Clock, IdCard, MapPin, Sta
 import BaseLayout from "@/sections/layout";
 import PropertyLayout from "@/sections/property/propertyLayout";
 import { getAgentProfile } from "@/actions/agents";
+import { TrustBadges } from "@/sections/trust/TrustCentre";
+import { getUserTrust } from "@/actions/trust";
 
 const load = cache((id: string) => getAgentProfile(id));
 const ROLE_LABEL: Record<string, string> = { agent: "Agent", estate_manager: "Estate manager", landlord: "Landlord" };
@@ -39,6 +41,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
                   {a.verified && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"><BadgeCheck className="size-3" /> Identity verified</p>}
                 </div>
               </div>
+              <TrustBadges levels={(await getUserTrust(a.id))?.levels} />
               {a.bio && <p className="text-xs leading-relaxed text-slate-700">{a.bio}</p>}
               <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
                 {a.location && <span className="flex items-center gap-1"><MapPin className="size-3.5" />{a.location}</span>}

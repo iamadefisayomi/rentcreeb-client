@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import { deleteDocument, openDocument, uploadDocument, type DocumentCategory, type UserDocument } from "@/actions/documents";
+import { requestBusinessVerification, type TrustLevel } from "@/actions/trust";
 
 /** Business documents first; personal ones stay available (they are the same "My Documents" as in the app). */
 export const DOC_TYPES: [DocumentCategory, string][] = [
@@ -16,7 +17,15 @@ export const DOC_TYPES: [DocumentCategory, string][] = [
 const label = (c: string) => DOC_TYPES.find(([k]) => k === c)?.[1] ?? "Document";
 const size = (b: number | null) => (b == null ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
 
-export default function BusinessDocuments({ initial }: { initial: UserDocument[] }) {
+export default function BusinessDocuments({ initial, business }: { initial: UserDocument[]; business?: TrustLevel | null }) {
+  // Business verification (migration 048): verified, under review, or ask for it once a CAC / licence is uploaded.
+  const [bizState, setBizState] = useState<"verified" | "submitted" | "none">(business?.achieved ? "verified" : /under review/i.test(business?.detail ?? "") ? "submitted" : "none");
+  const [asking, startAsk] = useTransition();
+  const askReview = () => startAsk(async () => {
+    const r = await requestBusinessVerification();
+    setAlert(r.message, r.success ? "success" : "error");
+    if (r.success) setBizState("submitted");
+  });
   const { setAlert } = useAlert();
   const [docs, setDocs] = useState(initial);
   const [category, setCategory] = useState<DocumentCategory>("cac");
@@ -60,6 +69,10 @@ export default function BusinessDocuments({ initial }: { initial: UserDocument[]
     <section className="flex flex-col gap-4 rounded-2xl border bg-white p-5">
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800"><FolderLock className="size-4 text-primary" /> Business documents</h2>
+        <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-[11px]", bizState === "verified" ? "bg-emerald-50 text-emerald-800" : "bg-primary/5 text-slate-700")}>
+          <span>{bizState === "verified" ? `Business verified ✓ ${business?.detail ? "· " + business.detail : ""}` : bizState === "submitted" ? "Your business documents are being reviewed by RentCreeb." : "Upload your CAC certificate or licence, then ask RentCreeb for the “Business verified” badge."}</span>
+          {bizState === "none" && <Button className="h-8 text-[11px]" loading={asking} onClick={askReview}>Request review</Button>}
+        </div>
         <p className="text-[11px] text-muted-foreground">Keep your CAC certificate, licence, agreement templates and other papers in one place. Documents are private: only you can open them, and they also appear in My Documents in the app.</p>
       </div>
 

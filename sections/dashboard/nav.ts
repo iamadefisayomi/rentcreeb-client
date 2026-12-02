@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BedDouble, Megaphone, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
+  BadgeCheck, BedDouble, Megaphone, Repeat, Users, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
@@ -22,6 +22,8 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Verification", href: R["account management"].verification, icon: BadgeCheck },
       { label: "Social profiles", href: R["account management"]["social profile"], icon: Share2 },
       { label: "Password & security", href: R["account management"].password, icon: KeyRound },
+      { label: "My roles", href: "/dashboard/account/roles", icon: Repeat },
+      { label: "Team", href: "/dashboard/tools/team", icon: Users },
       // Developers, investors and artisans have plans too (listers find theirs under Professional tools).
       { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard, roles: ["developer", "investor", "artisan"] },
     ],

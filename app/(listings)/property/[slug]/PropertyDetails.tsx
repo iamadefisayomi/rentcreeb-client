@@ -6,9 +6,11 @@ import type { NearbyPlace } from "@/actions/properties";
 import PhotoGrid from "./PhotoGrid";
 import Neighbourhood from "./Neighbourhood";
 import PropertyReviews, { type PropertyReview } from "./PropertyReviews";
+import TrustCentre from "@/sections/trust/TrustCentre";
+import type { ListingTrust } from "@/actions/trust";
 
 /** Listing page (Figma "Property Detail"): photo + facilities, details, neighbourhood, photos, reviews, similar listings. */
-export default function PropertyDetails({ property, reviews }: { property: any; reviews: PropertyReview[] }) {
+export default function PropertyDetails({ property, reviews, trust }: { property: any; reviews: PropertyReview[]; trust?: ListingTrust | null }) {
   const images: string[] = (property?.images ?? []).filter((i: unknown): i is string => typeof i === "string");
   const agent = typeof property?.userId === "object" ? property.userId : null;
   const nearby: NearbyPlace[] = property?.nearby ?? [];
@@ -94,6 +96,7 @@ export default function PropertyDetails({ property, reviews }: { property: any; 
             </div>
 
             <PhotoGrid images={images} title={property?.title ?? "Property"} />
+            <TrustCentre trust={trust ?? null} title={property?.title} />
           </section>
         </div>
 

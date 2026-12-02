@@ -5,6 +5,8 @@ import BaseLayout from "@/sections/layout";
 import { getShortlet } from "@/actions/shortlets";
 import BookingPanel from "@/sections/shortlets/BookingPanel";
 import { AMENITY_GROUPS, CHECKIN_METHODS } from "@/lib/shortlet";
+import TrustCentre from "@/sections/trust/TrustCentre";
+import { getListingTrust } from "@/actions/trust";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -21,6 +23,7 @@ export default async function StayPage({ params, searchParams }: Props) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const r = await getShortlet(id);
   if (!r.success) notFound();
+  const trust = await getListingTrust(r.data.shortlet.id);
   const { shortlet: s, settings: st, policy, host, reviews, bookable } = r.data;
   const photos = (s.media ?? []).filter((m: any) => m.media_type !== "video").map((m: any) => m.url);
   const have = new Set<string>(st.amenities ?? []);
@@ -72,6 +75,8 @@ export default async function StayPage({ params, searchParams }: Props) {
               <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><ShieldCheck className="size-4 text-primary" />Cancellation: {policy.name}</h2>
               <p className="text-xs leading-relaxed text-slate-600">{policy.summary} Cleaning fee and deposit are refunded for any cancellation before check-in. If the host cancels, you get everything back.</p>
             </section>
+
+            <TrustCentre trust={trust} title={s.title} />
 
             {host && (
               <section className="flex items-center gap-3 rounded-2xl border bg-white p-5">
