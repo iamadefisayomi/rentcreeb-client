@@ -26,6 +26,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Team", href: "/dashboard/tools/team", icon: Users },
       { label: "Refer & earn", href: "/dashboard/engagement/refer", icon: Gift },
       { label: "Offers & deals", href: "/dashboard/engagement/deals", icon: Briefcase },
+      { label: "My purchases", href: "/dashboard/engagement/purchases", icon: Building2 },
       { label: "My jobs", href: "/dashboard/engagement/jobs", icon: Wrench },
       { label: "Hire an artisan", href: "/artisans", icon: Hammer },
       // Developers, investors and artisans have plans too (listers find theirs under Professional tools).
@@ -54,6 +55,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     items: [
       { label: "My properties", href: R["professional tools"]["my properties"], icon: Building2 },
       { label: "Rental applications", href: "/dashboard/tools/applications", icon: Users },
+      { label: "Owner portal", href: "/dashboard/tools/owner", icon: BadgeCheck },
       { label: "Add a property", href: R["professional tools"]["add new properties"], icon: PlusCircle },
       { label: "Professional details", href: R["professional tools"]["professional details"], icon: Briefcase },
       { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard },
