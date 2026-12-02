@@ -16,6 +16,7 @@ export type PromoProduct = {
 export type MyPromotion = {
   id: string; target: PromoTarget; target_id: string; targetTitle: string | null; area: string | null; status: string; paid_with: string;
   starts_at: string | null; ends_at: string | null; price_kobo: number; promotion_products: { name: string; kind: string } | null;
+  listedIn?: string | null; targetArea?: string | null; targetLive?: boolean; views?: number; viewsBefore?: number;
 };
 type R<T> = { success: true; data: T; message?: string } | { success: false; message: string; code?: string };
 const fail = (e: unknown): { success: false; message: string; code?: string } => ({
@@ -40,4 +41,16 @@ export async function buyPromotion(b: { productId: string; targetId?: string; ar
 }
 export async function getSpotlight(): Promise<{ listings: any[]; projects: any[] }> {
   try { return await api("/promotions/spotlight", { revalidate: 60 }); } catch { return { listings: [], projects: [] }; }
+}
+
+/** Pay for a promotion left unpaid: returns the Paystack page (back to My promotions). */
+export async function payPromotion(id: string): Promise<R<{ payUrl: string }>> {
+  try {
+    const r = await api<{ payment: { authorizationUrl: string } }>(`/promotions/${encodeURIComponent(id)}/pay`, { body: { callbackUrl: `${NEXT_PUBLIC_BASE_URL}${PAGE}?paid=1` }, auth: "required" });
+    return { success: true, data: { payUrl: r.payment.authorizationUrl } };
+  } catch (e) { return fail(e); }
+}
+/** Remove a promotion that was never paid for. */
+export async function removePromotion(id: string): Promise<R<null>> {
+  try { await api(`/promotions/${encodeURIComponent(id)}`, { method: "DELETE", auth: "required" }); revalidatePath(PAGE); return { success: true, data: null, message: "Removed" }; } catch (e) { return fail(e); }
 }

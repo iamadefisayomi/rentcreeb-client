@@ -6,6 +6,7 @@ import type { PropertyReview } from "./PropertyReviews";
 import { getPropertyById } from "@/actions/properties";
 import { getReviews } from "@/actions/reviews";
 import { getListingTrust } from "@/actions/trust";
+import { getMoveInCost } from "@/actions/tenant";
 
 export const maxDuration = 60;
 
@@ -36,6 +37,6 @@ export default async function Page({ params }: Props) {
   const early = UUID.test(slug) ? getReviews(slug) : null;
   const property = await loadProperty(slug);
   const reviews = ((await (early ?? getReviews(property._id))).data ?? []) as PropertyReview[];
-  const trust = await getListingTrust(property._id);
-  return <PropertyDetails property={property} reviews={reviews} trust={trust} />;
+  const [trust, moveIn] = await Promise.all([getListingTrust(property._id), property.listedIn === "for-rent" ? getMoveInCost(property._id) : null]);
+  return <PropertyDetails property={property} reviews={reviews} trust={trust} moveIn={moveIn} />;
 }

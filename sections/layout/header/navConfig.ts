@@ -34,6 +34,10 @@ export const navConfig = [
     title: "Agents",
     href: Routes.agents,
   },
+  {
+    title: "Artisans",
+    href: "/artisans",
+  },
   // {
   //   title: "Neighborhoods",
   //   href: Routes.neighborhoods,

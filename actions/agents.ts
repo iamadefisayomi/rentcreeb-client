@@ -32,9 +32,18 @@ export async function findAgents(f: { q?: string; location?: string; role?: stri
 }
 
 /** One agent with their live listings and reviews. */
-export async function getAgentProfile(id: string) {
+export async function getAgentProfile(idOrSlug: string) {
   try {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return { success: false as const, notFound: true, message: "Agent not found" };
+    // Share links use the agent's slug (/agents/tunde-bello); older links use the user id.
+    let id = idOrSlug;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      if (!/^[a-z0-9-]{2,80}$/i.test(id)) return { success: false as const, notFound: true, message: "Agent not found" };
+      const hit = await api<{ id: string }>(`/agent/by-slug/${encodeURIComponent(id)}`, { revalidate: 60 }).catch(() => null);
+      if (!hit?.id) return { success: false as const, notFound: true, message: "Agent not found" };
+      id = hit.id;
+    }
+    // Professional layer (migration 052): level, badges, specialisations, category ratings. Absent before the migration.
+    const proP = api<any>(`/agent/${id}/public`, { revalidate: 60 }).catch(() => null);
     const [{ profile }, listings, reviews] = await Promise.all([
       api<{ profile: any }>(`/users/${id}`, { revalidate: 60 }),
       api<{ properties: any[] }>("/properties", { query: { owner: id, limit: 24, withOwner: true }, revalidate: 60 }).catch(() => ({ properties: [] })),
@@ -52,6 +61,7 @@ export async function getAgentProfile(id: string) {
           avatar: r.reviewer?.avatar_url ?? null,
         })),
         summary: reviews.summary ? { count: Number(reviews.summary.total ?? 0), average: Number(reviews.summary.average ?? 0) } : null,
+        pro: (await proP) as null | { agent: any; badges: { key: string; label: string }[]; specializations: any[]; ratingDetail: Record<string, number | null>; verifiedCredentials: any[]; awards: any[] },
       },
     };
   } catch (e) {

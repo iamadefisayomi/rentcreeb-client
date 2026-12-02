@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BedDouble, Megaphone, Repeat, Users, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
+  BadgeCheck, BedDouble, Megaphone, Repeat, Users, Gift, Wrench, Hammer, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
@@ -24,6 +24,10 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Password & security", href: R["account management"].password, icon: KeyRound },
       { label: "My roles", href: "/dashboard/account/roles", icon: Repeat },
       { label: "Team", href: "/dashboard/tools/team", icon: Users },
+      { label: "Refer & earn", href: "/dashboard/engagement/refer", icon: Gift },
+      { label: "Offers & deals", href: "/dashboard/engagement/deals", icon: Briefcase },
+      { label: "My jobs", href: "/dashboard/engagement/jobs", icon: Wrench },
+      { label: "Hire an artisan", href: "/artisans", icon: Hammer },
       // Developers, investors and artisans have plans too (listers find theirs under Professional tools).
       { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard, roles: ["developer", "investor", "artisan"] },
     ],
@@ -32,6 +36,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     title: "Renting",
     for: "renter",
     items: [
+      { label: "My applications", href: "/dashboard/engagement/applications", icon: Briefcase },
       { label: "RentKeepa", href: R.engagement.rentkeepa, icon: PiggyBank },
       { label: "Saved homes", href: R.engagement.favourites, icon: Heart },
     ],
@@ -48,6 +53,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     for: "agent",
     items: [
       { label: "My properties", href: R["professional tools"]["my properties"], icon: Building2 },
+      { label: "Rental applications", href: "/dashboard/tools/applications", icon: Users },
       { label: "Add a property", href: R["professional tools"]["add new properties"], icon: PlusCircle },
       { label: "Professional details", href: R["professional tools"]["professional details"], icon: Briefcase },
       { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard },
@@ -58,6 +64,7 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     title: "Activity",
     items: [
       { label: "Messages", href: R.engagement.message, icon: MessageSquare },
+      { label: "Complaints", href: "/dashboard/engagement/complaints", icon: Bell },
       { label: "Transactions", href: R.engagement.transactions, icon: Receipt },
       { label: "Reviews", href: R.engagement.reviews, icon: Star },
       { label: "Saved homes", href: R.engagement.favourites, icon: Heart, for: "agent" },

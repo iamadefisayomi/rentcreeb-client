@@ -8,9 +8,10 @@ import Neighbourhood from "./Neighbourhood";
 import PropertyReviews, { type PropertyReview } from "./PropertyReviews";
 import TrustCentre from "@/sections/trust/TrustCentre";
 import type { ListingTrust } from "@/actions/trust";
+import { MoveInCost } from "@/sections/tenant/Tenant";
 
 /** Listing page (Figma "Property Detail"): photo + facilities, details, neighbourhood, photos, reviews, similar listings. */
-export default function PropertyDetails({ property, reviews, trust }: { property: any; reviews: PropertyReview[]; trust?: ListingTrust | null }) {
+export default function PropertyDetails({ property, reviews, trust, moveIn }: { property: any; reviews: PropertyReview[]; trust?: ListingTrust | null; moveIn?: any }) {
   const images: string[] = (property?.images ?? []).filter((i: unknown): i is string => typeof i === "string");
   const agent = typeof property?.userId === "object" ? property.userId : null;
   const nearby: NearbyPlace[] = property?.nearby ?? [];
@@ -86,6 +87,7 @@ export default function PropertyDetails({ property, reviews, trust }: { property
               </div>
 
               <Price amount={Number(property?.price ?? 0)} frequency={property?.paymentFrequency} listedIn={property?.listedIn} />
+              {moveIn && <MoveInCost data={moveIn} propertyId={property._id} />}
 
               {property?.listedIn === "short-let" ? (
                 // Shortlets are booked by the night with dates, guests and online payment.
