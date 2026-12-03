@@ -23,7 +23,7 @@ import { useAuth } from "@/hooks/useAuth"
 import TwoFactorStep from "./TwoFactorStep"
 
 
-type SignupRenterFormData = yup.InferType<typeof signinSchema>;
+type SigninFormData = yup.InferType<typeof signinSchema>;
 
 type TwoFactorInfo = { method: "sms" | "email"; destination: string };
 
@@ -32,12 +32,12 @@ export default function SigninForm ({ twoFactor: initialTwoFactor = null }: { tw
   const {emailSignin} = useAuth()
   const [twoFactor, setTwoFactor] = useState<TwoFactorInfo | null>(initialTwoFactor)
   const [viewPass, setViewPass] = useState(false)
-  const form = useForm<SignupRenterFormData>({
+  const form = useForm<SigninFormData>({
     resolver: yupResolver(signinSchema),
     defaultValues: {},
   });
 
-  const onSubmit = async (data: SignupRenterFormData) => {
+  const onSubmit = async (data: SigninFormData) => {
     const r: any = await emailSignin(data)
     if (r?.twoFactor) setTwoFactor(r.twoFactor)
   }

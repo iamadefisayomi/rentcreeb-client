@@ -7,7 +7,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Messages",
   description:
-    "Stay connected with agents and renters through real-time conversations. Manage inquiries, send updates, and keep track of all your property-related messages in one place on the RentCreeb platform.",
+    "Stay connected with agents and tenants through real-time conversations. Manage inquiries, send updates, and keep track of all your property-related messages in one place on the RentCreeb platform.",
 };
 
 

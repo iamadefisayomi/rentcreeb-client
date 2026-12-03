@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Our Services | RentCreeb",
-  description: "Verified listings, safe inspections and rent payments, RentKeepa, tenancy management, tenant screening and vetted artisans for repairs. Everything renters, landlords, agents and artisans need, on web, iOS and Android.",
+  description: "Verified listings, safe inspections and rent payments, RentKeepa, tenancy management, tenant screening and vetted artisans for repairs. Everything tenants, landlords, agents and artisans need, on web, iOS and Android.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

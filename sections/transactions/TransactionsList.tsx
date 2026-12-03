@@ -19,7 +19,7 @@ const select = "h-10 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-
 const kind = (p: string) => (p === "job_topup" ? "job_escrow" : p);
 
 /** Dashboard → Transactions: every payment, with search and filters. */
-export default function TransactionsList({ transactions, role }: { transactions: Transaction[]; role: "agent" | "renter" }) {
+export default function TransactionsList({ transactions, role }: { transactions: Transaction[]; role: "business" | "personal" }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
   const [time, setTime] = useState("all");
@@ -46,7 +46,7 @@ export default function TransactionsList({ transactions, role }: { transactions:
       <div className="flex flex-col gap-1">
         <h1 className="text-sm font-semibold text-slate-800">Transactions</h1>
         <p className="text-xs text-muted-foreground">
-          {role === "renter" ? "Inspection bookings, rent, RentKeepa deposits and other payments." : "Plan payments and other payments on your account."}
+          {role === "personal" ? "Inspection bookings, rent, RentKeepa deposits and other payments." : "Plan payments and other payments on your account."}
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export default function TransactionsList({ transactions, role }: { transactions:
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-semibold text-slate-800">{t.purpose === "inspection" ? "Inspection booking" : t.title.split(" - ")[0]}</span>
                     <span className="block truncate text-[11px] text-muted-foreground">
-                      {[t.subtitle, role === "renter" && t.counterparty ? `Agent: ${t.counterparty}` : null, dayjs(t.date).format("D MMM YYYY, h:mm A")].filter(Boolean).join(" · ")}
+                      {[t.subtitle, role === "personal" && t.counterparty ? `Agent: ${t.counterparty}` : null, dayjs(t.date).format("D MMM YYYY, h:mm A")].filter(Boolean).join(" · ")}
                     </span>
                     <span className="block truncate font-mono text-[10px] text-slate-400">{t.reference}{t.channel ? ` · ${t.channel}` : ""}</span>
                   </span>
@@ -94,7 +94,7 @@ export default function TransactionsList({ transactions, role }: { transactions:
           <div className="flex flex-col items-center gap-1 p-10 text-center">
             <p className="text-xs font-semibold text-slate-800">{transactions.length ? "No transactions match your filters" : "No transactions yet"}</p>
             <p className="text-[11px] text-muted-foreground">
-              {transactions.length ? "Try another search, type, status or date range." : role === "renter" ? "Inspection bookings and other payments will appear here." : "Plan payments and other payments will appear here."}
+              {transactions.length ? "Try another search, type, status or date range." : role === "personal" ? "Inspection bookings and other payments will appear here." : "Plan payments and other payments will appear here."}
             </p>
           </div>
         )}

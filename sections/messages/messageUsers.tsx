@@ -3,6 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Ellipsis } from "lucide-react"
+import { roleLabel } from "@/lib/roles"
 
 export function DefaultUserCard({ user }: { user: any }) {
 
@@ -36,7 +37,7 @@ export function DefaultUserCard({ user }: { user: any }) {
         </Avatar>
         <div className="flex flex-col">
           <h4 className="text-[11px] font-medium">{user?.name || user?.email || "Guest"}</h4>
-          <p className="text-[10px] text-muted-foreground">{user?.accountType}</p>
+          <p className="text-[10px] text-muted-foreground">{roleLabel((user as any)?.role)}</p>
         </div>
       </div>
       <button>

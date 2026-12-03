@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 const VALUES: [LucideIcon, string, string][] = [
   [ShieldCheck, "Trust first", "We handle people's homes and money. We earn trust by being honest, careful and clear, even when it is harder."],
-  [Target, "Solve real problems", "We build for how renting actually works in Nigeria, and we measure success by what changes for renters, landlords and artisans."],
+  [Target, "Solve real problems", "We build for how renting actually works in Nigeria, and we measure success by what changes for tenants, landlords and artisans."],
   [Lightbulb, "Keep it simple", "Renting is stressful enough. We work hard so the product, and the way we explain it, is simple."],
   [HeartHandshake, "Own it together", "Small team, big ownership. We share context, help each other and follow through."],
 ];
@@ -22,7 +22,7 @@ const TEAMS: [LucideIcon, string, string][] = [
   [Palette, "Product & design", "Understand our users deeply and design experiences that feel simple and trustworthy."],
   [Headphones, "Support & operations", "Help users every day, review listings and verifications, and keep the platform safe."],
   [Handshake, "Partnerships & sales", "Work with landlords, estate managers, agents, developers and financial partners."],
-  [Megaphone, "Marketing & community", "Tell the RentCreeb story and grow communities of renters, landlords and artisans."],
+  [Megaphone, "Marketing & community", "Tell the RentCreeb story and grow communities of tenants, landlords and artisans."],
   [MapPinned, "Field operations", "Verify properties and onboard artisans across our cities."],
 ];
 

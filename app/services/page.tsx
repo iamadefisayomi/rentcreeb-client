@@ -16,8 +16,8 @@ type Audience = { id: string; kicker: string; title: string; intro: string; serv
 /** What RentCreeb does, by who it is for. Keep in line with what the app actually offers. */
 const AUDIENCES: Audience[] = [
   {
-    id: "renters",
-    kicker: "For renters",
+    id: "tenants",
+    kicker: "For tenants",
     title: "Find, secure and live in your next home",
     intro: "From the first search to moving in and beyond, RentCreeb keeps every step of renting in one place.",
     services: [
@@ -37,7 +37,7 @@ const AUDIENCES: Audience[] = [
     title: "Run your properties without the paperwork",
     intro: "List, let and manage properties, tenants and repairs from one dashboard in the RentCreeb app.",
     services: [
-      { icon: Building2, title: "List & market properties", body: "Publish listings with photos, video tours and nearby amenities, and reach renters across Nigeria. Listings are reviewed before they go live." },
+      { icon: Building2, title: "List & market properties", body: "Publish listings with photos, video tours and nearby amenities, and reach tenants across Nigeria. Listings are reviewed before they go live." },
       { icon: UserCheck, title: "Tenant screening", body: "Screen applicants before you hand over the keys, with verified identities and a screening report." },
       { icon: KeyRound, title: "Tenancy management", body: "Create tenancies, lease agreements and renewals, set rent rules and send reminders automatically." },
       { icon: HandCoins, title: "Rent collection & reports", body: "Collect rent online, record offline payments and export reports of income, arrears and transactions." },
@@ -90,7 +90,7 @@ const STEPS = [
 const TRUST = [
   { icon: BadgeCheck, title: "Verified people", body: "Agents, landlords and artisans verify their identity (NIN) before they can list or take jobs." },
   { icon: ShieldCheck, title: "Protected payments", body: "Payments are processed by Paystack and held by RentCreeb until the agreed condition is met." },
-  { icon: MessagesSquare, title: "Genuine reviews", body: "Only renters who inspected a property through RentCreeb can review it." },
+  { icon: MessagesSquare, title: "Genuine reviews", body: "Only tenants who inspected a property through RentCreeb can review it." },
   { icon: Lock, title: "Your data, protected", body: "We handle personal data under the Nigeria Data Protection Act 2023 and never sell it." },
 ];
 
@@ -106,7 +106,7 @@ export default function ServicesPage() {
               Everything you need to rent, manage and maintain a home.
             </h1>
             <p className="max-w-xl text-xs leading-relaxed text-slate-400">
-              RentCreeb connects renters, landlords, agents and artisans in one platform: verified listings, safe inspections and payments, rent savings, tenancy tools and reliable repairs.
+              RentCreeb connects tenants, landlords, agents and artisans in one platform: verified listings, safe inspections and payments, rent savings, tenancy tools and reliable repairs.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link href={Routes.rent}><Button className="h-11 text-xs">Find a home <ArrowRight className="ml-1 size-3.5" /></Button></Link>
@@ -122,7 +122,7 @@ export default function ServicesPage() {
           </div>
         </section>
 
-        {/* Services by audience (RentKeepa spotlight after the renters section) */}
+        {/* Services by audience (RentKeepa spotlight after the tenants section) */}
         {AUDIENCES.map((a, i) => (<Fragment key={a.id}>
           <section id={a.id} className={`w-full scroll-mt-20 px-4 py-14 md:py-20 ${i % 2 ? "bg-slate-50" : "bg-white"}`}>
             <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
@@ -144,7 +144,7 @@ export default function ServicesPage() {
               </div>
             </div>
           </section>
-          {a.id === "renters" && <RentKeepaSpotlight />}
+          {a.id === "tenants" && <RentKeepaSpotlight />}
         </Fragment>))}
 
         {/* How renting works */}

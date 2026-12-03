@@ -18,10 +18,10 @@ export type WebUser = {
   phone: string;
   whatsapp: string;
   gender: string;
-  /** Website account type: "renter" (tenant) or "agent" (agents, landlords, estate managers). */
-  accountType: "renter" | "agent";
-  /** "admin" for RentCreeb staff, otherwise the backend role (tenant, agent, landlord…). */
+  /** The active backend role: tenant, landlord, agent, estate_manager, developer, investor, artisan (or admin). */
   role: string;
+  /** Every role the person holds (they switch between them under My roles). */
+  roles: string[];
   /** Backend role and verification, for pages that need them. */
   backendRole: string;
   ninVerified: boolean;
@@ -31,7 +31,7 @@ export type WebUser = {
   updatedAt: string;
 };
 
-export const LISTER_ROLES = ["agent", "landlord", "estate_manager"];
+export { LISTER_ROLES } from "./roles";
 
 export function toWebUser(p: any, opts: { emailVerified?: boolean } = {}): WebUser | null {
   if (!p) return null;
@@ -47,8 +47,8 @@ export function toWebUser(p: any, opts: { emailVerified?: boolean } = {}): WebUs
     phone: p.phone ?? "",
     whatsapp: p.whatsapp ?? "",
     gender: p.gender ?? "",
-    accountType: LISTER_ROLES.includes(p.role) ? "agent" : "renter",
     role: p.role,
+    roles: Array.isArray(p.roles) && p.roles.length ? p.roles : p.role ? [p.role] : [],
     backendRole: p.role,
     ninVerified: !!p.nin_verified,
     phoneVerified: !!p.phone_verified,

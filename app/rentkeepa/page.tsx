@@ -92,7 +92,7 @@ export default function RentKeepaPage() {
           <div className="mx-auto grid w-full max-w-8xl gap-4 md:grid-cols-3">
             {[
               ["Vision", "To make rent a predictable and manageable financial obligation rather than a yearly financial crisis."],
-              ["Mission", "To empower renters to plan, save, track and prepare for rent through accessible savings tools, disciplined habits, transparent insights and responsible access to support where available."],
+              ["Mission", "To empower tenants to plan, save, track and prepare for rent through accessible savings tools, disciplined habits, transparent insights and responsible access to support where available."],
               ["Our philosophy", "Rent should not be something you start worrying about only when the landlord asks for it. It should be something you prepare for continuously."],
             ].map(([t, b]) => (
               <div key={t} className="flex flex-col gap-2 rounded-2xl border bg-white p-5">

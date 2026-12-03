@@ -89,7 +89,6 @@ export function useAuth () {
                     password: data.password,
                     username: data.username || undefined,
                     role: data.role,
-                    accountType: ['agent', 'landlord', 'estate_manager'].includes(data.role) ? (data.role === 'landlord' ? 'landlord' : 'agent') : 'renter',
                     callbackURL: Routes.dashboard["account management"]["account information"]
                 })
                 if (error) throw new Error(error.message)

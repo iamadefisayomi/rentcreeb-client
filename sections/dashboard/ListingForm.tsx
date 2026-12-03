@@ -393,7 +393,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
               {pin && <button type="button" onClick={() => setPin(null)} className="text-[10px] text-red-600 hover:underline">Remove pin</button>}
             </span>
             <AddPropertyMap className="h-64 overflow-hidden rounded-xl" position={pin ?? undefined} address={[f.address, f.area, f.city].filter(Boolean).join(", ")} onSelect={(c) => setPin([c[0], c[1]])} />
-            <span className="text-[10px] text-muted-foreground">{pin ? <><MapPin className="mr-1 inline size-3" />{pin[0].toFixed(5)}, {pin[1].toFixed(5)}</> : "A pin helps renters find the street and shows nearby places."}</span>
+            <span className="text-[10px] text-muted-foreground">{pin ? <><MapPin className="mr-1 inline size-3" />{pin[0].toFixed(5)}, {pin[1].toFixed(5)}</> : "A pin helps tenants find the street and shows nearby places."}</span>
           </div>
           {!edit && (
             <div className="flex flex-col gap-2 border-t pt-4">

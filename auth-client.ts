@@ -89,7 +89,7 @@ export const authClient = {
     resend: () => call<{ method: "sms" | "email"; destination: string }>("two-factor/resend", { body: {} }),
   },
   signUp: {
-    email: (b: { name: string; email: string; password: string; username?: string; accountType?: string; role?: string; callbackURL?: string }) => call("sign-up/email", { body: b }),
+    email: (b: { name: string; email: string; password: string; username?: string; role?: string; callbackURL?: string }) => call("sign-up/email", { body: b }),
   },
   signOut: async (opts?: { fetchOptions?: { onSuccess?: () => void } }) => {
     const r = await call<{ success: boolean }>("sign-out", { body: {} });

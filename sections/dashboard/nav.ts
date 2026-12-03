@@ -3,13 +3,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
+import { BUSINESS_ROLES, LISTER_ROLES } from "@/lib/roles";
 
 /**
- * Dashboard navigation (desktop sidebar and mobile menu). `for`: who sees the item — the website's account types are
- * "renter" (tenants) and "agent" (agents, landlords, estate managers).
+ * Dashboard navigation (desktop sidebar and mobile menu). `roles` on a group or item: the backend roles that see it
+ * (tenant, landlord, agent, estate_manager, developer, investor, artisan). No `roles` = everyone signed in.
  */
-export type DashboardNavItem = { label: string; href: string; icon: LucideIcon; for?: "renter" | "agent"; /** Only these backend roles (overrides `for`). */ roles?: string[] };
-export type DashboardNavGroup = { title: string; items: DashboardNavItem[]; for?: "renter" | "agent" };
+export type DashboardNavItem = { label: string; href: string; icon: LucideIcon; /** Only these backend roles. */ roles?: string[] };
+export type DashboardNavGroup = { title: string; items: DashboardNavItem[]; roles?: string[] };
 
 const R = Routes.dashboard;
 
@@ -35,23 +36,22 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
   },
   {
     title: "Renting",
-    for: "renter",
+    roles: ["tenant"],
     items: [
       { label: "My applications", href: "/dashboard/engagement/applications", icon: Briefcase },
       { label: "RentKeepa", href: R.engagement.rentkeepa, icon: PiggyBank },
-      { label: "Saved homes", href: R.engagement.favourites, icon: Heart },
     ],
   },
   {
     title: "Shortlets",
     items: [
       { label: "My stays", href: "/dashboard/engagement/stays", icon: BedDouble },
-      { label: "Hosting", href: "/dashboard/tools/shortlets", icon: CalendarDays, for: "agent" },
+      { label: "Hosting", href: "/dashboard/tools/shortlets", icon: CalendarDays, roles: LISTER_ROLES },
     ],
   },
   {
     title: "Professional tools",
-    for: "agent",
+    roles: LISTER_ROLES,
     items: [
       { label: "My properties", href: R["professional tools"]["my properties"], icon: Building2 },
       { label: "Rental applications", href: "/dashboard/tools/applications", icon: Users },
@@ -66,8 +66,8 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
     title: "Business tools",
     items: [
       { label: "Work assistant", href: "/dashboard/tools/assistant", icon: Sparkles },
-      { label: "Campaigns", href: "/dashboard/tools/campaigns", icon: Send, roles: ["landlord", "estate_manager", "agent", "developer", "artisan"] },
-      { label: "Accounting", href: "/dashboard/tools/accounting", icon: Calculator, roles: ["landlord", "estate_manager", "agent", "developer", "artisan"] },
+      { label: "Campaigns", href: "/dashboard/tools/campaigns", icon: Send, roles: BUSINESS_ROLES },
+      { label: "Accounting", href: "/dashboard/tools/accounting", icon: Calculator, roles: BUSINESS_ROLES },
       { label: "Import data", href: "/dashboard/tools/import", icon: Upload, roles: ["landlord", "estate_manager", "agent", "developer"] },
     ],
   },
@@ -78,17 +78,16 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Complaints", href: "/dashboard/engagement/complaints", icon: Bell },
       { label: "Transactions", href: R.engagement.transactions, icon: Receipt },
       { label: "Reviews", href: R.engagement.reviews, icon: Star },
-      { label: "Saved homes", href: R.engagement.favourites, icon: Heart, for: "agent" },
+      { label: "Saved homes", href: R.engagement.favourites, icon: Heart },
     ],
   },
   { title: "Settings", items: [{ label: "Notifications", href: R.settings["alarm & nofitications"], icon: Bell }] },
 ];
 
-/** Groups and items visible to an account type (no account type yet = shared items only). */
-export function navFor(accountType?: string | null, role?: string | null): DashboardNavGroup[] {
-  const ok = (f?: "renter" | "agent") => !f || f === accountType;
-  const itemOk = (i: DashboardNavItem) => (i.roles ? !!role && i.roles.includes(role) : ok(i.for));
-  return DASHBOARD_NAV.filter((g) => ok(g.for)).map((g) => ({ ...g, items: g.items.filter(itemOk) })).filter((g) => g.items.length);
+/** Groups and items visible to a role (no role yet = shared items only). */
+export function navFor(role?: string | null): DashboardNavGroup[] {
+  const ok = (roles?: string[]) => !roles || (!!role && roles.includes(role));
+  return DASHBOARD_NAV.filter((g) => ok(g.roles)).map((g) => ({ ...g, items: g.items.filter((i) => ok(i.roles)) })).filter((g) => g.items.length);
 }
 
 /** Item that matches the current path (longest match wins, so /dashboard does not swallow every page). */

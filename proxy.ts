@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { LISTER_ROLES } from "@/lib/roles";
 
 /**
- * Route guard. It reads the sign-in cookies set by /api/auth/* and a non-secret "<accountType>:<role>" hint, so
+ * Route guard. It reads the sign-in cookies set by /api/auth/* and a non-secret role hint (rc_user), so
  * there is no backend call per page view (pages and the backend still check access themselves). The only backend
  * call is the maintenance switch, checked at most once a minute.
  */
@@ -22,7 +23,8 @@ async function inMaintenance() {
 
 export default async function proxy(req: NextRequest) {
   const signedIn = !!(req.cookies.get("rc_rt")?.value || req.cookies.get("rc_at")?.value);
-  const [accountType, role] = (req.cookies.get("rc_user")?.value ?? "").split(":");
+  // The active role. Older cookies were "<accountType>:<role>": the role is always the last part.
+  const role = (req.cookies.get("rc_user")?.value ?? "").split(":").pop() ?? "";
   const path = req.nextUrl.pathname;
 
   // Maintenance (admin dashboard switch or MAINTENANCE_MODE on the backend). Admins can still use the site.
@@ -42,7 +44,7 @@ export default async function proxy(req: NextRequest) {
   // Listing tools are for listers (agents, landlords, managers). Other dashboard tools (assistant, campaigns,
   // accounting, import, team, plan, promotions…) are open to any signed-in role: the backend decides what each may do.
   // Public calculators under /tools stay public.
-  if (accountType !== "agent" && LISTER_ONLY.test(path)) {
+  if (!LISTER_ROLES.includes(role) && LISTER_ONLY.test(path)) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
   if (!signedIn && path.startsWith("/messages")) {

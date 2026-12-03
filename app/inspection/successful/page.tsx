@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { getTransactionByReference } from "@/actions/transactions";
 import SuccessModal from "@/sections/transactions/SuccessModal";
 
-/** Where Paystack returns a renter after paying an inspection fee (Figma "Renter / Subscription Successful"). */
+/** Where Paystack returns a tenant after paying an inspection fee (Figma "Tenant / Subscription Successful"). */
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Inspection Booked" };
 

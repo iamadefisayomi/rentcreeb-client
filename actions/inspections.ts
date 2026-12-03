@@ -59,14 +59,14 @@ export async function verifyInspectionPayment(reference: string, propertyId: str
   }
 }
 
-export async function initInspectionPayment({ propertyId, renterEmail: _email, inspectionDate, message: renterMessage, inspectionTime }: { propertyId: string; renterEmail: string; inspectionDate: string; message?: string; inspectionTime: string }): Promise<{ success: boolean; data: any; message: string }> {
+export async function initInspectionPayment({ propertyId, tenantEmail: _email, inspectionDate, message: tenantMessage, inspectionTime }: { propertyId: string; tenantEmail: string; inspectionDate: string; message?: string; inspectionTime: string }): Promise<{ success: boolean; data: any; message: string }> {
   try {
-    const { payment, property } = await bookInspection(propertyId, inspectionDate, inspectionTime, { date: inspectionDate, time: inspectionTime, message: renterMessage ?? "" });
-    // The renter's note goes to the agent as an enquiry message.
-    if (renterMessage?.trim()) {
+    const { payment, property } = await bookInspection(propertyId, inspectionDate, inspectionTime, { date: inspectionDate, time: inspectionTime, message: tenantMessage ?? "" });
+    // The tenant's note goes to the agent as an enquiry message.
+    if (tenantMessage?.trim()) {
       try {
         const { conversation } = await api("/conversations/open", { body: { contextType: "property", contextId: property.id }, auth: "required" });
-        await api(`/conversations/${conversation.id}/messages`, { body: { body: `Inspection request for ${inspectionDate} at ${inspectionTime}: ${renterMessage.trim()}` }, auth: "required" });
+        await api(`/conversations/${conversation.id}/messages`, { body: { body: `Inspection request for ${inspectionDate} at ${inspectionTime}: ${tenantMessage.trim()}` }, auth: "required" });
       } catch { /* the booking matters more than the note */ }
     }
     return { success: true, data: { authorization_url: payment.authorizationUrl, reference: payment.reference }, message: "" };

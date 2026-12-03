@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { activeItem, navFor } from "@/sections/dashboard/nav";
+import { roleLabel } from "@/lib/roles";
 
 /** Pages that lay out their own cards (no outer white box). */
 const FULL_WIDTH = [
@@ -19,16 +20,15 @@ const FULL_WIDTH = [
 ];
 const isFullWidth = (p: string) => FULL_WIDTH.includes(p) || p.startsWith("/dashboard/engagement/transactions/") || p.startsWith("/dashboard/tools/properties/edit/");
 
-const ROLE_LABEL: Record<string, string> = { tenant: "Renter", agent: "Agent", landlord: "Landlord", estate_manager: "Estate manager", admin: "RentCreeb staff" };
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, logOut } = useAuth();
   const pathname = usePathname();
-  const groups = navFor(user?.accountType, (user as any)?.backendRole);
+  const groups = navFor(user?.role);
   const current = activeItem(pathname, groups);
   const fullWidth = isFullWidth(pathname);
   const verified = !!(user as any)?.ninVerified;
-  const role = ROLE_LABEL[(user as any)?.backendRole] ?? (user?.accountType === "agent" ? "Agent" : user?.accountType === "renter" ? "Renter" : null);
+  const role = roleLabel(user?.role);
 
   return (
     <BaseLayout>

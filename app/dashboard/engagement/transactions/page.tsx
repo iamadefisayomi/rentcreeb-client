@@ -1,3 +1,4 @@
+import { isLister } from "@/lib/roles";
 import { Metadata } from "next";
 import { getCurrentUser } from "@/actions/auth";
 import { getTransactions } from "@/actions/transactions";
@@ -11,7 +12,7 @@ export default async function Page() {
   return (
     <div className="flex w-full flex-col gap-3">
       {!success && message ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{message}</p> : null}
-      <TransactionsList transactions={transactions} role={user?.accountType === "agent" ? "agent" : "renter"} />
+      <TransactionsList transactions={transactions} role={isLister(user?.role) ? "business" : "personal"} />
     </div>
   );
 }

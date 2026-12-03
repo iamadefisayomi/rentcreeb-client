@@ -1,5 +1,6 @@
 "use client"
 
+import { isLister } from "@/lib/roles";
 import {
   Pagination,
   PaginationContent,
@@ -101,7 +102,7 @@ export default function Favourites({
         favourites
       </h2>
 
-      {role === "agent" ? (
+      {isLister(role) ? (
         <div className="border rounded-lg min-h-[400px] flex flex-col">
           <div className="w-full flex items-center justify-between p-2">
             <p className="text-[11px] text-muted-foreground">

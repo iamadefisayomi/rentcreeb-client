@@ -38,7 +38,7 @@ const PAGE = Routes.dashboard.engagement.rentkeepa;
 const friendly = (e: unknown) => {
   if (e instanceof ApiError) {
     if (e.code === "VERIFICATION_REQUIRED") return "Verify your identity (NIN) to use RentKeepa. Go to Account → Verification.";
-    if (e.status === 403) return "RentKeepa is for renters. Switch to a renter account to save towards rent.";
+    if (e.status === 403) return "RentKeepa is for tenants. Switch to your tenant role under My roles to save towards rent.";
   }
   return e instanceof Error ? e.message : "Something went wrong";
 };

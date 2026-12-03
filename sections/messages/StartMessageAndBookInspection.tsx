@@ -57,7 +57,7 @@ export default function StartMessageAndBookInspection({
       // Initialize Paystack payment
       const { success, data, message } = await initInspectionPayment({
         propertyId,
-        renterEmail: user.email,
+        tenantEmail: user.email,
         message: inspection.message,
         inspectionDate: inspection.date,
         inspectionTime: inspection.time

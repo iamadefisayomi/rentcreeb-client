@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  ArrowRight, BadgeCheck, Building2, CreditCard, Heart, MessageSquare, PiggyBank, Receipt, Search, ShieldAlert, Star, Wallet, type LucideIcon,
+  ArrowRight, BadgeCheck, Building2, Calculator, CreditCard, Hammer, Heart, MessageSquare, PiggyBank, Receipt, Search, Send, ShieldAlert, Sparkles, Star, Upload, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 import { getCurrentUser } from "@/actions/auth";
+import { isLister, roleLabel } from "@/lib/roles";
 import { getVerification } from "@/actions/verification";
 import { getRentKeepa } from "@/actions/rentkeepa";
 import { getUserFavourites } from "@/actions/favourites";
@@ -27,15 +28,18 @@ const settle = async <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => nul
 export default async function DashboardHome() {
   const { data: user } = await getCurrentUser();
   if (!user) redirect(Routes.login);
-  const isAgent = user.accountType === "agent";
+  const role = user.role;
+  const lister = isLister(role);
+  const tenant = role === "tenant";
 
-  // Everything in parallel; a section that fails just hides itself.
-  const [verification, tx, unread, renterData, agentData] = await Promise.all([
+  // Everything in parallel; a section that fails just hides itself. What loads depends on the active role.
+  const [verification, tx, unread, tenantData, listerData, favs] = await Promise.all([
     settle(getVerification()),
     settle(getTransactions()),
     settle(getUnreadMessagesGrouped()),
-    isAgent ? Promise.resolve(null) : Promise.all([settle(getRentKeepa()), settle(getUserFavourites())]),
-    isAgent ? Promise.all([settle(getCurrentUserProperties()), settle(getCurrentUserSubscription()), settle(getDashboardReviews())]) : Promise.resolve(null),
+    tenant ? Promise.all([settle(getRentKeepa()), settle(getUserFavourites())]) : Promise.resolve(null),
+    lister ? Promise.all([settle(getCurrentUserProperties()), settle(getCurrentUserSubscription()), settle(getDashboardReviews())]) : Promise.resolve(null),
+    !tenant && !lister ? settle(getUserFavourites()) : Promise.resolve(null),
   ]);
 
   const verified = !!user.ninVerified || !!(verification?.success && verification.data.ninVerified);
@@ -50,28 +54,28 @@ export default async function DashboardHome() {
     <div className="flex w-full flex-col gap-4">
       <section className="flex flex-col gap-1">
         <h1 className="text-lg font-semibold text-slate-800">Welcome back, {first}</h1>
-        <p className="text-xs text-muted-foreground">{isAgent ? "Here is how your listings and business are doing." : "Here is what is happening with your renting."}</p>
+        <p className="text-xs text-muted-foreground">{INTRO[role] ?? "Here is what is happening on your account."}{roleLabel(role) ? <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">{roleLabel(role)}</span> : null}</p>
       </section>
 
       {!verified && (
         <section className={cn("flex flex-wrap items-center gap-3 rounded-2xl border p-4", inReview ? "border-blue-200 bg-blue-50" : "border-amber-200 bg-amber-50")}>
           <ShieldAlert className={cn("size-5", inReview ? "text-primary" : "text-amber-600")} />
           <p className="min-w-0 flex-1 text-xs text-slate-700">
-            {inReview ? "Your identity verification is being reviewed. We'll confirm by email." : isAgent ? "Verify your identity to publish listings and get a verified badge." : "Verify your identity to book inspections, use RentKeepa and get a verified badge."}
+            {inReview ? "Your identity verification is being reviewed. We'll confirm by email." : VERIFY_WHY[role] ?? "Verify your identity to get a verified badge."}
           </p>
           {!inReview && <Link href={R["account management"].verification} className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-[11px] font-medium text-white hover:bg-primary/90">Verify now</Link>}
         </section>
       )}
 
-      {isAgent ? <AgentStats data={agentData as any} unread={unreadCount} /> : <RenterStats data={renterData as any} unread={unreadCount} spent30={spent30} />}
+      {lister ? <ListerStats data={listerData as any} unread={unreadCount} /> : tenant ? <TenantStats data={tenantData as any} unread={unreadCount} spent30={spent30} /> : <MemberStats saved={(favs as any)?.data?.length ?? 0} unread={unreadCount} spent30={spent30} />}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-4">
-          {isAgent ? <AgentListings data={agentData as any} /> : <RentKeepaCard data={renterData as any} />}
+          {lister ? <AgentListings data={listerData as any} /> : tenant ? <RentKeepaCard data={tenantData as any} /> : <RoleTools role={role} />}
           <RecentTransactions items={transactions.slice(0, 5)} />
         </div>
         <div className="flex flex-col gap-4">
-          <QuickActions isAgent={isAgent} />
+          <QuickActions role={role} />
           <ProfileStrength items={strengthItems(user, verified)} />
         </div>
       </div>
@@ -88,7 +92,7 @@ function Stat({ icon: Icon, label, value, href, tone = "text-primary bg-primary/
   );
 }
 
-function RenterStats({ data, unread, spent30 }: { data: [any, any] | null; unread: number; spent30: number }) {
+function TenantStats({ data, unread, spent30 }: { data: [any, any] | null; unread: number; spent30: number }) {
   const [rk, favs] = data ?? [null, null];
   const plan = rk?.success ? rk.data.plan : null;
   return (
@@ -101,7 +105,7 @@ function RenterStats({ data, unread, spent30 }: { data: [any, any] | null; unrea
   );
 }
 
-function AgentStats({ data, unread }: { data: [any, any, any] | null; unread: number }) {
+function ListerStats({ data, unread }: { data: [any, any, any] | null; unread: number }) {
   const [props, sub, reviews] = data ?? [null, null, null];
   const list: any[] = props?.success ? props.data : [];
   const live = list.filter((p) => ["approved", "rented"].includes(p.backendStatus)).length;
@@ -213,10 +217,16 @@ function RecentTransactions({ items }: { items: Transaction[] }) {
   );
 }
 
-function QuickActions({ isAgent }: { isAgent: boolean }) {
-  const actions: [LucideIcon, string, string][] = isAgent
+function QuickActions({ role }: { role: string }) {
+  const actions: [LucideIcon, string, string][] = isLister(role)
     ? [[Building2, "Manage listings", R["professional tools"]["my properties"]], [CreditCard, "View my plan", R["professional tools"]["my plan"]], [Star, "Reply to reviews", R.engagement.reviews], [MessageSquare, "Messages", R.engagement.message]]
-    : [[Search, "Find a home", Routes.rent], [PiggyBank, "RentKeepa", R.engagement.rentkeepa], [Heart, "Saved homes", R.engagement.favourites], [MessageSquare, "Messages", R.engagement.message]];
+    : role === "tenant"
+      ? [[Search, "Find a home", Routes.rent], [PiggyBank, "RentKeepa", R.engagement.rentkeepa], [Heart, "Saved homes", R.engagement.favourites], [MessageSquare, "Messages", R.engagement.message]]
+      : role === "developer"
+        ? [[Upload, "Import units", "/dashboard/tools/import"], [Send, "Message buyers", "/dashboard/tools/campaigns"], [Calculator, "Accounting", "/dashboard/tools/accounting"], [MessageSquare, "Messages", R.engagement.message]]
+        : role === "artisan"
+          ? [[Wrench, "My jobs", "/dashboard/engagement/jobs"], [Send, "Message customers", "/dashboard/tools/campaigns"], [Calculator, "Accounting", "/dashboard/tools/accounting"], [MessageSquare, "Messages", R.engagement.message]]
+          : [[Building2, "New developments", "/developments"], [Calculator, "Yield calculator", "/tools/yield-calculator"], [Heart, "Saved homes", R.engagement.favourites], [MessageSquare, "Messages", R.engagement.message]];
   return (
     <section className="flex flex-col gap-3 rounded-2xl border bg-white p-5">
       <h2 className="text-xs font-semibold text-slate-800">Quick actions</h2>
@@ -228,6 +238,59 @@ function QuickActions({ isAgent }: { isAgent: boolean }) {
         ))}
       </div>
       <Link href={R["account management"].verification} className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary"><BadgeCheck className="size-3.5" /> Identity verification</Link>
+    </section>
+  );
+}
+
+const INTRO: Record<string, string> = {
+  tenant: "Here is what is happening with your home and rent.",
+  landlord: "Here is how your properties and tenants are doing.",
+  agent: "Here is how your listings and business are doing.",
+  estate_manager: "Here is how the properties you manage are doing.",
+  developer: "Here is how your projects and sales are doing.",
+  investor: "Here is what is happening with your investments.",
+  artisan: "Here is what is happening with your jobs and customers.",
+};
+const VERIFY_WHY: Record<string, string> = {
+  tenant: "Verify your identity to book inspections, use RentKeepa and get a verified badge.",
+  landlord: "Verify your identity to publish listings and get a verified badge.",
+  agent: "Verify your identity to publish listings and get a verified badge.",
+  estate_manager: "Verify your identity to publish listings and get a verified badge.",
+  developer: "Verify your identity to publish projects, take reservations and get a verified badge.",
+  investor: "Verify your identity to reserve units and get a verified badge.",
+  artisan: "Verify your identity to quote on jobs and get a verified badge.",
+};
+
+/** Developers, investors and artisans: messages, payments, saved homes and their plan. */
+function MemberStats({ saved, unread, spent30 }: { saved: number; unread: number; spent30: number }) {
+  return (
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat icon={MessageSquare} label="Unread messages" value={String(unread)} href={R.engagement.message} />
+      <Stat icon={Receipt} label="Paid in last 30 days" value={naira(spent30)} href={R.engagement.transactions} tone="text-slate-700 bg-slate-100" />
+      <Stat icon={Heart} label="Saved homes" value={String(saved)} href={R.engagement.favourites} tone="text-rose-600 bg-rose-50" />
+      <Stat icon={CreditCard} label="Plan & billing" value="View" href={R["professional tools"]["my plan"]} tone="text-emerald-600 bg-emerald-50" />
+    </section>
+  );
+}
+
+/** The tools that matter for roles without listings. */
+function RoleTools({ role }: { role: string }) {
+  const tools: [LucideIcon, string, string, string][] = role === "developer"
+    ? [[Upload, "Import units and plots", "From Excel or CSV, with a preview before anything is saved", "/dashboard/tools/import"], [Send, "Message buyers and enquiries", "Email or SMS progress updates", "/dashboard/tools/campaigns"], [Calculator, "Accounting", "Buyer payments, project costs and exports", "/dashboard/tools/accounting"], [Sparkles, "Work assistant", "Ask about sales, instalments and units", "/dashboard/tools/assistant"]]
+    : role === "artisan"
+      ? [[Wrench, "My jobs", "Quotes, progress and invoices", "/dashboard/engagement/jobs"], [Send, "Message customers", "Email or SMS past customers", "/dashboard/tools/campaigns"], [Calculator, "Accounting", "Earnings and exports for your books", "/dashboard/tools/accounting"], [Sparkles, "Work assistant", "Ask about jobs and earnings", "/dashboard/tools/assistant"]]
+      : [[Building2, "My purchases", "Units and plots you reserved or bought", "/dashboard/engagement/purchases"], [Hammer, "New developments", "Off-plan projects from developers", "/developments"], [Calculator, "Yield calculator", "Gross and net yield, cash-on-cash", "/tools/yield-calculator"], [Sparkles, "Work assistant", "Ask about your purchases and payments", "/dashboard/tools/assistant"]];
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border bg-white p-5">
+      <h2 className="text-xs font-semibold text-slate-800">Your tools</h2>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {tools.map(([Icon, title, body, href]) => (
+          <Link key={title} href={href} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 transition-colors hover:bg-primary/10">
+            <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+            <span><span className="block text-[11px] font-semibold text-slate-800">{title}</span><span className="text-[11px] text-muted-foreground">{body}</span></span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }

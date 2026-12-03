@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Identity verification", description: "Verify your identity with your NIN" };
 
 const WHY = [
-  [BadgeCheck, "A verified badge", "Renters and landlords can see you are who you say you are."],
+  [BadgeCheck, "A verified badge", "Tenants and landlords can see you are who you say you are."],
   [CalendarCheck, "Full access", "Book inspections, publish listings, use RentKeepa and take payments."],
   [MessagesSquare, "More responses", "People reply faster to verified profiles."],
   [Lock, "A safer platform", "Verification keeps scammers and fake listings off RentCreeb."],

@@ -42,7 +42,7 @@ export default function PropertyReviews({ propertyId, propertySlug, agentId, age
               items.map((r) => <ReviewCard key={r._id} review={r} agentId={agentId} agent={agent} propertySlug={propertySlug} />)
             ) : (
               <p className="border border-[#dbdffb] px-6 py-12 text-center text-xs text-[#585b8b] rounded-2xl">
-                No reviews yet. Renters can review this home after inspecting it through RentCreeb.
+                No reviews yet. Tenants can review this home after inspecting it through RentCreeb.
               </p>
             )}
           </div>

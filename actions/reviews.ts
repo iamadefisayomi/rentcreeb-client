@@ -6,7 +6,7 @@ import { api, ApiError, getMyProfile } from "@/lib/backend";
 import { toWebReview } from "@/lib/adapters";
 
 /**
- * Reviews are shared with the app. As in the app, a review belongs to a completed inspection: the renter must have
+ * Reviews are shared with the app. As in the app, a review belongs to a completed inspection: the tenant must have
  * inspected the property through RentCreeb first (that keeps reviews genuine).
  */
 export async function getReviews(propertyId: string) {
@@ -24,7 +24,7 @@ export async function getFeaturedReviews(limit = 6) {
     const { reviews } = await api("/reviews/featured", { query: { limit }, revalidate: 300 });
     return (reviews ?? []).map((r: any) => ({
       id: r.id as string,
-      name: [r.reviewer?.first_name, r.reviewer?.last_name?.[0] ? `${r.reviewer.last_name[0]}.` : null].filter(Boolean).join(" ") || "RentCreeb renter",
+      name: [r.reviewer?.first_name, r.reviewer?.last_name?.[0] ? `${r.reviewer.last_name[0]}.` : null].filter(Boolean).join(" ") || "RentCreeb tenant",
       location: r.properties?.area ?? "",
       rating: Number(r.rating) || 5,
       feedback: String(r.comment ?? "").trim(),
@@ -96,7 +96,7 @@ export type DashboardReview = {
 };
 export type ReviewSummary = { count: number; average: number; distribution: { stars: number; percent: number }[] };
 
-/** Agents, landlords and estate managers see reviews they received (with the backend's rating summary); renters see the reviews they wrote. */
+/** Agents, landlords and estate managers see reviews they received (with the backend's rating summary); tenants see the reviews they wrote. */
 export async function getDashboardReviews() {
   try {
     const profile = await getMyProfile();

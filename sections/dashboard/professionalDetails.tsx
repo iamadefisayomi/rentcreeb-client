@@ -60,7 +60,7 @@ export default function ProfessionalDetailsForm({ details, name, avatar }: { det
 
           <label className="flex flex-col gap-1.5">
             <span className="flex justify-between"><span className={label}>Bio</span><span className={cn("text-[10px]", v.bio.length > 280 ? "text-amber-600" : "text-muted-foreground")}>{v.bio.length}/300</span></span>
-            <textarea value={v.bio} onChange={set("bio")} maxLength={300} rows={4} placeholder="Tell renters and landlords about your experience, the areas you cover and how you work."
+            <textarea value={v.bio} onChange={set("bio")} maxLength={300} rows={4} placeholder="Tell tenants and landlords about your experience, the areas you cover and how you work."
               className="w-full resize-none rounded-xl border-2 border-slate-100 bg-slate-50 p-3 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary" />
           </label>
 

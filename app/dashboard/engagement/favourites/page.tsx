@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Favourites
       favourites={favouriteProperties as any}
-      role={user?.accountType || null}
+      role={user?.role ?? null}
     />
   );
 }

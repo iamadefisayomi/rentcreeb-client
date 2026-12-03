@@ -20,7 +20,7 @@ function Stars({ value, size = "size-3.5" }: { value: number; size?: string }) {
   );
 }
 
-/** Dashboard → Reviews: received reviews with summary, filters and replies (agents), or the reviews you wrote (renters). */
+/** Dashboard → Reviews: received reviews with summary, filters and replies (agents), or the reviews you wrote (tenants). */
 export default function Reviews({ reviews, summary, canReply }: { reviews: DashboardReview[]; summary: ReviewSummary | null; canReply: boolean }) {
   const [items, setItems] = useState(reviews);
   const [filter, setFilter] = useState<Filter>("All");

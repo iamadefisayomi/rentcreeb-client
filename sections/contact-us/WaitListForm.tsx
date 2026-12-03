@@ -18,7 +18,7 @@ import { waitListFormSchema } from "./formSchema";
 
 /** Who people are (saved as `iAm` on the waitlist contact; the admin groups by it). */
 const ROLES = [
-  { value: "renter / tenant", label: "Renter / tenant", icon: Key },
+  { value: "tenant", label: "Tenant", icon: Key },
   { value: "landlord", label: "Landlord", icon: House },
   { value: "agent / estate manager", label: "Agent / estate manager", icon: Briefcase },
   { value: "artisan / service provider", label: "Artisan / service provider", icon: Wrench },

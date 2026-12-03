@@ -1,3 +1,4 @@
+import { isLister } from "@/lib/roles";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/actions/auth";
@@ -11,5 +12,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const [{ data: user }, { data: t }] = await Promise.all([getCurrentUser(), getTransaction(id)]);
   if (!t) notFound();
-  return <TransactionDetails t={t} role={user?.accountType === "agent" ? "agent" : "renter"} />;
+  return <TransactionDetails t={t} role={isLister(user?.role) ? "business" : "personal"} />;
 }

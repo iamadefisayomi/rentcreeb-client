@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 /** Roles anyone can sign up as (the app's role picker). */
 const PUBLIC_ROLES = ["tenant", "landlord", "estate_manager", "artisan", "agent", "developer", "investor"];
-const HINT = "rc_user"; // non-secret routing hint for proxy.ts: "<accountType>:<role>"
+const HINT = "rc_user"; // non-secret routing hint for proxy.ts: the active role (tenant, landlord, agent…)
 const PKCE = "rc_pkce";
 /** Two-factor sign-in in progress: the server's challenge, kept out of page scripts (httpOnly, 10 minutes). */
 const TWO_FA = "rc_2fa";
@@ -22,7 +22,7 @@ const twoFaCookie = { httpOnly: true, sameSite: "lax" as const, secure: process.
 async function signedIn(profile: any, session: Session, remember = true) {
   await setSessionCookies(session, remember);
   const user = toWebUser(profile)!;
-  (await cookies()).set(HINT, `${user.accountType}:${user.role}`, { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 24 });
+  (await cookies()).set(HINT, String(user.role ?? ""), { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: remember ? 60 * 60 * 24 * 30 : 60 * 60 * 24 });
   return user;
 }
 const err = (e: unknown, fallback = 500) => {
@@ -51,7 +51,7 @@ function profilePatch(b: Record<string, any>) {
   if (b.gender !== undefined) out.gender = ["male", "female", "other", "prefer_not_to_say"].includes(String(b.gender).toLowerCase()) ? String(b.gender).toLowerCase() : null;
   if (b.whatsapp !== undefined) out.whatsapp = b.whatsapp || null;
   if (b.phone !== undefined) out.phone = b.phone || null;
-  if (b.accountType !== undefined) { out.role = b.accountType === "agent" ? "agent" : b.accountType === "landlord" ? "landlord" : "tenant"; out.onboardingCompleted = true; }
+  if (b.role !== undefined && PUBLIC_ROLES.includes(b.role)) { out.role = b.role; out.onboardingCompleted = true; }
   return out;
 }
 
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ all: strin
       }
       case "sign-up/email": {
         await api("/web/auth/register", {
-          body: { name: b.name, email: b.email, password: b.password, username: b.username || undefined, accountType: b.accountType ?? "renter", ...(PUBLIC_ROLES.includes(b.role) ? { role: b.role } : {}), callbackURL: b.callbackURL ? new URL(safeNext(b.callbackURL), NEXT_PUBLIC_BASE_URL).toString() : undefined },
+          body: { name: b.name, email: b.email, password: b.password, username: b.username || undefined,...(PUBLIC_ROLES.includes(b.role) ? { role: b.role } : {}), callbackURL: b.callbackURL ? new URL(safeNext(b.callbackURL), NEXT_PUBLIC_BASE_URL).toString() : undefined },
           auth: "none",
         });
         return NextResponse.json({ user: null, token: null });
@@ -167,7 +167,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ all: strin
       case "update-user": {
         const { profile } = await api("/users/me", { method: "PATCH", body: profilePatch(b), auth: "required" });
         const user = toWebUser(profile)!;
-        (await cookies()).set(HINT, `${user.accountType}:${user.role}`, { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30 });
+        (await cookies()).set(HINT, String(user.role ?? ""), { path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30 });
         return NextResponse.json({ status: true, user });
       }
       case "change-email":

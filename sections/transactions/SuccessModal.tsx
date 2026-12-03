@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CircleCheck, CircleX } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 
-/** Figma: "Agent / Subscription Successful" and "Renter / Subscription Successful" (modal over a dimmed page). */
+/** Figma: "Agent / Subscription Successful" and "Tenant / Subscription Successful" (modal over a dimmed page). */
 export type SummaryRow = { label: string; value: string; emphasis?: boolean; mono?: boolean; dividerBefore?: boolean };
 
 export default function SuccessModal({

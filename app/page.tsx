@@ -173,7 +173,7 @@ export default function Index() {
             </h2>
 
             <p className="text-muted font-light text-xs">
-              Thousands of landlords, renters, artisans
+              Thousands of landlords, tenants, artisans
               <br />
               and developers are already preparing.
               <br />

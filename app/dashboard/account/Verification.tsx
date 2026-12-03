@@ -37,7 +37,7 @@ export function ProfileStrength({ items }: { items: StrengthItem[] }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-xs font-semibold text-slate-800">Profile strength</h2>
-          <p className="text-[11px] text-muted-foreground">Complete profiles get more replies from agents, landlords and renters.</p>
+          <p className="text-[11px] text-muted-foreground">Complete profiles get more replies from agents, landlords and tenants.</p>
         </div>
         <span className="text-lg font-semibold text-primary">{pct}%</span>
       </div>

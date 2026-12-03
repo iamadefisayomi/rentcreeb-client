@@ -112,7 +112,7 @@ const ContactInfo: React.FC = memo(() => (
     <div className="flex flex-col gap-4 md:gap-3">
       <Logo isDark />
       <p className="text-xs text-slate-400">
-       Rentcreeb connects landlords, renters and skilled artisans through digital property management, reliable maintenance services and RentKeepa, our rental savings platform. We’re building a simpler, more transparent way to manage properties, maintain homes and prepare for rent.
+       Rentcreeb connects landlords, tenants and skilled artisans through digital property management, reliable maintenance services and RentKeepa, our rental savings platform. We’re building a simpler, more transparent way to manage properties, maintain homes and prepare for rent.
       </p>
     </div>
 

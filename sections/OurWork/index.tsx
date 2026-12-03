@@ -10,9 +10,9 @@ const howWeWork = [
   },
   {
     icon: User,
-    title: "Connect with Verified Renters",
+    title: "Connect with Verified Tenants",
     description:
-      "Help landlords and agents connect with verified renters, review tenant information, and find suitable tenants with greater confidence and ease.",
+      "Help landlords and agents connect with verified tenants, review tenant information, and find suitable tenants with greater confidence and ease.",
   },
   {
     icon: House,
