@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { initInspectionPayment } from "@/actions/inspections"; // server action to initialize payment
+import { track } from "@/lib/track";
 
 export default function StartMessageAndBookInspection({
   propertyId,
@@ -39,6 +40,7 @@ export default function StartMessageAndBookInspection({
       if (!user) return setAlert("Login to send message", "info");
 
       const res = await sendMessage({ chatId: propertyId, content: message });
+      track("enquiry_sent", { label: "property" });
       router.push(`/messages/${res.chatId}`);
     } catch (err: any) {
       setAlert(err.message, "error");
@@ -64,6 +66,7 @@ export default function StartMessageAndBookInspection({
       });
 
       if (!success) throw new Error(message);
+      track("checkout_started", { label: "inspection" });
 
       // Redirect user to Paystack payment page
       window.location.href = data.authorization_url;

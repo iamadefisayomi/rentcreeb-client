@@ -15,6 +15,7 @@ import { contactFormSchema } from "./formSchema"
 import { Textarea } from "@/components/ui/textarea"
 import useAlert from "@/hooks/useAlert"
 import { submitContactForm } from "@/actions/contact"
+import { track } from "@/lib/track";
 
 
 
@@ -31,6 +32,7 @@ export default function ContactUsForm () {
         try {
             const res = await submitContactForm({ name, email, message, desiredDate: desiredDate || undefined, desiredTime: desiredTime || undefined });
             if (!res.success) throw new Error(res.message);
+            track('contact_submit')
             setAlert(res.message, 'success')
             return form.reset({
                 email: "",

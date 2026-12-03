@@ -18,6 +18,7 @@ import {
 import ShortletFields, { shortletFromSettings, shortletProblem, shortletToApi, SHORTLET_DEFAULTS, type ShortletForm } from "@/sections/shortlets/ShortletFields";
 import { hostShortlets, saveShortletSettings } from "@/actions/shortlets";
 import { createListing, removeListingMedia, submitListing, updateListing, uploadListingPhotos, type ListingInput, type MediaRow } from "@/actions/listings";
+import { track } from "@/lib/track";
 
 const AddPropertyMap = dynamic(() => import("@/components/AddPropertyMap"), { ssr: false, loading: () => <div className="h-64 animate-pulse rounded-xl bg-slate-100" /> });
 
@@ -248,6 +249,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
         const r = await createListing(body(), media, publish, nearby);
         if (!r.success) throw Object.assign(new Error(r.message), { code: r.code });
         if (shortlet) await saveShortlet(r.data.id);
+        track(publish ? "listing_submitted" : "listing_draft_saved", { label: shortlet ? "shortlet" : "rent_or_sale" });
         setDone(publish
           ? { title: "Listing submitted!", body: "Your property is under review. We'll notify you once it's approved and live (usually within 24 hours)." }
           : { title: "Draft saved", body: "Your property is saved privately. Publish it from My Properties when you're ready." });

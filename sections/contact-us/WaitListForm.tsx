@@ -15,6 +15,7 @@ import { joinWaitlist } from "@/actions/waitlist";
 import { cn } from "@/lib/utils";
 import AddressAutocomplete from "../Autocomplete/AddressAutocomplete";
 import { waitListFormSchema } from "./formSchema";
+import { track } from "@/lib/track";
 
 /** Who people are (saved as `iAm` on the waitlist contact; the admin groups by it). */
 const ROLES = [
@@ -55,6 +56,7 @@ export default function WaitListForm() {
       setAlert(res.message || "Could not join the waitlist. Please try again.", /already/i.test(res.message ?? "") ? "info" : "error");
       return;
     }
+    track("waitlist_join", { label: String((data as { iAm?: string }).iAm ?? "") });
     setJoined(data.name.split(/\s+/)[0] || "there");
   }
 

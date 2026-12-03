@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { getTransactionByReference } from "@/actions/transactions";
 import SuccessModal from "@/sections/transactions/SuccessModal";
+import TrackOnMount from "@/components/TrackOnMount";
 
 /** Where Paystack returns a tenant after paying an inspection fee (Figma "Tenant / Subscription Successful"). */
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   const when = [sp.date, sp.time].filter(Boolean).join(" • ");
   return (
+    <>
+    <TrackOnMount name="inspection_booked" once={t.reference} props={{ label: "inspection", value: Math.round(Number(t.amount) || 0) }} />
     <SuccessModal
       title="Inspection Booked"
       subtitle="Your payment was successful. The agent will confirm your inspection; your inspection code appears in your bookings once they do. Never share it before you arrive."
@@ -42,5 +45,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       primary={{ label: "Go to Dashboard", href: "/dashboard/engagement/transactions" }}
       secondary={{ label: "View Transaction", href: `/dashboard/engagement/transactions/${t.id}` }}
     />
+    </>
   );
 }

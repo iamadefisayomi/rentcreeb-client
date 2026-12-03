@@ -170,7 +170,7 @@ export const COOKIE_CATEGORIES = [
   },
   {
     key: 'analytics', title: 'Analytics', locked: false, icon: 'bar-chart-outline',
-    body: 'Anonymous usage and crash data that help us find bugs and improve the app.',
+    body: 'Anonymous usage, page-visit, performance and error data that help us find bugs and improve the app and website. Collected by RentCreeb itself (no third-party trackers, no IP addresses stored); turning this off, or turning on Do Not Track / Global Privacy Control in your browser, stops it.',
   },
   {
     key: 'personalisation', title: 'Personalisation', locked: false, icon: 'sparkles-outline',

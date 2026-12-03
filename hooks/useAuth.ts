@@ -5,6 +5,7 @@ import useAlert from "./useAlert"
 import Routes from "@/Routes"
 import { useRouter } from "next/navigation"
 import { NEXT_PUBLIC_BASE_URL } from "@/constants"
+import { track } from "@/lib/track";
 
 
 
@@ -26,6 +27,7 @@ export function useAuth () {
         refetchUser,
         loginWithSocial: async (type: 'google' | 'facebook' | 'twitter', role?: string) => {
             try {
+                track('social_auth_start', { label: type })
                 const { data: res, error } = await authClient.signIn.social({
                     provider: type,
                     role,
@@ -73,6 +75,7 @@ export function useAuth () {
                 // Two-factor on: hand the code step back to the form.
                 if (res?.twoFactor) return { twoFactor: res.twoFactor }
                 if (res && res.user) {
+                    track('login', { method: 'email' })
                     setAlert(`welcome back ${res.user?.name.split(' ')[0]}`, 'success')
                 }
                 return
@@ -92,6 +95,7 @@ export function useAuth () {
                     callbackURL: Routes.dashboard["account management"]["account information"]
                 })
                 if (error) throw new Error(error.message)
+                track('sign_up', { method: 'email', label: data.role })
                 return data.setConfirmEmail(true)
             }
             catch(err: any) {

@@ -23,6 +23,8 @@ export const metadata: Metadata = { title: "Dashboard", description: "Your RentC
 
 const R = Routes.dashboard;
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
+/** Server component: rendered per request, so "now" is the request time. */
+const daysAgo = (n: number) => Date.now() - n * 86_400_000;
 const settle = async <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
 export default async function DashboardHome() {
@@ -46,7 +48,7 @@ export default async function DashboardHome() {
   const inReview = !!(verification?.success && verification.data.inReview);
   const transactions: Transaction[] = (tx && tx.success ? tx.data : []) ?? [];
   const unreadCount = (unread ?? []).reduce((t: number, u: any) => t + Number(u.count ?? 0), 0);
-  const since = Date.now() - 30 * 86_400_000;
+  const since = daysAgo(30);
   const spent30 = transactions.filter((t) => t.status === "success" && +new Date(t.date) >= since).reduce((s, t) => s + t.amount, 0);
   const first = (user.name || "").split(/\s+/)[0] || "there";
 

@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
+import { track } from "@/lib/track"
 
 export default function NotFound() {
   const searchParams = useSearchParams()
@@ -19,6 +20,7 @@ export default function NotFound() {
       // Optimistically redirect without waiting for a re-render
       router.replace("/coming-soon")
     } else {
+      track("not_found") // the admin's Pages report lists broken links by path
       // No redirect, render the 404 page
       setChecking(false)
     }
