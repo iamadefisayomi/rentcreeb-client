@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 const ROOT = path.resolve(__dirname);
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false, // don't advertise the framework
   outputFileTracingRoot: ROOT,
   turbopack: { root: ROOT },
   // Security headers on every page and API route.

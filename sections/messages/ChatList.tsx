@@ -73,13 +73,14 @@ function ChatItem({
   onlineUsers: string[];
   typingUser: { id: string; name: string } | null;
 }) {
+  // Hooks first: an early return before a hook breaks React's hook order when the participant list changes.
+  const pathname = usePathname();
   const otherUser = chat.participants.find(p => p._id !== currentUserId);
   if (!otherUser) return null;
 
   const property = chat.propertyId;
   const chatId = chat._id;
   const lastMessage = chat.lastMessage;
-  const pathname = usePathname();
   const url = getCleanPath(pathname);
 
   const isOnline = onlineUsers.includes(otherUser._id);

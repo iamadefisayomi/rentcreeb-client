@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BedDouble, Megaphone, Repeat, Users, Gift, Wrench, Hammer, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
+  Sparkles, Calculator, Upload, Send, BadgeCheck, BedDouble, Megaphone, Repeat, Users, Gift, Wrench, Hammer, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
@@ -60,6 +60,15 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Professional details", href: R["professional tools"]["professional details"], icon: Briefcase },
       { label: "Plan & billing", href: R["professional tools"]["my plan"], icon: CreditCard },
       { label: "My promotions", href: "/dashboard/tools/promotions", icon: Megaphone },
+    ],
+  },
+  {
+    title: "Business tools",
+    items: [
+      { label: "Work assistant", href: "/dashboard/tools/assistant", icon: Sparkles },
+      { label: "Campaigns", href: "/dashboard/tools/campaigns", icon: Send, roles: ["landlord", "estate_manager", "agent", "developer", "artisan"] },
+      { label: "Accounting", href: "/dashboard/tools/accounting", icon: Calculator, roles: ["landlord", "estate_manager", "agent", "developer", "artisan"] },
+      { label: "Import data", href: "/dashboard/tools/import", icon: Upload, roles: ["landlord", "estate_manager", "agent", "developer"] },
     ],
   },
   {

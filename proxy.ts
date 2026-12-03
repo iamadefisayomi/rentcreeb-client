@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
  */
 const API = `${(process.env.RENTCREEB_API_URL || (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "https://rentcreeb-backend-v1.onrender.com")).replace(/\/+$/, "")}/api/v1`;
 let maintenance = { on: false, at: 0 };
+const LISTER_ONLY = /^\/dashboard\/tools\/(properties|add-new|details|applications|shortlets)(\/|$)/;
 async function inMaintenance() {
   if (Date.now() - maintenance.at < 60_000) return maintenance.on;
   try {
@@ -38,8 +39,11 @@ export default async function proxy(req: NextRequest) {
   if (!signedIn && path.startsWith("/dashboard")) {
     return NextResponse.redirect(new URL("/signin", req.url));
   }
-  if (accountType !== "agent" && path.includes("/tools")) {
-    return NextResponse.redirect(new URL("/", req.url));
+  // Listing tools are for listers (agents, landlords, managers). Other dashboard tools (assistant, campaigns,
+  // accounting, import, team, plan, promotions…) are open to any signed-in role: the backend decides what each may do.
+  // Public calculators under /tools stay public.
+  if (accountType !== "agent" && LISTER_ONLY.test(path)) {
+    return NextResponse.redirect(new URL("/dashboard", req.url));
   }
   if (!signedIn && path.startsWith("/messages")) {
     return NextResponse.redirect(new URL("/signin", req.url));
