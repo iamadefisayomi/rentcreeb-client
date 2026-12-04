@@ -138,6 +138,27 @@ export async function api<T = any>(path: string, opts: ApiOpts = {}): Promise<T>
  */
 export const getMyProfile = cache(async (): Promise<any> => (await api<{ profile: any }>("/users/me", { auth: "required" })).profile);
 
+/** True only when the backend said the thing does not exist (not when it was slow, asleep or failing). */
+export const isNotFound = (e: unknown) => e instanceof ApiError && e.status === 404;
+
+/**
+ * GET for public pages people reach from shared links (profiles, listings, projects). The backend can be waking up
+ * (first request after a quiet spell), so network errors and 5xx are retried briefly. Only a real 404 should become a
+ * "page not found"; anything else is thrown so the page shows the retryable error screen and nothing wrong is cached.
+ */
+export async function publicApi<T = any>(path: string, opts: ApiOpts = {}): Promise<T> {
+  let last: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await api<T>(path, opts); }
+    catch (e) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw e;
+      last = e;
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+    }
+  }
+  throw last;
+}
+
 /** Server-action style result used throughout the website: { success, message, data }. */
 export const fail = (err: unknown) => ({
   success: false as const,

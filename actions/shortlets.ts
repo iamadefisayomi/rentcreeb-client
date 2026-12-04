@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { api, ApiError } from "@/lib/backend";
+import { api, ApiError, isNotFound, publicApi } from "@/lib/backend";
 import { NEXT_PUBLIC_BASE_URL } from "@/constants";
 
 /**
@@ -44,7 +44,8 @@ export async function searchShortlets(params: Record<string, string | number | u
   try { return { success: true, data: await api("/shortlets", { query: params, revalidate: 30 }) }; } catch (e) { return fail(e); }
 }
 export async function getShortlet(id: string): Promise<R<any>> {
-  try { return { success: true, data: await api(`/shortlets/${encodeURIComponent(id)}`) }; } catch (e) { return fail(e); }
+  try { return { success: true, data: await publicApi(`/shortlets/${encodeURIComponent(id)}`) }; }
+  catch (e) { return isNotFound(e) ? { success: false, message: "Stay not found", code: "NOT_FOUND" } : fail(e); }
 }
 export async function getShortletAvailability(id: string, from?: string, to?: string): Promise<R<{ days: { date: string; priceKobo: number; status: string }[]; minNights: number; maxNights: number }>> {
   try { return { success: true, data: await api(`/shortlets/${encodeURIComponent(id)}/availability`, { query: { from, to } }) }; } catch (e) { return fail(e); }

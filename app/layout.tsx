@@ -7,6 +7,7 @@ import LiveChat from "@/contexts/LiveChat";
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react";
 import SiteAnalytics from "@/components/SiteAnalytics";
+import ReferralCapture from "@/components/ReferralCapture";
 import WaitlistModal from "@/sections/contact-us/WaitListModal";
 
 
@@ -61,7 +62,7 @@ export default function RootLayout({
             <CustomToast />
             <LiveChat />
             <Analytics/>
-            <Suspense fallback={null}><SiteAnalytics /></Suspense>
+            <Suspense fallback={null}><SiteAnalytics /><ReferralCapture /></Suspense>
             <WaitlistModal />
             {children}
       </body>

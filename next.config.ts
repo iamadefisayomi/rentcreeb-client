@@ -24,9 +24,14 @@ const nextConfig: NextConfig = {
     }];
   },
    async redirects() {
+    // The admin dashboard is served by the backend (app.rentcreeb.com/admin), not this website. Send
+    // rentcreeb.com/admin there; browsers keep the #/section part across the redirect.
+    const adminHost = (process.env.RENTCREEB_ADMIN_URL || 'https://app.rentcreeb.com/admin/').replace(/\/?$/, '/');
     return [
+      { source: '/admin', destination: adminHost, permanent: false },
+      { source: '/admin/:path*', destination: `${adminHost}:path*`, permanent: false },
       {
-        source: '/dashboard/tools',    
+        source: '/dashboard/tools',
         destination: '/dashboard/tools/details', 
         permanent: true,
       },

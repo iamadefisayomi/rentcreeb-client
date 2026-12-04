@@ -31,6 +31,7 @@ const Routes = {
   map: "/map",
   gallery: '/gallery',
   rentkeepa: '/rentkeepa',
+  appDemo: '/app-demo',
 
   // Dashboard
   dashboard: {

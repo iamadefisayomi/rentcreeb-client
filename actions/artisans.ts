@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { api, ApiError } from "@/lib/backend";
+import { api, ApiError, isNotFound, publicApi } from "@/lib/backend";
 import { NEXT_PUBLIC_BASE_URL } from "@/constants";
 
 /**
@@ -27,10 +27,12 @@ export async function searchArtisans(q: Record<string, string | undefined>): Pro
   try { return await api("/artisan/search", { query: { ...q, limit: "40" }, revalidate: 60 }); } catch { return { artisans: [], total: 0 }; }
 }
 export async function getArtisanPublic(idOrSlug: string): Promise<any | null> {
+  // null = this artisan doesn't exist (404 page); other failures throw so the page offers a retry instead of a 404.
   try {
-    const id = /^[0-9a-f-]{36}$/i.test(idOrSlug) ? idOrSlug : (await api<{ id: string }>(`/artisan/by-slug/${encodeURIComponent(idOrSlug)}`, { revalidate: 300 })).id;
-    return await api(`/artisan/${id}/public`, { revalidate: 120 });
-  } catch { return null; }
+    if (!/^[0-9a-f-]{36}$/i.test(idOrSlug) && !/^[a-z0-9-]{2,80}$/i.test(idOrSlug)) return null;
+    const id = /^[0-9a-f-]{36}$/i.test(idOrSlug) ? idOrSlug : (await publicApi<{ id: string }>(`/artisan/by-slug/${encodeURIComponent(idOrSlug)}`, { revalidate: 300 })).id;
+    return await publicApi(`/artisan/${id}/public`, { revalidate: 120 });
+  } catch (e) { if (isNotFound(e)) return null; throw e; }
 }
 
 // ── Customer jobs ──

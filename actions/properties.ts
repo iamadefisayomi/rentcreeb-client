@@ -5,7 +5,7 @@ import Routes from "@/Routes";
 import { errorMessage } from "@/constants";
 import { SearchPropertySchemaType } from "@/sections/SearchForms/formSchemas";
 import { _properties } from "@/_data/images";
-import { api, ApiError } from "@/lib/backend";
+import { api, ApiError, isNotFound, publicApi } from "@/lib/backend";
 import { fromWebProperty, toWebProperty } from "@/lib/adapters";
 import { uploadImages } from "@/lib/uploads";
 import type { NewPropertySchemaType } from "@/sections/dashboard/formSchemas";
@@ -102,9 +102,9 @@ export async function updatePropertyStatus(propertyId: string, status: string) {
 export type NearbyCategory = "education" | "healthcare" | "transport" | "markets" | "religious" | "security" | "utilities";
 export type NearbyPlace = { id: string; name: string; category: NearbyCategory; distanceKm: number | null; rating: number | null };
 
-export async function getPropertyById(propertyId: string) {
+export async function getPropertyById(propertyId: string, k = "") {
   try {
-    const { property, agent, reviewsSummary, similar } = await api(`/properties/${encodeURIComponent(propertyId)}`);
+    const { property, agent, reviewsSummary, similar } = await publicApi(`/properties/${encodeURIComponent(propertyId)}`, k ? { query: { k } } : {});
     const data = {
       ...toWebProperty({ ...property, rating: reviewsSummary?.average, reviewCount: reviewsSummary?.count }, agent)!,
       // Places near the listing (schools, hospitals, transport…), nearest first.
@@ -115,7 +115,7 @@ export async function getPropertyById(propertyId: string) {
     };
     return { success: true, data };
   } catch (err: any) {
-    if (err instanceof ApiError && err.status === 404) return { success: false, data: null, message: "Property not found" };
+    if (err instanceof ApiError && err.status === 404) return { success: false, data: null, notFound: true, message: "Property not found" };
     return errorMessage(err.message);
   }
 }

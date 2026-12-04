@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { api, ApiError } from "@/lib/backend";
+import { api, ApiError, isNotFound, publicApi } from "@/lib/backend";
 import { NEXT_PUBLIC_BASE_URL } from "@/constants";
 
 /**
@@ -18,13 +18,14 @@ const soft404 = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.
 const PURCHASES = "/dashboard/engagement/purchases";
 
 export async function getPublicProject(id: string) {
-  try { return await api<any>(`/devos/public/projects/${id}`, { revalidate: 60 }); } catch { return null; }
+  // null = no such project (404 page); a slow or failing backend throws so the page offers a retry.
+  try { return await publicApi<any>(`/devos/public/projects/${id}`, { revalidate: 60 }); } catch (e) { if (isNotFound(e)) return null; throw e; }
 }
 export async function getPublicUnits(id: string) {
   try { return await api<any>(`/devos/public/projects/${id}/units`, { revalidate: 30 }); } catch { return null; }
 }
 export async function getManagerProfile(slug: string) {
-  try { return await api<any>(`/pm/managers/${encodeURIComponent(slug)}`, { revalidate: 120 }); } catch { return null; }
+  try { return await publicApi<any>(`/pm/managers/${encodeURIComponent(slug)}`, { revalidate: 120 }); } catch (e) { if (isNotFound(e)) return null; throw e; }
 }
 
 // ───────── Buyer portal ─────────

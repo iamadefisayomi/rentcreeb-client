@@ -1,6 +1,6 @@
 "use server";
 
-import { api, ApiError } from "@/lib/backend";
+import { api, ApiError, isNotFound, publicApi } from "@/lib/backend";
 import { toWebProperty } from "@/lib/adapters";
 
 /** Find an agent: the backend's public agent directory (/users/agents) and public profiles (/users/:id). */
@@ -38,18 +38,18 @@ export async function getAgentProfile(idOrSlug: string) {
     let id = idOrSlug;
     if (!/^[0-9a-f-]{36}$/i.test(id)) {
       if (!/^[a-z0-9-]{2,80}$/i.test(id)) return { success: false as const, notFound: true, message: "Agent not found" };
-      const hit = await api<{ id: string }>(`/agent/by-slug/${encodeURIComponent(id)}`, { revalidate: 60 }).catch(() => null);
+      const hit = await publicApi<{ id: string }>(`/agent/by-slug/${encodeURIComponent(id)}`, { revalidate: 60 }); // 404 → caught below as not found
       if (!hit?.id) return { success: false as const, notFound: true, message: "Agent not found" };
       id = hit.id;
     }
     // Professional layer (migration 052): level, badges, specialisations, category ratings. Absent before the migration.
     const proP = api<any>(`/agent/${id}/public`, { revalidate: 60 }).catch(() => null);
     const [{ profile }, listings, reviews] = await Promise.all([
-      api<{ profile: any }>(`/users/${id}`, { revalidate: 60 }),
+      publicApi<{ profile: any }>(`/users/${id}`, { revalidate: 60 }),
       api<{ properties: any[] }>("/properties", { query: { owner: id, limit: 24, withOwner: true }, revalidate: 60 }).catch(() => ({ properties: [] })),
       api<{ reviews: any[]; summary: any }>(`/reviews/agent/${id}`, { query: { limit: 10 }, revalidate: 60 }).catch(() => ({ reviews: [], summary: null })),
     ]);
-    if (!profile || !["agent", "estate_manager", "landlord"].includes(profile.role)) return { success: false as const, notFound: true, message: "Agent not found" };
+    if (!profile || ![profile.role, ...((profile.roles as string[] | undefined) ?? [])].some((r) => ["agent", "estate_manager", "landlord"].includes(r))) return { success: false as const, notFound: true, message: "Agent not found" };
     return {
       success: true as const,
       data: {

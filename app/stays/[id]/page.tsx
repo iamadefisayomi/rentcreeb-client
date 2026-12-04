@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StayPage({ params, searchParams }: Props) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const r = await getShortlet(id);
-  if (!r.success) notFound();
+  if (!r.success) { if (r.code === "NOT_FOUND") notFound(); throw new Error(r.message); } // a waking backend → retry screen, not a 404
   const trust = await getListingTrust(r.data.shortlet.id);
   const { shortlet: s, settings: st, policy, host, reviews, bookable } = r.data;
   const photos = (s.media ?? []).filter((m: any) => m.media_type !== "video").map((m: any) => m.url);
@@ -66,7 +66,7 @@ export default async function StayPage({ params, searchParams }: Props) {
                   return on.length ? <div key={group}><p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group}</p><ul className="flex flex-col gap-1">{on.map((a) => <li key={a} className="text-xs text-slate-700">✓ {a}</li>)}</ul></div> : null;
                 })}
               </div>
-              {!have.size && <p className="text-xs text-muted-foreground">The host hasn't listed amenities yet.</p>}
+              {!have.size && <p className="text-xs text-muted-foreground">The host has not listed amenities yet.</p>}
             </section>
 
             {st.house_rules && <section className="rounded-2xl border bg-white p-5"><h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800"><ScrollText className="size-4 text-primary" />House rules</h2><p className="whitespace-pre-line text-xs leading-relaxed text-slate-600">{st.house_rules}</p></section>}
