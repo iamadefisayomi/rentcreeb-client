@@ -1,4 +1,6 @@
-import { Fragment } from "react";
+"use client";
+
+import { Fragment, useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight, BadgeCheck, BellRing, Building2, CalendarCheck, ClipboardCheck, FileText, Gavel, Hammer, HandCoins,
@@ -9,6 +11,84 @@ import BaseLayout from "@/sections/layout";
 import AppDownload from "@/components/AppDownload";
 import { Button } from "@/components/ui/button";
 import Routes from "@/Routes";
+
+/* ------------------------------------------------------------------ */
+/* Reveal: scroll-triggered slide / fade / scale-in (no dependencies)  */
+/* ------------------------------------------------------------------ */
+
+type Direction = "up" | "left" | "right" | "scale" | "fade";
+
+const HIDDEN: Record<Direction, string> = {
+  up: "translate-y-6 opacity-0",
+  left: "-translate-x-8 opacity-0",
+  right: "translate-x-8 opacity-0",
+  scale: "scale-95 opacity-0",
+  fade: "opacity-0",
+};
+
+function Reveal({
+  children,
+  direction = "up",
+  delay = 0,
+  className = "",
+  as = "div",
+}: {
+  children: ReactNode;
+  direction?: Direction;
+  delay?: number;
+  className?: string;
+  as?: "div" | "li";
+}) {
+  const Tag = as as ElementType;
+  const ref = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <Tag
+      ref={ref}
+      style={{ transitionDelay: shown ? `${delay}ms` : "0ms" }}
+      className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:translate-x-0 motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:opacity-100 motion-reduce:transition-none ${
+        shown ? "translate-x-0 translate-y-0 scale-100 opacity-100" : HIDDEN[direction]
+      } ${className}`}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+/* Page-scoped CSS so everything lives in this one file */
+const PAGE_CSS = `
+html { scroll-behavior: smooth; }
+@keyframes rc-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -24px, 0); }
+}
+.rc-float { animation: rc-float 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rc-float { animation: none; }
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/* Content                                                             */
+/* ------------------------------------------------------------------ */
 
 type Service = { icon: LucideIcon; title: string; body: string };
 type Audience = { id: string; kicker: string; title: string; intro: string; services: Service[] };
@@ -94,73 +174,110 @@ const TRUST = [
   { icon: Lock, title: "Your data, protected", body: "We handle personal data under the Nigeria Data Protection Act 2023 and never sell it." },
 ];
 
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
+
 export default function ServicesPage() {
   return (
     <BaseLayout>
+      <style>{PAGE_CSS}</style>
       <div className="w-full bg-white">
         {/* Hero */}
-        <section className="w-full bg-gradient-to-b from-slate-950 to-slate-900 px-4 pb-16 pt-14 md:pb-20 md:pt-20">
-          <div className="mx-auto flex w-full max-w-8xl flex-col items-start gap-5">
-            <p className="text-xs font-medium uppercase text-primary">Our services</p>
-            <h1 className="max-w-2xl text-3xl font-semibold leading-tight text-white md:text-4xl">
-              Everything you need to rent, manage and maintain a home.
-            </h1>
-            <p className="max-w-xl text-xs leading-relaxed text-slate-400">
-              RentCreeb connects tenants, landlords, agents and artisans in one platform: verified listings, safe inspections and payments, rent savings, tenancy tools and reliable repairs.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link href={Routes.rent}><Button className="h-11 text-xs">Find a home <ArrowRight className="ml-1 size-3.5" /></Button></Link>
-              <a href="#download"><Button variant="outline" className="h-11 border-white/20 bg-transparent text-xs text-white hover:bg-white/10 hover:text-white"><Smartphone className="mr-1 size-3.5" /> Get the app</Button></a>
-            </div>
-            <nav aria-label="Services by audience" className="flex flex-wrap gap-2 pt-6">
-              {AUDIENCES.map((a) => (
-                <a key={a.id} href={`#${a.id}`} className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-primary hover:text-white">
-                  {a.kicker}
+        <section className="relative w-full overflow-hidden bg-gradient-to-b from-slate-950 to-slate-900 px-4 pb-16 pt-14 md:pb-20 md:pt-20">
+          <div aria-hidden className="rc-float pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/20 blur-3xl" />
+          <div aria-hidden className="rc-float pointer-events-none absolute -bottom-32 -left-24 size-80 rounded-full bg-blue-500/10 blur-3xl [animation-delay:-4s]" />
+
+          <div className="relative mx-auto flex w-full max-w-8xl flex-col items-start gap-5">
+            <Reveal>
+              <p className="text-xs font-medium uppercase text-primary">Our services</p>
+            </Reveal>
+            <Reveal delay={100}>
+              <h1 className="max-w-2xl text-3xl font-semibold leading-tight text-white md:text-4xl">
+                Everything you need to rent, manage and maintain a home.
+              </h1>
+            </Reveal>
+            <Reveal delay={200}>
+              <p className="max-w-xl text-xs leading-relaxed text-slate-400">
+                RentCreeb connects tenants, landlords, agents and artisans in one platform: verified listings, safe inspections and payments, rent savings, tenancy tools and reliable repairs.
+              </p>
+            </Reveal>
+            <Reveal delay={300}>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link href={Routes.rent}>
+                  <Button className="group h-11 text-xs">
+                    Find a home <ArrowRight className="ml-1 size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                  </Button>
+                </Link>
+                <a href="#download">
+                  <Button variant="outline" className="h-11 border-white/20 bg-transparent text-xs text-white hover:bg-white/10 hover:text-white">
+                    <Smartphone className="mr-1 size-3.5" /> Get the app
+                  </Button>
                 </a>
-              ))}
-            </nav>
+              </div>
+            </Reveal>
+            <Reveal delay={400}>
+              <nav aria-label="Services by audience" className="flex flex-wrap gap-2 pt-6">
+                {AUDIENCES.map((a) => (
+                  <a
+                    key={a.id}
+                    href={`#${a.id}`}
+                    className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary hover:text-white"
+                  >
+                    {a.kicker}
+                  </a>
+                ))}
+              </nav>
+            </Reveal>
           </div>
         </section>
 
         {/* Services by audience (RentKeepa spotlight after the tenants section) */}
-        {AUDIENCES.map((a, i) => (<Fragment key={a.id}>
-          <section id={a.id} className={`w-full scroll-mt-20 px-4 py-14 md:py-20 ${i % 2 ? "bg-slate-50" : "bg-white"}`}>
-            <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
-              <div className="flex max-w-xl flex-col gap-2">
-                <p className="text-xs font-medium uppercase text-primary">{a.kicker}</p>
-                <h2 className="text-2xl font-semibold text-slate-800">{a.title}</h2>
-                <p className="text-xs leading-relaxed text-muted-foreground">{a.intro}</p>
+        {AUDIENCES.map((a, i) => (
+          <Fragment key={a.id}>
+            <section id={a.id} className={`w-full scroll-mt-20 px-4 py-14 md:py-20 ${i % 2 ? "bg-slate-50" : "bg-white"}`}>
+              <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
+                <Reveal direction={i % 2 ? "right" : "left"} className="flex max-w-xl flex-col gap-2">
+                  <p className="text-xs font-medium uppercase text-primary">{a.kicker}</p>
+                  <h2 className="text-2xl font-semibold text-slate-800">{a.title}</h2>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{a.intro}</p>
+                </Reveal>
+
+                <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${a.services.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-2"}`}>
+                  {a.services.map(({ icon: Icon, title, body }, idx) => (
+                    <Reveal key={title} delay={(idx % 4) * 90} className="h-full">
+                      <div className="group flex h-full flex-col gap-3 rounded-2xl border bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_-12px_rgba(15,23,42,0.28)]">
+                        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-primary group-hover:text-white">
+                          <Icon className="size-5" />
+                        </span>
+                        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+                        <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
+                      </div>
+                    </Reveal>
+                  ))}
+                </div>
               </div>
-              <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${a.services.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-2"}`}>
-                {a.services.map(({ icon: Icon, title, body }) => (
-                  <div key={title} className="group flex flex-col gap-3 rounded-2xl border bg-white p-5 transition-shadow hover:shadow-[0_10px_30px_-12px_rgba(15,23,42,0.25)]">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
-                      <Icon className="size-5" />
-                    </span>
-                    <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-                    <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-          {a.id === "tenants" && <RentKeepaSpotlight />}
-        </Fragment>))}
+            </section>
+            {a.id === "tenants" && <RentKeepaSpotlight />}
+          </Fragment>
+        ))}
 
         {/* How renting works */}
         <section className="w-full bg-slate-950 px-4 py-14 md:py-20">
           <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
-            <div className="flex flex-col items-center gap-1 text-center">
+            <Reveal className="flex flex-col items-center gap-1 text-center">
               <p className="text-xs font-medium uppercase text-primary">How it works</p>
               <h2 className="text-2xl font-semibold text-white md:text-3xl">Renting with RentCreeb</h2>
-            </div>
+            </Reveal>
             <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-5">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">{i + 1}</span>
-                  <h3 className="text-sm font-semibold text-white">{s.title}</h3>
-                  <p className="text-xs leading-relaxed text-slate-400">{s.body}</p>
-                </li>
+                <Reveal as="li" key={s.title} delay={i * 120} className="h-full">
+                  <div className="flex h-full flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-white/10">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">{i + 1}</span>
+                    <h3 className="text-sm font-semibold text-white">{s.title}</h3>
+                    <p className="text-xs leading-relaxed text-slate-400">{s.body}</p>
+                  </div>
+                </Reveal>
               ))}
             </ol>
           </div>
@@ -169,29 +286,41 @@ export default function ServicesPage() {
         {/* Trust */}
         <section className="w-full bg-white px-4 py-14 md:py-20">
           <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
-            <div className="flex flex-col items-center gap-1 text-center">
+            <Reveal className="flex flex-col items-center gap-1 text-center">
               <p className="text-xs font-medium uppercase text-primary">Why RentCreeb</p>
               <h2 className="text-2xl font-semibold text-slate-800 md:text-3xl">Built on trust</h2>
-            </div>
+            </Reveal>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {TRUST.map(({ icon: Icon, title, body }) => (
-                <div key={title} className="flex flex-col items-center gap-3 rounded-2xl bg-slate-50 p-6 text-center">
-                  <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"><Icon className="size-5" /></span>
-                  <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
-                </div>
+              {TRUST.map(({ icon: Icon, title, body }, i) => (
+                <Reveal key={title} direction="scale" delay={i * 100} className="h-full">
+                  <div className="group flex h-full flex-col items-center gap-3 rounded-2xl bg-slate-50 p-6 text-center transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-lg">
+                    <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+                      <Icon className="size-5" />
+                    </span>
+                    <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
+                  </div>
+                </Reveal>
               ))}
             </div>
-            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border bg-slate-50 p-6 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Gavel className="size-5" /></span>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-sm font-semibold text-slate-800">Need help with a tenancy agreement?</h3>
-                  <p className="text-xs text-muted-foreground">Get guidance on leases, tenant rights and property documents from our legal partners.</p>
+            <Reveal>
+              <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border bg-slate-50 p-6 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Gavel className="size-5" />
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-sm font-semibold text-slate-800">Need help with a tenancy agreement?</h3>
+                    <p className="text-xs text-muted-foreground">Get guidance on leases, tenant rights and property documents from our legal partners.</p>
+                  </div>
                 </div>
+                <Link href={Routes.legal}>
+                  <Button variant="outline" className="group h-10 text-xs">
+                    Legal assistance <ArrowRight className="ml-1 size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                  </Button>
+                </Link>
               </div>
-              <Link href={Routes.legal}><Button variant="outline" className="h-10 text-xs">Legal assistance <ArrowRight className="ml-1 size-3.5" /></Button></Link>
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -203,9 +332,11 @@ export default function ServicesPage() {
 
 function RentKeepaSpotlight() {
   return (
-    <section id="rentkeepa" className="w-full scroll-mt-20 bg-gradient-to-br from-blue-950 via-slate-950 to-slate-950 px-4 py-14 md:py-20">
-      <div className="mx-auto flex w-full max-w-8xl flex-col gap-10">
-        <div className="grid items-end gap-6 md:grid-cols-2">
+    <section id="rentkeepa" className="relative w-full scroll-mt-20 overflow-hidden bg-gradient-to-br from-blue-950 via-slate-950 to-slate-950 px-4 py-14 md:py-20">
+      <div aria-hidden className="rc-float pointer-events-none absolute -left-20 top-10 size-72 rounded-full bg-primary/15 blur-3xl" />
+
+      <div className="relative mx-auto flex w-full max-w-8xl flex-col gap-10">
+        <Reveal className="grid items-end gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-2">
             <p className="text-xs font-medium uppercase text-primary">RentKeepa by RentCreeb</p>
             <h2 className="text-2xl font-semibold text-white md:text-3xl">Rent smarter. Save consistently. Stay housed.</h2>
@@ -213,39 +344,69 @@ function RentKeepaSpotlight() {
           <p className="text-xs leading-relaxed text-slate-400">
             Many people earn monthly but pay rent yearly. RentKeepa turns that large payment into a structured savings plan, so you prepare all year instead of scrambling when rent is due.
           </p>
-        </div>
+        </Reveal>
 
         <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {KEEPA_STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4">
-              <span className="text-[11px] font-semibold text-primary">Step {i + 1}</span>
-              <h3 className="text-sm font-semibold text-white">{s.title}</h3>
-              <p className="text-[11px] leading-relaxed text-slate-400">{s.body}</p>
-            </li>
+            <Reveal as="li" key={s.title} direction="scale" delay={i * 100} className="h-full">
+              <div className="flex h-full flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-white/10">
+                <span className="text-[11px] font-semibold text-primary">Step {i + 1}</span>
+                <h3 className="text-sm font-semibold text-white">{s.title}</h3>
+                <p className="text-[11px] leading-relaxed text-slate-400">{s.body}</p>
+              </div>
+            </Reveal>
           ))}
         </ol>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h3 className="mb-3 text-xs font-semibold text-white">RentKeepa is</h3>
-            <ul className="flex flex-col gap-2">
-              {KEEPA_IS.map((t) => <li key={t} className="flex items-start gap-2 text-[11px] text-slate-300"><BadgeCheck className="mt-px size-3.5 shrink-0 text-emerald-400" />{t}</li>)}
-            </ul>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h3 className="mb-3 text-xs font-semibold text-white">RentKeepa is not</h3>
-            <ul className="flex flex-col gap-2">
-              {KEEPA_IS_NOT.map((t) => <li key={t} className="flex items-start gap-2 text-[11px] text-slate-300"><span aria-hidden className="mt-px flex size-3.5 shrink-0 items-center justify-center rounded-full border border-slate-500 text-[9px] leading-none text-slate-400">✕</span>{t}</li>)}
-            </ul>
-          </div>
+          <Reveal direction="left" className="h-full">
+            <div className="h-full rounded-2xl border border-white/10 bg-white/5 p-5">
+              <h3 className="mb-3 text-xs font-semibold text-white">RentKeepa is</h3>
+              <ul className="flex flex-col gap-2">
+                {KEEPA_IS.map((t) => (
+                  <li key={t} className="flex items-start gap-2 text-[11px] text-slate-300">
+                    <BadgeCheck className="mt-px size-3.5 shrink-0 text-emerald-400" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+          <Reveal direction="right" delay={120} className="h-full">
+            <div className="h-full rounded-2xl border border-white/10 bg-white/5 p-5">
+              <h3 className="mb-3 text-xs font-semibold text-white">RentKeepa is not</h3>
+              <ul className="flex flex-col gap-2">
+                {KEEPA_IS_NOT.map((t) => (
+                  <li key={t} className="flex items-start gap-2 text-[11px] text-slate-300">
+                    <span aria-hidden className="mt-px flex size-3.5 shrink-0 items-center justify-center rounded-full border border-slate-500 text-[9px] leading-none text-slate-400">✕</span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Link href={Routes.rentkeepa}><Button className="h-10 text-xs">Learn about RentKeepa <ArrowRight className="ml-1 size-3.5" /></Button></Link>
-          <Link href={Routes.dashboard.engagement.rentkeepa}><Button variant="outline" className="h-10 border-white/20 bg-transparent text-xs text-white hover:bg-white/10 hover:text-white">Create your rent goal</Button></Link>
-        </div>
-        <p className="text-[10px] leading-relaxed text-slate-500">
-          RentCreeb is not a lender. Savings and any financing are provided with licensed financial partners under their own terms; financing is optional, subject to availability, eligibility and the partner's approval, and is never guaranteed.
-        </p>
+
+        <Reveal>
+          <div className="flex flex-wrap gap-3">
+            <Link href={Routes.rentkeepa}>
+              <Button className="group h-10 text-xs">
+                Learn about RentKeepa <ArrowRight className="ml-1 size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+              </Button>
+            </Link>
+            <Link href={Routes.dashboard.engagement.rentkeepa}>
+              <Button variant="outline" className="h-10 border-white/20 bg-transparent text-xs text-white hover:bg-white/10 hover:text-white">
+                Create your rent goal
+              </Button>
+            </Link>
+          </div>
+        </Reveal>
+
+        <Reveal direction="fade">
+          <p className="text-[10px] leading-relaxed text-slate-500">
+            RentCreeb is not a lender. Savings and any financing are provided with licensed financial partners under their own terms; financing is optional, subject to availability, eligibility and the partner's approval, and is never guaranteed.
+          </p>
+        </Reveal>
       </div>
     </section>
   );
