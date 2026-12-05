@@ -1,4 +1,3 @@
-
 import BaseLayout from "@/sections/layout";
 import ExploreGallery from "@/sections/home/ExploreGallery";
 import OurServices from "@/sections/ourServices";
@@ -32,6 +31,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense, cache } from "react";
+import HeroTypewriter from "@/sections/home/HeroTypewriter";
 
 const notoSerif = Noto_Serif({
   subsets: ["latin"],
@@ -85,19 +85,8 @@ export default function Index() {
 
         <div className="relative z-10 py-8 flex flex-col p-6 md:p-0 md:grid grid-cols-4 md:gap-4 gap-8 mx-auto w-full max-w-8xl">
           <div className="col-span-3 flex flex-col items-start justify-between md:gap-4 gap-10">
-            <div className="flex flex-col gap-4">
-              <h1
-                className={`${notoSerif.className} text-5xl md:text-7xl font-medium text-white capitalize leading-tight`}
-              >
-                A Better Way to Rent. A <br /> Smarter Way to Manage.
-              </h1>
-
-              <p className="text-sm font-light text-white">
-                Rentcreeb brings property discovery, property management,<br /> 
-                maintenance services, and rent savings together in one <br />
-                digital ecosystem for a better rental experience
-              </p>
-            </div>
+            {/* Rotating headline + sub text with typing effect (client component) */}
+            <HeroTypewriter headlineClassName={notoSerif.className} />
 
             <div className="flex flex-col items-start gap-1">
               <p className="text-[10px] font-light text-white">
@@ -203,3 +192,4 @@ export default function Index() {
     </BaseLayout>
   );
 }
+

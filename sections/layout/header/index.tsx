@@ -5,7 +5,7 @@ import MobileHeader from "./MobileHeader";
 export default function Header() {
   const deviceType = useResponsive();
 
-  if (deviceType === null) return null; // Wait until the device type is determined
+  if (deviceType === null) return null;
 
   return deviceType === "desktop" ? <DesktopHeader /> : <MobileHeader />;
 }
