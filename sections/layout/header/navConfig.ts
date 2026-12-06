@@ -15,6 +15,7 @@ export const navConfig = [
       buy: { label: "For Sale", href: Routes.buy },
       rent: { label: "For Rent", href: Routes.rent },
       shortLet: { label: "Short Let", href: Routes.shortLet },
+      coTenancy: { label: "Co-Tenancy", href: "/co-tenancy" },
       land: { label: "Land", href: Routes.land },
     },
   },
