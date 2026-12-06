@@ -5,6 +5,7 @@ import BaseLayout from "@/sections/layout";
 import { getPublicProject, getPublicUnits } from "@/actions/propertyOS";
 import { getMyProfile } from "@/lib/backend";
 import { UnitGrid } from "@/sections/propertyOS/PropertyOS";
+import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <section className="grid gap-5 rounded-2xl border bg-white p-5 md:grid-cols-[minmax(0,1fr)_320px] md:p-6">
             <div className="flex flex-col gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {p.images?.[0] ? <img src={p.images[0]} alt="" className="h-56 w-full rounded-xl object-cover md:h-72" /> : null}
+              {p.images?.[0] ? <CdnImg w={1000} priority src={p.images[0]} alt="" className="h-56 w-full rounded-xl object-cover md:h-72" /> : null}
               <h1 className="text-xl font-semibold text-slate-900">{p.name}</h1>
               {p.tagline && <p className="text-xs text-slate-700">{p.tagline}</p>}
               <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin className="size-3.5" />{[p.address, p.area, p.city].filter(Boolean).join(", ")}</p>

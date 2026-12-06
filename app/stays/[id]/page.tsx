@@ -7,6 +7,7 @@ import BookingPanel from "@/sections/shortlets/BookingPanel";
 import { AMENITY_GROUPS, CHECKIN_METHODS } from "@/lib/shortlet";
 import TrustCentre from "@/sections/trust/TrustCentre";
 import { getListingTrust } from "@/actions/trust";
+import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -42,7 +43,7 @@ export default async function StayPage({ params, searchParams }: Props) {
         {/* Photos */}
         <div className="grid gap-2 overflow-hidden rounded-2xl md:grid-cols-4 md:grid-rows-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {photos.slice(0, 5).map((u: string, i: number) => <img key={u} src={u} alt={`${s.title} photo ${i + 1}`} className={i === 0 ? "aspect-[4/3] size-full object-cover md:col-span-2 md:row-span-2" : "hidden aspect-[4/3] size-full object-cover md:block"} />)}
+          {photos.slice(0, 5).map((u: string, i: number) => <CdnImg w={900} priority={i === 0} key={u} src={u} alt={`${s.title} photo ${i + 1}`} className={i === 0 ? "aspect-[4/3] size-full object-cover md:col-span-2 md:row-span-2" : "hidden aspect-[4/3] size-full object-cover md:block"} />)}
           {!photos.length && <div className="aspect-[4/3] bg-slate-100 md:col-span-4" />}
         </div>
 
@@ -81,7 +82,7 @@ export default async function StayPage({ params, searchParams }: Props) {
             {host && (
               <section className="flex items-center gap-3 rounded-2xl border bg-white p-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {host.avatarUrl ? <img src={host.avatarUrl} alt="" className="size-12 rounded-full object-cover" /> : <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{host.name?.[0] ?? "H"}</span>}
+                {host.avatarUrl ? <CdnImg w={48} src={host.avatarUrl} alt="" className="size-12 rounded-full object-cover" /> : <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{host.name?.[0] ?? "H"}</span>}
                 <div><p className="flex items-center gap-1 text-sm font-semibold text-slate-800">Hosted by {host.name}{host.verified && <BadgeCheck className="size-4 text-primary" />}</p>
                   <p className="text-[11px] text-muted-foreground">On RentCreeb since {new Date(host.since).getFullYear()}. You can message the host once your booking is confirmed.</p></div>
               </section>

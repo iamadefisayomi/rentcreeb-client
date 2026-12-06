@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import { reviewAction, type DashboardReview, type ReviewSummary } from "@/actions/reviews";
+import CdnImg from "@/components/CdnImg";
 
 const FILTERS = ["All", "Responded", "Awaiting response", "Flagged"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -102,7 +103,7 @@ function ReviewCard({ r, canReply, onChange }: { r: DashboardReview; canReply: b
     <article className="flex flex-col gap-3 rounded-2xl border bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {r.avatar ? <img src={r.avatar} alt="" className="size-9 rounded-full object-cover" /> : <span className="flex size-9 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold uppercase text-slate-600">{r.name.slice(0, 2)}</span>}
+          {r.avatar ? <CdnImg w={36} src={r.avatar} alt="" className="size-9 rounded-full object-cover" /> : <span className="flex size-9 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold uppercase text-slate-600">{r.name.slice(0, 2)}</span>}
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-slate-800">{r.name}</p>
             <p className="text-[10px] text-muted-foreground">{dayjs(r.date).format("D MMM YYYY")}</p>
@@ -119,7 +120,7 @@ function ReviewCard({ r, canReply, onChange }: { r: DashboardReview; canReply: b
       {r.propertyTitle && (
         r.propertyHref ? (
           <Link href={r.propertyHref} className="flex items-center gap-2 self-start rounded-lg bg-slate-50 p-1.5 pr-3 hover:bg-slate-100">
-            {r.photo ? <img src={r.photo} alt="" className="size-8 rounded-md object-cover" /> : <span className="flex size-8 items-center justify-center rounded-md bg-white"><Home className="size-3.5 text-slate-400" /></span>}
+            {r.photo ? <CdnImg w={32} src={r.photo} alt="" className="size-8 rounded-md object-cover" /> : <span className="flex size-8 items-center justify-center rounded-md bg-white"><Home className="size-3.5 text-slate-400" /></span>}
             <span className="text-[11px] text-slate-600">{[r.propertyTitle, r.propertyArea].filter(Boolean).join(", ")}</span>
           </Link>
         ) : <span className="text-[11px] text-slate-600">{r.propertyTitle}</span>

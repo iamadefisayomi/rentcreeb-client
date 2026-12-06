@@ -27,6 +27,7 @@ import { _myPropertySort } from "@/_data/_propertyDefault"
 import dayjs from "dayjs"
 import Image from "next/image"
 import { isCdnImage } from "@/lib/utils";
+import { cdnLoader } from "@/lib/img";
 import currency from "currency.js"
 import useAlert from "@/hooks/useAlert"
 import { addToFavourites } from "@/actions/favourites"
@@ -183,7 +184,7 @@ export default function Favourites({
                         alt="Property image"
                         width={300}
                         height={300}
-                        unoptimized={isCdnImage(pro.images?.[0])}
+                        loader={isCdnImage(pro.images?.[0]) ? cdnLoader : undefined}
                         className="w-28 aspect-[3/2] rounded-md object-cover"
                       />
                       <div className="flex flex-col gap-1">

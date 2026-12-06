@@ -4,6 +4,7 @@ import { BadgeCheck, Briefcase, Building2, ChevronLeft, ChevronRight, MapPin, Se
 import BaseLayout from "@/sections/layout";
 import { findAgents, type Agent } from "@/actions/agents";
 import { cn } from "@/lib/utils";
+import CdnImg from "@/components/CdnImg";
 
 export const metadata: Metadata = {
   title: "Find an agent | RentCreeb",
@@ -90,7 +91,7 @@ function AgentCard({ a }: { a: Agent }) {
   return (
     <Link href={`/agents/${a.id}`} className="group flex flex-col gap-3 rounded-2xl border bg-white p-5 transition-shadow hover:shadow-md">
       <div className="flex items-center gap-3">
-        {a.avatar ? <img src={a.avatar} alt="" className="size-12 rounded-full object-cover" loading="lazy" /> : <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold uppercase text-primary">{a.name.slice(0, 2)}</span>}
+        {a.avatar ? <CdnImg w={48} src={a.avatar} alt="" className="size-12 rounded-full object-cover" loading="lazy" /> : <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold uppercase text-primary">{a.name.slice(0, 2)}</span>}
         <div className="min-w-0">
           <p className="flex items-center gap-1 truncate text-sm font-semibold text-slate-800 group-hover:text-primary">{a.name}{a.verified && <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="Verified" />}</p>
           <p className="truncate text-[11px] text-muted-foreground">{a.agency || ROLE_LABEL[a.role] || "Agent"}</p>

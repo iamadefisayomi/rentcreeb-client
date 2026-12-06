@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BadgeCheck, BedDouble, Bath, Home, MapPin, Search, ShieldCheck, Users } from "lucide-react";
 import BaseLayout from "@/sections/layout";
 import { searchCoTenancy } from "@/actions/cotenancy";
+import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -73,7 +74,7 @@ export default async function CoTenancyPage({ searchParams }: { searchParams: SP
                     <Link key={l.id} href={`/co-tenancy/${l.id}`} className="group overflow-hidden rounded-2xl border bg-white transition hover:shadow-md">
                       <div className="relative aspect-[4/3] bg-slate-100">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {l.photos?.[0] ? <img src={l.photos[0]} alt={l.title} className="size-full object-cover" /> : <div className="flex size-full items-center justify-center"><Home className="size-8 text-slate-300" /></div>}
+                        {l.photos?.[0] ? <CdnImg w={400} src={l.photos[0]} alt={l.title} className="size-full object-cover" /> : <div className="flex size-full items-center justify-center"><Home className="size-8 text-slate-300" /></div>}
                         <div className="absolute left-2 top-2 flex gap-1">
                           {l.is_replacement && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">Replacement</span>}
                           {l.availableRooms ? <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-primary">{l.availableRooms} available</span> : null}

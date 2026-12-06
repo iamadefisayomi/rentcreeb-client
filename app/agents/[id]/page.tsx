@@ -11,6 +11,7 @@ import { TrustBadges } from "@/sections/trust/TrustCentre";
 import { getUserTrust } from "@/actions/trust";
 import QRCode from "qrcode";
 import { NEXT_PUBLIC_BASE_URL } from "@/constants";
+import CdnImg from "@/components/CdnImg";
 
 const load = cache((id: string) => getAgentProfile(id));
 const ROLE_LABEL: Record<string, string> = { agent: "Agent", estate_manager: "Estate manager", landlord: "Landlord" };
@@ -43,7 +44,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
           <section className="grid gap-5 rounded-2xl border bg-white p-5 md:grid-cols-[minmax(0,1fr)_300px] md:p-6">
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-4">
-                {a.avatar ? <img src={a.avatar} alt="" className="size-20 rounded-full object-cover" /> : <span className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-xl font-semibold uppercase text-primary">{a.name.slice(0, 2)}</span>}
+                {a.avatar ? <CdnImg w={80} priority src={a.avatar} alt="" className="size-20 rounded-full object-cover" /> : <span className="flex size-20 items-center justify-center rounded-full bg-primary/10 text-xl font-semibold uppercase text-primary">{a.name.slice(0, 2)}</span>}
                 <div className="min-w-0">
                   <h1 className="flex items-center gap-1.5 text-xl font-semibold text-slate-900">{a.name}{a.verified && <BadgeCheck className="size-5 text-primary" aria-label="Verified" />}</h1>
                   <p className="text-xs text-muted-foreground">{[a.agency, ROLE_LABEL[a.role]].filter(Boolean).join(" · ")}</p>

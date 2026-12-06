@@ -8,6 +8,7 @@ import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import { _experienceOptions, _specializationOptions } from "@/_data/images";
 import { saveProfessionalDetails, type ProfessionalDetails } from "@/actions/professional";
+import CdnImg from "@/components/CdnImg";
 
 const field = "h-11 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary";
 const label = "text-xs font-medium text-slate-700";
@@ -89,7 +90,7 @@ export default function ProfessionalDetailsForm({ details, name, avatar }: { det
         <aside className="flex h-fit flex-col gap-3 rounded-2xl border bg-white p-5 lg:sticky lg:top-24">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Preview</p>
           <div className="flex items-center gap-3">
-            {avatar ? <img src={avatar} alt="" className="size-12 rounded-full object-cover" /> : <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold uppercase text-primary">{name.slice(0, 2)}</span>}
+            {avatar ? <CdnImg w={48} src={avatar} alt="" className="size-12 rounded-full object-cover" /> : <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold uppercase text-primary">{name.slice(0, 2)}</span>}
             <div className="min-w-0">
               <p className="flex items-center gap-1 truncate text-xs font-semibold text-slate-800">{name}{details.verified && <BadgeCheck className="size-3.5 text-primary" />}</p>
               <p className="truncate text-[11px] text-muted-foreground">{v.agencyName || ROLE[details.role] || "Agent"}</p>

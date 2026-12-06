@@ -6,6 +6,7 @@ import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { Home } from "lucide-react";
 import { cn, isCdnImage } from "@/lib/utils";
+import { cdnLoader } from "@/lib/img";
 import LoveButton from "./LoveButton";
 
 const PERIOD: Record<string, string> = { yearly: "Year", annually: "Year", year: "Year", monthly: "Month", month: "Month", weekly: "Week", daily: "Night", nightly: "Night" };
@@ -124,7 +125,7 @@ export function ImageSlider({ images = [], component, badge, title }: { images?:
           <div className="flex h-full">
             {shown.map((src, i) => (
               <div key={src + i} className="relative h-full min-w-0 flex-[0_0_100%]">
-                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 768px) 100vw, 33vw" unoptimized={isCdnImage(src)} loading="lazy" className="object-cover" />
+                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 768px) 100vw, 33vw" loader={isCdnImage(src) ? cdnLoader : undefined} loading="lazy" className="object-cover" />
               </div>
             ))}
           </div>

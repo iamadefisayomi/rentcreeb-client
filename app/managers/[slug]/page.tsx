@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import { BadgeCheck, Star } from "lucide-react";
 import BaseLayout from "@/sections/layout";
 import { getManagerProfile } from "@/actions/propertyOS";
+import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <section className="flex flex-col gap-3 rounded-2xl border bg-white p-5">
             <div className="flex items-center gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {m.avatarUrl ? <img src={m.avatarUrl} alt="" className="size-16 rounded-full object-cover" /> : <span className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary">{m.name.slice(0, 1)}</span>}
+              {m.avatarUrl ? <CdnImg w={64} priority src={m.avatarUrl} alt="" className="size-16 rounded-full object-cover" /> : <span className="flex size-16 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary">{m.name.slice(0, 1)}</span>}
               <div><h1 className="text-xl font-semibold text-slate-900">{m.name}</h1><p className="text-xs capitalize text-muted-foreground">{String(m.accountType).replace(/_/g, " ")} property manager{m.since ? ` · on RentCreeb since ${dayjs(m.since).format("YYYY")}` : ""}</p></div>
             </div>
             <div className="flex flex-wrap gap-1.5">{d.badges.map((b: string) => <span key={b} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700"><BadgeCheck className="size-3" />{b}</span>)}</div>

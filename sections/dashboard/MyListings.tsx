@@ -13,6 +13,7 @@ import Routes from "@/Routes";
 import { KIND_INFO, LISTING_STATUS, kindLabel, listingKind, perSuffix, typeLabel } from "@/lib/listing";
 import { deleteListing, getListingReport, pauseListing, resumeListing, submitListing, type ListingReport, type MyListing } from "@/actions/listings";
 import PromoteButton from "@/sections/promotions/PromoteDialog";
+import CdnImg from "@/components/CdnImg";
 
 type Tab = "all" | "active" | "pending" | "paused" | "rejected";
 const MATCH: Record<Tab, (p: MyListing) => boolean> = {
@@ -127,7 +128,7 @@ export default function MyListings({ listings, error }: { listings: MyListing[];
                 <li key={p.id} className="flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
                   <Link href={editHref(p.id)} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:w-32">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center"><Home className="size-5 text-slate-300" /></span>}
+                    {cover ? <CdnImg w={120} src={cover} alt="" className="size-full object-cover" /> : <span className="flex size-full items-center justify-center"><Home className="size-5 text-slate-300" /></span>}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">

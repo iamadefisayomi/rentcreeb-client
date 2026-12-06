@@ -10,6 +10,7 @@ import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import { ISSUES, STAY_STATUS } from "@/lib/shortlet";
 import { cancelStay, checkInStay, checkOutStay, getStay, payStay, reportStayProblem, reviewStay, type StayBooking } from "@/actions/shortlets";
+import CdnImg from "@/components/CdnImg";
 
 export const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
 export const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
@@ -60,7 +61,7 @@ function Section({ title, stays, onOpen }: { title: string; stays: StayBooking[]
           <li key={s.id}>
             <button type="button" onClick={() => onOpen(s.id)} className="flex w-full gap-3 rounded-2xl border bg-white p-3 text-left transition-shadow hover:shadow-md">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {s.cover ? <img src={s.cover} alt="" className="size-20 shrink-0 rounded-xl object-cover" /> : <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-slate-100"><Home className="size-6 text-slate-300" /></span>}
+              {s.cover ? <CdnImg w={80} src={s.cover} alt="" className="size-20 shrink-0 rounded-xl object-cover" /> : <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-slate-100"><Home className="size-6 text-slate-300" /></span>}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex items-start justify-between gap-2"><p className="truncate text-sm font-semibold text-slate-800">{s.title ?? "Stay"}</p><StatusPill status={s.status} /></div>
                 <p className="truncate text-[11px] text-muted-foreground">{s.area}</p>

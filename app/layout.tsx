@@ -55,6 +55,9 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="preload" as="image" href="/hero4.png" fetchPriority="high" />
+        {/* Listing photos come from these hosts: open the connection before the first photo is needed. */}
+        <link rel="preconnect" href="https://rentcreeb.b-cdn.net" crossOrigin="" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
       </head>
       <body
         className={cn(poppins.className, "antialiased bg-slate-50")}

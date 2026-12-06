@@ -5,6 +5,7 @@ import { BadgeCheck, Bath, BedDouble, MapPin, ScrollText, ShieldCheck, Smartphon
 import BaseLayout from "@/sections/layout";
 import { getCoListing } from "@/actions/cotenancy";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/constants";
+import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
@@ -48,7 +49,7 @@ export default async function CoListingPage({ params }: Props) {
         {l.photos?.length ? (
           <div className="grid gap-2 overflow-hidden rounded-2xl md:grid-cols-4 md:grid-rows-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {l.photos.slice(0, 5).map((u: string, i: number) => <img key={u} src={u} alt={`${l.title} photo ${i + 1}`} className={i === 0 ? "aspect-[4/3] size-full object-cover md:col-span-2 md:row-span-2" : "hidden aspect-[4/3] size-full object-cover md:block"} />)}
+            {l.photos.slice(0, 5).map((u: string, i: number) => <CdnImg w={900} priority={i === 0} key={u} src={u} alt={`${l.title} photo ${i + 1}`} className={i === 0 ? "aspect-[4/3] size-full object-cover md:col-span-2 md:row-span-2" : "hidden aspect-[4/3] size-full object-cover md:block"} />)}
           </div>
         ) : null}
 

@@ -114,6 +114,9 @@ export const useChatStore = create<State>((set, getState) => {
       if (!last) continue;
       const known = lastSeen.get(c.id);
       lastSeen.set(c.id, last.id);
+      const missed = !!known && known !== last.id && last.sender_id !== me.id;
+      // "Subscribed" but this message never came over Realtime: it isn't really delivering, so poll instead.
+      if (missed && inboxLive) { inboxLive = false; set({ live: false }); emitNew = true; schedule(500); }
       if (!emitNew || !known || known === last.id || c.id === activeChat) continue;
       if (last.sender_id !== me.id) socket.dispatch('newMessage', toWebMessage(last, c.id, peopleFor(c.id).people, me.id));
     }
@@ -187,7 +190,7 @@ export const useChatStore = create<State>((set, getState) => {
       tickNo++;
       // Realtime up: the list is refreshed by events, so only an occasional check here.
       // Realtime down: with a chat open, the list every 4th tick and the open chat every tick.
-      const refresh = inboxLive ? tickNo % 6 === 1 || !conversationsCache.length : !activeChat || tickNo % 4 === 1 || !conversationsCache.length;
+      const refresh = inboxLive ? tickNo % 2 === 1 || !conversationsCache.length : !activeChat || tickNo % 4 === 1 || !conversationsCache.length;
       if (refresh) await refreshList(!inboxLive);
 
       if (activeChat) {

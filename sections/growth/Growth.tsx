@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
 import { claimReferral, enquirePartner, type Partner } from "@/actions/growth";
+import CdnImg from "@/components/CdnImg";
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 
@@ -60,7 +61,7 @@ export function Partners({ partners, category }: { partners: Partner[]; category
           <li key={p.id} className="flex flex-col gap-2 rounded-2xl border bg-white p-4">
             <div className="flex items-start gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {p.logo_url ? <img src={p.logo_url} alt="" className="size-12 rounded-lg object-cover" /> : <span className="flex size-12 items-center justify-center rounded-lg bg-primary/10 text-sm font-semibold text-primary">{p.name[0]}</span>}
+              {p.logo_url ? <CdnImg w={48} src={p.logo_url} alt="" className="size-12 rounded-lg object-cover" /> : <span className="flex size-12 items-center justify-center rounded-lg bg-primary/10 text-sm font-semibold text-primary">{p.name[0]}</span>}
               <div className="flex-1"><p className="text-sm font-semibold text-slate-800">{p.name}</p><p className="text-[11px] text-muted-foreground">{CATS.find(([k]) => k === p.category)?.[1]}{p.cities?.length ? ` · ${p.cities.join(", ")}` : ""}</p>
                 {p.offer && <p className="text-[11px] font-medium text-emerald-700">{p.offer}</p>}</div>
             </div>

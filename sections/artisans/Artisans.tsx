@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BadgeCheck, Clock, GraduationCap, MapPin, Star, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ArtisanCard, Category } from "@/actions/artisans";
+import CdnImg from "@/components/CdnImg";
 
 const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
 const LEVEL: Record<string, string> = { bronze: "bg-orange-50 text-orange-800", silver: "bg-slate-100 text-slate-700", gold: "bg-amber-50 text-amber-800", elite: "bg-violet-50 text-violet-800" };
@@ -41,7 +42,7 @@ export function Directory({ artisans, categories, q }: { artisans: ArtisanCard[]
           <li key={a.id}>
             <Link href={`/artisans/${a.id}`} className="flex h-full gap-3 rounded-2xl border bg-white p-4 transition hover:border-primary/40 hover:shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="size-14 rounded-xl object-cover" /> : <span className="flex size-14 items-center justify-center rounded-xl bg-primary/10 text-lg font-semibold text-primary">{a.name[0]}</span>}
+              {a.avatarUrl ? <CdnImg w={56} src={a.avatarUrl} alt="" className="size-14 rounded-xl object-cover" /> : <span className="flex size-14 items-center justify-center rounded-xl bg-primary/10 text-lg font-semibold text-primary">{a.name[0]}</span>}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {a.sponsored && <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Sponsored</span>}
                 <p className="truncate text-sm font-semibold text-slate-800">{a.name}</p>
@@ -74,7 +75,7 @@ export function Profile({ data, qrSvg, shareUrl }: { data: any; qrSvg: string; s
       <div className="flex flex-col gap-4">
         <div className="flex gap-4 rounded-2xl border bg-white p-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {a.logoUrl || a.avatar_url ? <img src={a.logoUrl || a.avatar_url} alt="" className="size-20 rounded-2xl object-cover" /> : <span className="flex size-20 items-center justify-center rounded-2xl bg-primary/10 text-2xl font-semibold text-primary">{name[0]}</span>}
+          {a.logoUrl || a.avatar_url ? <CdnImg w={80} src={a.logoUrl || a.avatar_url} alt="" className="size-20 rounded-2xl object-cover" /> : <span className="flex size-20 items-center justify-center rounded-2xl bg-primary/10 text-2xl font-semibold text-primary">{name[0]}</span>}
           <div className="flex flex-1 flex-col gap-1.5">
             <h1 className="text-2xl font-semibold text-slate-800">{name}</h1>
             <p className="text-xs text-muted-foreground">{[a.skill_category, (a.service_areas ?? []).slice(0, 3).join(", "), a.years_experience ? `${a.years_experience} years’ experience` : null].filter(Boolean).join(" · ")}</p>
@@ -97,7 +98,7 @@ export function Profile({ data, qrSvg, shareUrl }: { data: any; qrSvg: string; s
         {aspects.some(([k]) => detail[k] != null) && <Box title="How customers rate the work"><div className="grid grid-cols-2 gap-2 text-xs md:grid-cols-3">{aspects.filter(([k]) => detail[k] != null).map(([k, l]) => <div key={k} className="rounded-lg bg-slate-50 p-2"><p className="text-muted-foreground">{l}</p><p className="font-semibold text-slate-800">{detail[k]}★</p></div>)}</div></Box>}
         {(data.portfolio ?? []).length > 0 && <Box title="Portfolio"><div className="grid grid-cols-3 gap-2 md:grid-cols-4">{data.portfolio.map((p: any) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.id} src={p.url} alt={p.caption ?? ""} className="aspect-square w-full rounded-lg object-cover" />
+          <CdnImg w={300} key={p.id} src={p.url} alt={p.caption ?? ""} className="aspect-square w-full rounded-lg object-cover" />
         ))}</div></Box>}
         {(data.reviews ?? []).length > 0 && (
           <Box title="Reviews"><ul className="divide-y">{data.reviews.map((r: any) => (

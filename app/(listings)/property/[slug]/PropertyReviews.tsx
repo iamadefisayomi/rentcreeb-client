@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { useAuth } from "@/hooks/useAuth";
 import { addReview, flagReview, replyToReview, toggleReviewHelpful } from "@/actions/reviews";
+import CdnImg from "@/components/CdnImg";
 
 export type PropertyReview = {
   _id: string;
@@ -68,7 +69,7 @@ function Avatar({ person }: { person: Person }) {
   const name = person?.name ?? "RentCreeb user";
   return person?.image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={person.image} alt="" className="size-10 shrink-0 rounded-full bg-white object-cover" />
+    <CdnImg w={40} src={person.image} alt="" className="size-10 shrink-0 rounded-full bg-white object-cover" />
   ) : (
     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e4e7fd] text-xs font-semibold uppercase text-[#323460]">
       {name.split(" ").map((w) => w[0]).slice(0, 2).join("")}

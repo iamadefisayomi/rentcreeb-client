@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { GalleryImage } from "@/actions/properties";
+import CdnImg from "@/components/CdnImg";
 
 /** Photo grid with a single shared lightbox (arrow keys / buttons to move, link to the listing). */
 export default function GalleryGrid({ images }: { images: GalleryImage[] }) {
@@ -59,7 +60,7 @@ export default function GalleryGrid({ images }: { images: GalleryImage[] }) {
           <DialogTitle className="sr-only">{current?.title ?? "Photo"}</DialogTitle>
           {current && (
             <div className="relative flex flex-col items-center gap-3">
-              <img src={current.url} alt={current.title} className="max-h-[75vh] w-auto max-w-full rounded-lg object-contain" />
+              <CdnImg w={1440} src={current.url} alt={current.title} className="max-h-[75vh] w-auto max-w-full rounded-lg object-contain" />
               <div className="flex w-full items-center justify-between gap-3 px-1 text-white">
                 <p className="text-sm line-clamp-1">{current.title}</p>
                 <div className="flex items-center gap-2 shrink-0">

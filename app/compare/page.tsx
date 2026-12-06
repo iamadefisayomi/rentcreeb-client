@@ -3,6 +3,7 @@ import Link from "next/link";
 import BaseLayout from "@/sections/layout";
 import { compareProperties } from "@/actions/tenant";
 import { ClearCompare, CompareFromStorage } from "@/sections/tenant/Tenant";
+import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Compare properties | RentCreeb", description: "Compare up to four rentals side by side, including the full cost to move in." };
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
             <table className="w-full min-w-[640px] text-xs">
               <thead><tr><th className="w-36" />{ps.map((p: any) => <th key={p.id} className="p-3 text-left align-top">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.cover ? <img src={p.cover} alt="" className="mb-2 h-24 w-full rounded-lg object-cover" /> : null}
+                {p.cover ? <CdnImg w={300} src={p.cover} alt="" className="mb-2 h-24 w-full rounded-lg object-cover" /> : null}
                 <Link href={`/property/${p.id}`} className="font-semibold text-slate-800 hover:text-primary">{p.title}</Link></th>)}</tr></thead>
               <tbody>{rows.map(([l, f], i) => <tr key={l} className={i % 2 ? "" : "bg-slate-50"}><td className="p-3 text-muted-foreground">{l}</td>{ps.map((p: any) => <td key={p.id} className="p-3 text-slate-800">{f(p)}</td>)}</tr>)}</tbody>
             </table>

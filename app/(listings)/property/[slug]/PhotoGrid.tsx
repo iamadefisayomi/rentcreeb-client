@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import CdnImg from "@/components/CdnImg";
 
 /** 3×3 photo grid (the 9th tile shows "+N" when there are more) with a lightbox for every photo. */
 export default function PhotoGrid({ images, title }: { images: string[]; title: string }) {
@@ -38,7 +39,7 @@ export default function PhotoGrid({ images, title }: { images: string[]; title: 
               className="group relative aspect-square overflow-hidden rounded-xl bg-[#edefff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${title}, photo ${i + 1}`} loading={i < 3 ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <CdnImg w={900} src={src} alt={`${title}, photo ${i + 1}`} loading={i < 3 ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
               {isLastWithMore && (
                 <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-lg font-medium text-white">+{more + 1}</span>
               )}
@@ -53,7 +54,7 @@ export default function PhotoGrid({ images, title }: { images: string[]; title: 
           {open !== null && (
             <div className="relative flex flex-col items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={images[open]} alt={`${title}, photo ${open + 1}`} className="max-h-[78vh] w-auto max-w-full rounded-lg object-contain" />
+              <CdnImg w={1440} src={images[open]} alt={`${title}, photo ${open + 1}`} className="max-h-[78vh] w-auto max-w-full rounded-lg object-contain" />
               <span className="text-xs text-slate-300">{open + 1} / {count}</span>
               {count > 1 && (
                 <>

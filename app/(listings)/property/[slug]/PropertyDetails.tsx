@@ -9,6 +9,7 @@ import PropertyReviews, { type PropertyReview } from "./PropertyReviews";
 import TrustCentre from "@/sections/trust/TrustCentre";
 import type { ListingTrust } from "@/actions/trust";
 import { MoveInCost } from "@/sections/tenant/Tenant";
+import CdnImg from "@/components/CdnImg";
 
 /** Listing page (Figma "Property Detail"): photo + facilities, details, neighbourhood, photos, reviews, similar listings. */
 export default function PropertyDetails({ property, reviews, trust, moveIn }: { property: any; reviews: PropertyReview[]; trust?: ListingTrust | null; moveIn?: any }) {
@@ -34,7 +35,7 @@ export default function PropertyDetails({ property, reviews, trust, moveIn }: { 
             <div className="relative h-[240px] w-full overflow-hidden rounded-2xl bg-[#1c1d38] sm:h-[340px] md:h-[440px] md:rounded-3xl">
               {images[0] && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={images[0]} alt={property?.title ?? "Property photo"} className="h-full w-full object-cover" fetchPriority="high" />
+                <CdnImg w={1200} priority src={images[0]} alt={property?.title ?? "Property photo"} className="h-full w-full object-cover" />
               )}
             </div>
             <div className="relative -mt-9 flex w-[calc(100%-24px)] max-w-[860px] flex-wrap items-center justify-center gap-y-3 rounded-2xl border-[8px] border-[#f8f9ff] bg-[#1c1d38] px-4 py-3 md:h-[76px] md:flex-nowrap md:gap-5 md:px-8 md:py-4">

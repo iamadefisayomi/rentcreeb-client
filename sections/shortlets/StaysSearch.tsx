@@ -7,6 +7,7 @@ import { BadgeCheck, CalendarDays, Home, MapPin, Search, Star, Users, Zap } from
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ShortletCard } from "@/actions/shortlets";
+import CdnImg from "@/components/CdnImg";
 
 const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
 const today = () => new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
@@ -81,7 +82,7 @@ export default function StaysSearch({ params, results, error }: { params: Params
               <Link href={`/stays/${s.id}${stayQs ? `?${stayQs}` : ""}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition-shadow hover:shadow-lg">
                 <div className="relative aspect-[4/3] bg-slate-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {s.cover ? <img src={s.cover} alt="" loading="lazy" className="size-full object-cover transition-transform group-hover:scale-[1.02]" /> : <span className="flex size-full items-center justify-center"><Home className="size-7 text-slate-300" /></span>}
+                  {s.cover ? <CdnImg w={400} src={s.cover} alt="" loading="lazy" className="size-full object-cover transition-transform group-hover:scale-[1.02]" /> : <span className="flex size-full items-center justify-center"><Home className="size-7 text-slate-300" /></span>}
                   <div className="absolute left-2 top-2 flex gap-1">
                     {(s as any).sponsored && <span className="rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-medium text-white">Sponsored</span>}
                     {s.instant && <span className="flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-medium text-primary"><Zap className="size-3" />Instant</span>}

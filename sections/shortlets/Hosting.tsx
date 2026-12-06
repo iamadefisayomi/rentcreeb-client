@@ -12,6 +12,7 @@ import { acceptStay, cancelStay, claimDeposit, declineStay, getHostCalendar, sav
 import ShortletFields, { shortletFromSettings, shortletProblem, shortletToApi, type ShortletForm } from "./ShortletFields";
 import { StatusPill, fmtDay, naira } from "./MyStays";
 import PromoteButton from "@/sections/promotions/PromoteDialog";
+import CdnImg from "@/components/CdnImg";
 
 const todayLagos = () => new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
 const settingsOf = (l: any) => (Array.isArray(l.shortlet_settings) ? l.shortlet_settings[0] : l.shortlet_settings) ?? null;
@@ -107,7 +108,7 @@ export default function Hosting({ listings, payoutAccount, bookings, summary, er
             return (
               <li key={l.id} className="flex gap-3 rounded-2xl border bg-white p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {cover(l) ? <img src={cover(l)} alt="" className="size-20 shrink-0 rounded-xl object-cover" /> : <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-slate-100"><Home className="size-6 text-slate-300" /></span>}
+                {cover(l) ? <CdnImg w={80} src={cover(l)} alt="" className="size-20 shrink-0 rounded-xl object-cover" /> : <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-slate-100"><Home className="size-6 text-slate-300" /></span>}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="truncate text-sm font-semibold text-slate-800">{l.title}</p>
                   <p className="text-[11px] text-muted-foreground">{l.status === "approved" ? "Live" : l.status === "pending" ? "Under review" : l.status}{st ? ` · ${naira(Number(st.nightly_kobo))}/night · ${st.booking_mode === "instant" ? "Instant" : "Request"} booking` : " · booking not set up"}</p>
