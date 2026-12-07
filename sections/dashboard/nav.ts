@@ -1,5 +1,5 @@
 import {
-  Sparkles, Calculator, Upload, Send, BadgeCheck, BedDouble, Megaphone, Repeat, Users, Gift, Wrench, Hammer, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
+  Sparkles, Calculator, Upload, Send, BadgeCheck, BedDouble, Megaphone, Users, Gift, Wrench, Hammer, Bell, CalendarDays, Briefcase, PlusCircle, Building2, CreditCard, Heart, KeyRound, LayoutDashboard, MessageSquare, PiggyBank, Receipt, Share2, Star, UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Routes from "@/Routes";
@@ -23,7 +23,6 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
       { label: "Verification", href: R["account management"].verification, icon: BadgeCheck },
       { label: "Social profiles", href: R["account management"]["social profile"], icon: Share2 },
       { label: "Password & security", href: R["account management"].password, icon: KeyRound },
-      { label: "My roles", href: "/dashboard/account/roles", icon: Repeat },
       { label: "Team", href: "/dashboard/tools/team", icon: Users },
       { label: "Refer & earn", href: "/dashboard/engagement/refer", icon: Gift },
       { label: "Offers & deals", href: "/dashboard/engagement/deals", icon: Briefcase },

@@ -5,50 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { cn } from "@/lib/utils";
-import { addRole, inviteMember, removeMember, respondInvite, setPermissions, switchRole, type TeamOverview, type TeamPermission } from "@/actions/teams";
+import { inviteMember, removeMember, respondInvite, setPermissions, type TeamOverview, type TeamPermission } from "@/actions/teams";
 
-const ROLES: [string, string, string][] = [
-  ["tenant", "Tenant", "Find homes, inspect, pay rent, RentKeepa, repairs, shortlet stays"],
-  ["landlord", "Landlord", "Your properties, tenants, rent collection and maintenance"],
-  ["estate_manager", "Property manager", "Manage portfolios and units for owners"],
-  ["agent", "Agent", "List properties, leads, inspections and shortlet hosting"],
-  ["artisan", "Artisan", "Get repair jobs, send quotes and get paid"],
-  ["developer", "Developer", "Publish projects and manage buyer leads"],
-  ["investor", "Investor", "Explore projects, compare and track a portfolio"],
-];
 const PERMS: [TeamPermission, string][] = [["listings", "Listings"], ["bookings", "Bookings"], ["tenancies", "Tenants & rent"], ["finance", "See revenue"]];
-
-/** My roles (migration 049): switch or add a role; identity, verification, wallet and history are shared. */
-export function MyRoles({ active, roles }: { active: string; roles: string[] }) {
-  const { setAlert } = useAlert();
-  const router = useRouter();
-  const [busy, setBusy] = useState<string | null>(null);
-  const go = async (role: string, add: boolean) => {
-    setBusy(role);
-    const r = add ? await addRole(role) : await switchRole(role);
-    setBusy(null);
-    setAlert(r.message ?? (r.success ? "Done" : "Could not change role"), r.success ? "success" : "error");
-    if (r.success) { router.push("/dashboard"); router.refresh(); }
-  };
-  return (
-    <div className="flex w-full flex-col gap-4">
-      <div><h1 className="text-sm font-semibold text-slate-800">My roles</h1>
-        <p className="text-xs text-muted-foreground">Use one account for everything you do on RentCreeb. Switching changes your dashboard; your identity check, wallet and history stay the same.</p></div>
-      <ul className="grid gap-2 md:grid-cols-2">
-        {ROLES.map(([k, t, d]) => {
-          const has = roles.includes(k); const on = active === k;
-          return (
-            <li key={k} className={cn("flex items-center gap-3 rounded-xl border bg-white p-3", on && "border-primary ring-1 ring-primary/30")}>
-              <div className="flex-1"><p className="text-xs font-semibold text-slate-800">{t}</p><p className="text-[11px] text-muted-foreground">{d}</p></div>
-              {on ? <span className="text-[11px] font-semibold text-emerald-700">Active</span>
-                : <Button variant={has ? "default" : "outline"} className="h-8 text-[11px]" loading={busy === k} onClick={() => go(k, !has)}>{has ? "Switch" : "Add"}</Button>}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
 
 /** Team (migration 049): seats from the plan, members and permissions, invitations, and teams I work for. */
 export function Team({ data, isOwner }: { data: TeamOverview; isOwner: boolean }) {

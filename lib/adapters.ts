@@ -20,7 +20,7 @@ export type WebUser = {
   gender: string;
   /** The active backend role: tenant, landlord, agent, estate_manager, developer, investor, artisan (or admin). */
   role: string;
-  /** Every role the person holds (they switch between them under My roles). */
+  /** The account's role as a list (one role per account). */
   roles: string[];
   /** Backend role and verification, for pages that need them. */
   backendRole: string;
@@ -48,7 +48,7 @@ export function toWebUser(p: any, opts: { emailVerified?: boolean } = {}): WebUs
     whatsapp: p.whatsapp ?? "",
     gender: p.gender ?? "",
     role: p.role,
-    roles: Array.isArray(p.roles) && p.roles.length ? p.roles : p.role ? [p.role] : [],
+    roles: p.role ? [p.role] : [],
     backendRole: p.role,
     ninVerified: !!p.nin_verified,
     phoneVerified: !!p.phone_verified,

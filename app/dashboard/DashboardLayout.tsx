@@ -16,7 +16,7 @@ import { roleLabel } from "@/lib/roles";
 const FULL_WIDTH = [
   "/dashboard", "/dashboard/account", "/dashboard/account/verification", "/dashboard/account/password", "/dashboard/account/socials",
   "/dashboard/engagement/rentkeepa", "/dashboard/engagement/transactions", "/dashboard/settings/notifications",
-  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new", "/dashboard/engagement/stays", "/dashboard/tools/shortlets", "/dashboard/tools/promotions", "/dashboard/account/roles", "/dashboard/tools/team", "/dashboard/engagement/refer", "/dashboard/engagement/jobs",
+  "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new", "/dashboard/engagement/stays", "/dashboard/tools/shortlets", "/dashboard/tools/promotions", "/dashboard/tools/team", "/dashboard/engagement/refer", "/dashboard/engagement/jobs",
 ];
 const isFullWidth = (p: string) => FULL_WIDTH.includes(p) || p.startsWith("/dashboard/engagement/transactions/") || p.startsWith("/dashboard/tools/properties/edit/");
 
