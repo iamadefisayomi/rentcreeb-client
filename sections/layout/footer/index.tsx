@@ -68,6 +68,7 @@ const footerListMenu: Menu[] = [
       { label: "how it works", url: `${Routes.home}#how-it-works` },
       { label: "our team", url: `${Routes.home}#our-team` },
       { label: "careers", url: Routes.careers },
+      { label: "mobile app", url: Routes.mobileApp },
     ],
   },
   {

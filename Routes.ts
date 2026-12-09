@@ -32,6 +32,8 @@ const Routes = {
   gallery: '/gallery',
   rentkeepa: '/rentkeepa',
   appDemo: '/app-demo',
+  mobileApp: '/mobile-app',
+  oldHome: '/home', // previous homepage (search, featured listings)
 
   // Dashboard
   dashboard: {
