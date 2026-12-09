@@ -8,12 +8,12 @@ import Routes from "@/Routes";
 import { StoreButtons } from "@/components/AppDownload";
 
 
-const ContactLink: React.FC<ContactLinkProps> = memo(({ href, ariaLabel, title, icon, text }) => (
-  <Link href={href} aria-label={ariaLabel} title={title} className="flex items-center gap-2 font-normal text-xs">
+// Contents of a footer menu item. The menu item is already the link (see MenuComponent), so this must not be a link too.
+const ContactLink: React.FC<ContactLinkProps> = memo(({ ariaLabel, title, icon, text }) => (
+  <span aria-label={ariaLabel} title={title} className="flex items-center gap-2 font-normal text-xs">
     {icon}
-    <p className="text-xs text-slate-400 lowercase">{text}</p>
-  </Link>
-  
+    <span className="text-xs text-slate-400 lowercase">{text}</span>
+  </span>
 ));
 
 ContactLink.displayName = 'ContactLink'
@@ -84,21 +84,18 @@ const footerListMenu: Menu[] = [
     header: "help & support",
     list: [
       { label: <ContactLink
-                href="mailto:enquiry@rentcreeb.com"
                 ariaLabel="Our email"
                 title="Our email"
                 icon={<Mail className="size-4 text-slate-400" />}
                 text="enquiry@rentcreeb.com"
               />, url: "mailto:enquiry@rentcreeb.com"},
       { label: <ContactLink
-                href="tel:+234-816-920-8730"
                 ariaLabel="Our phone"
                 title="Our phone"
                 icon={<Phone className="size-4 text-slate-400" />}
                 text="+234 234 567 823"
               />, url: "tel:+234-816-920-8730" },
       { label: <ContactLink
-                href="https://www.google.com/maps"
                 ariaLabel="Our address"
                 title="Our address"
                 icon={<MapPin className="size-4 text-slate-400" />}
@@ -137,7 +134,6 @@ const ContactInfo: React.FC = memo(() => (
 ContactInfo.displayName = 'ContactInfo'
 
 type ContactLinkProps = {
-  href: string;
   ariaLabel: string;
   title: string;
   icon: ReactNode;
@@ -157,9 +153,9 @@ const MenuComponent: React.FC<MenuComponentProps> = memo(({ menu }) => (
     </h4>
     <ul className="flex flex-col items-start text-xs capitalize">
       {menu.list.map((item, index) => (
-        <Link href={item.url || "#"} key={index} className="w-full py-2 rounded-lg hover:bg-slate-900 hover:pl-2 duration-500 ease-in-out">
-          <li key={index} className=" text-slate-400 w-full">{item.label}</li>
-        </Link>
+        <li key={index} className="w-full text-slate-400">
+          <Link href={item.url || "#"} className="block w-full py-2 rounded-lg hover:bg-slate-900 hover:pl-2 duration-500 ease-in-out">{item.label}</Link>
+        </li>
       ))}
     </ul>
   </div>
