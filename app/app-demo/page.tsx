@@ -43,7 +43,7 @@ export default function AppDemoPage() {
             </div>
             <DemoPlayer />
             <p className="text-[11px] leading-relaxed text-slate-500">
-              The video uses demo data. RentKeepa is a savings and planning tool: the investment returns screen is a concept preview of a feature planned with a licensed partner, is not available yet, and shows projections that are not guaranteed.
+              The video uses demo data. RentKeepa is a savings and planning tool, not a loan. Figures on the investor screen are developers&apos; projections and are not guaranteed.
             </p>
           </div>
         </section>
