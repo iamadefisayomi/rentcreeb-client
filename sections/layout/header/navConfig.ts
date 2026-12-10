@@ -1,4 +1,5 @@
 import Routes from "@/Routes";
+import { isHiddenHref, useSiteConfig } from "@/contexts/SiteConfig";
 
 export const navConfig = [
   {
@@ -69,3 +70,15 @@ export const navConfig = [
     href: Routes.contact,
   },
 ];
+
+/** The menu without pages an admin hid in the Control centre (or whose feature is switched off). */
+export function useVisibleNav() {
+  const { hiddenPages } = useSiteConfig();
+  return navConfig
+    .map((item) => {
+      if (!item.menu) return isHiddenHref(item.href, hiddenPages) ? null : item;
+      const menu = Object.fromEntries(Object.entries(item.menu).filter(([, m]) => !isHiddenHref(m.href, hiddenPages)));
+      return Object.keys(menu).length ? { ...item, menu: menu as typeof item.menu } : null;
+    })
+    .filter((x): x is (typeof navConfig)[number] => !!x);
+}

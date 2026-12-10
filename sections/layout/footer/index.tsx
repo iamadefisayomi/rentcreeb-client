@@ -2,7 +2,8 @@
 
 import React, { memo, useMemo, ReactNode } from "react";
 import Logo from "@/components/Logo";
-import { Facebook, Twitter, Instagram, Linkedin, Phone, MapPin, Mail } from "lucide-react";
+import { Facebook, Twitter, Instagram, Linkedin, Music2, Youtube, Phone, MapPin, Mail } from "lucide-react";
+import { isHiddenHref, useSiteConfig } from "@/contexts/SiteConfig";
 import Link from "next/link";
 import Routes from "@/Routes";
 import { StoreButtons } from "@/components/AppDownload";
@@ -24,7 +25,12 @@ type Menu = {
 };
 
 const Footer: React.FC = () => {
-  const memoizedFooterListMenu = useMemo(() => footerListMenu, []);
+  const site = useSiteConfig();
+  // Contact details from the admin Control centre (Website → Contact details), minus links to hidden pages.
+  const memoizedFooterListMenu = useMemo(
+    () => footerListMenu(site.contact).map((m) => ({ ...m, list: m.list.filter((i) => !isHiddenHref(i.url, site.hiddenPages)) })),
+    [site.contact, site.hiddenPages],
+  );
 
   return (
     <footer className="bg-[#0A111F] ">
@@ -60,7 +66,11 @@ const Footer: React.FC = () => {
   );
 };
 
-const footerListMenu: Menu[] = [
+const DEFAULT_CONTACT = { email: "enquiry@rentcreeb.com", phone: "+234 816 920 8730", address: "123 Victoria Island, Lagos, Nigeria" };
+
+const footerListMenu = (c: { email: string | null; phone: string | null; address: string | null }): Menu[] => {
+  const email = c.email || DEFAULT_CONTACT.email, phone = c.phone || DEFAULT_CONTACT.phone, address = c.address || DEFAULT_CONTACT.address;
+  return [
   {
     header: "about rentcreeb",
     list: [
@@ -87,23 +97,48 @@ const footerListMenu: Menu[] = [
                 ariaLabel="Our email"
                 title="Our email"
                 icon={<Mail className="size-4 text-slate-400" />}
-                text="enquiry@rentcreeb.com"
-              />, url: "mailto:enquiry@rentcreeb.com"},
+                text={email}
+              />, url: `mailto:${email}`},
       { label: <ContactLink
                 ariaLabel="Our phone"
                 title="Our phone"
                 icon={<Phone className="size-4 text-slate-400" />}
-                text="+234 234 567 823"
-              />, url: "tel:+234-816-920-8730" },
+                text={phone}
+              />, url: `tel:${phone.replace(/[^\d+]/g, "")}` },
       { label: <ContactLink
                 ariaLabel="Our address"
                 title="Our address"
                 icon={<MapPin className="size-4 text-slate-400" />}
-                text="123 Victoria Island, Lagos, Nigeria"
-              />, url: "https://www.google.com/maps"},
+                text={address}
+              />, url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`},
     ],
   }
-];
+  ];
+};
+
+// Social links: the admin Control centre's (Website → Social links) replace these defaults one by one.
+const DEFAULT_SOCIALS: Partial<Record<"instagram" | "x" | "facebook" | "linkedin" | "tiktok" | "youtube", string>> = {
+  facebook: "https://www.facebook.com/Rentcreeb",
+  instagram: "https://www.instagram.com/therentcreeb/",
+  linkedin: "https://www.linkedin.com/company/rentcreeb/",
+};
+const SOCIAL_ICONS = [
+  ["facebook", Facebook, "Facebook"], ["x", Twitter, "X"], ["instagram", Instagram, "Instagram"], ["linkedin", Linkedin, "LinkedIn"], ["tiktok", Music2, "TikTok"], ["youtube", Youtube, "YouTube"],
+] as const;
+
+const SocialLinks: React.FC = () => {
+  const { socials } = useSiteConfig();
+  const links = { ...DEFAULT_SOCIALS, ...socials };
+  return (
+    <div className="flex items-center gap-4 pt-1">
+      {SOCIAL_ICONS.filter(([k]) => links[k]).map(([k, Icon, label]) => (
+        <a key={k} href={links[k]} target="_blank" rel="noopener noreferrer" aria-label={`RentCreeb on ${label}`}>
+          <Icon className="text-muted-foreground hover:rotate-[360deg] hover:text-primary duration-500 ease-in-out size-[18px]" />
+        </a>
+      ))}
+    </div>
+  );
+};
 
 const ContactInfo: React.FC = memo(() => (
   <div className="flex flex-col items-start gap-6 max-w-sm w-full">
@@ -121,12 +156,7 @@ const ContactInfo: React.FC = memo(() => (
 
     <div className="space-y-3 text-sm">
 
-      <div className="flex items-center gap-4 pt-1">
-        <Link href="https://www.facebook.com/Rentcreeb" target="_blank"><Facebook className="text-muted-foreground hover:rotate-[360deg] hover:text-primary duration-500 ease-in-out size-[18px] "  /></Link>
-        <Link href="https://www.linkedin.com/company/rentcreeb/?viewAsMember=true" target="_blank"><Twitter className="text-muted-foreground hover:rotate-[360deg] hover:text-primary size-[18px] duration-500 ease-in-out"  /></Link>
-        <Link href="https://www.instagram.com/therentcreeb/" target="_blank"><Instagram className="text-muted-foreground hover:rotate-[360deg] hover:text-primary size-[18px] duration-500 ease-in-out"  /></Link>
-        <Link href="https://www.linkedin.com/company/rentcreeb/?viewAsMember=true" target="_blank"><Linkedin className="text-muted-foreground hover:rotate-[360deg] hover:text-primary size-[18px] duration-500 ease-in-out"  /></Link>
-      </div>
+      <SocialLinks />
     </div>
   </div>
   

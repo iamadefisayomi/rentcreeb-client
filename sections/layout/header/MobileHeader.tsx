@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import Logo from "@/components/Logo";
 import { ChevronRight, LayoutDashboard, LogOut, Menu, Settings, X } from "lucide-react";
-import { navConfig } from "./navConfig";
+import { useVisibleNav } from "./navConfig";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,6 +56,7 @@ const isActivePath = (pathname: string | null, href?: string) => {
 
 export default function MobileHeader() {
   const [open, setOpen] = useState(false);
+  const visibleNav = useVisibleNav();
   const [isSticky, setIsSticky] = useState(true);
   const { user, logOut } = useAuth();
   const router = useRouter();
@@ -172,7 +173,7 @@ export default function MobileHeader() {
             {/* Links */}
             <div className="flex min-h-0 w-full flex-1 flex-col items-start overflow-y-auto pb-4">
               <div className="w-full px-3 pt-3">
-                {navConfig.map((nav, index) => {
+                {visibleNav.map((nav, index) => {
                   const active = isActivePath(pathname, nav.href);
                   return (
                     <div key={index} className="mh-item w-full" style={stagger(index)}>

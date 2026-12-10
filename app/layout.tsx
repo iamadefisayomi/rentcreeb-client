@@ -9,6 +9,8 @@ import { Suspense } from "react";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import ReferralCapture from "@/components/ReferralCapture";
 import WaitlistModal from "@/sections/contact-us/WaitListModal";
+import { SiteAnnouncement, SiteConfigProvider } from "@/contexts/SiteConfig";
+import { getSiteConfig } from "@/lib/siteConfig";
 
 
 const poppins = Poppins({ subsets: ["latin"], weight: ['100', '200', "300", '400', '500', '600', '700', '800', '900'] });
@@ -45,11 +47,12 @@ export const metadata: Metadata = {
 };
 
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const site = await getSiteConfig();
   
   return (
     <html lang="en">
@@ -62,12 +65,16 @@ export default function RootLayout({
       <body
         className={cn(poppins.className, "antialiased bg-slate-50")}
       >
+          {/* Settings from the admin Control centre: announcement bar, store links, contact details, hidden pages, waitlist popup */}
+          <SiteConfigProvider value={site}>
+            <SiteAnnouncement />
             <CustomToast />
             <LiveChat />
             <Analytics/>
             <Suspense fallback={null}><SiteAnalytics /><ReferralCapture /></Suspense>
-            <WaitlistModal />
+            {site.waitlistPopup ? <WaitlistModal /> : null}
             {children}
+          </SiteConfigProvider>
       </body>
     </html>
   );

@@ -4,10 +4,12 @@ import { LISTER_ROLES } from "@/lib/roles";
 /**
  * Route guard. It reads the sign-in cookies set by /api/auth/* and a non-secret role hint (rc_user), so
  * there is no backend call per page view (pages and the backend still check access themselves). The only backend
- * call is the maintenance switch, checked at most once a minute.
+ * call is the maintenance switch (and the Control centre's hidden pages), checked at most once a minute.
  */
 const API = `${(process.env.RENTCREEB_API_URL || (process.env.NODE_ENV === "development" ? "http://localhost:4000" : "https://rentcreeb-backend-v1.onrender.com")).replace(/\/+$/, "")}/api/v1`;
 let maintenance = { on: false, at: 0 };
+// Pages hidden in the admin Control centre (by hand, or because their feature is switched off). Checked with maintenance.
+let hiddenPages: string[] = [];
 const LISTER_ONLY = /^\/dashboard\/tools\/(properties|add-new|details|applications|shortlets)(\/|$)/;
 async function inMaintenance() {
   if (Date.now() - maintenance.at < 60_000) return maintenance.on;
@@ -15,6 +17,7 @@ async function inMaintenance() {
     const r = await fetch(`${API}/config`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
     const j = r.ok ? await r.json() : null;
     maintenance = { on: !!j?.maintenance, at: Date.now() };
+    hiddenPages = Array.isArray(j?.site?.hiddenPages) ? j.site.hiddenPages.filter((p: unknown) => typeof p === "string" && p.startsWith("/") && p !== "/") : [];
   } catch {
     maintenance = { on: false, at: Date.now() }; // backend unreachable: let pages show their own errors
   }
@@ -32,6 +35,11 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.rewrite(new URL("/maintenance", req.url));
   }
   if (path === "/maintenance" && !req.nextUrl.searchParams.has("preview") && !(await inMaintenance())) {
+    return NextResponse.redirect(new URL("/", req.url));
+  }
+
+  // Hidden pages go to the homepage (admins can still open them to check).
+  if (role !== "admin" && hiddenPages.some((p) => path === p || path.startsWith(`${p}/`))) {
     return NextResponse.redirect(new URL("/", req.url));
   }
 

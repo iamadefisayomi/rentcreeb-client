@@ -11,7 +11,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu"
-import { navConfig } from "./navConfig";
+import { useVisibleNav } from "./navConfig";
 import UserMenu from "./userMenu";
 import Notification from "@/components/Notification";
 import MessageNotification from "@/components/MessageNotification";
@@ -50,10 +50,11 @@ export default function DesktopHeader() {
 
 export function DesktopNavigation() {
   const pathname = usePathname();
+  const visibleNav = useVisibleNav();
   return (
     <NavigationMenu viewport={false}>
       <NavigationMenuList>
-        {navConfig.map((item) => {
+        {visibleNav.map((item) => {
           const isActive = pathname === item.href;
 
           return (

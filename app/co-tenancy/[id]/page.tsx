@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, Bath, BedDouble, MapPin, ScrollText, ShieldCheck, Smartphone, Users } from "lucide-react";
 import BaseLayout from "@/sections/layout";
 import { getCoListing } from "@/actions/cotenancy";
-import { APP_STORE_URL, PLAY_STORE_URL } from "@/constants";
+import { APP_STORE_URL as ENV_IOS, PLAY_STORE_URL as ENV_ANDROID } from "@/constants";
+import { getSiteConfig } from "@/lib/siteConfig";
 import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A co-tenancy listing: rooms and line-by-line costs, the household, permission. Address and applying stay in the app. */
 export default async function CoListingPage({ params }: Props) {
   const { id } = await params;
-  const r = await getCoListing(id);
+  const [r, site] = await Promise.all([getCoListing(id), getSiteConfig()]);
+  // Store links from the admin Control centre, else the build-time env values.
+  const APP_STORE_URL = site.iosUrl || ENV_IOS, PLAY_STORE_URL = site.androidUrl || ENV_ANDROID;
   if (!r.success) { if (r.code === "NOT_FOUND") notFound(); throw new Error(r.message); }
   const l = r.data.listing;
   const hh = l.household ?? {};
