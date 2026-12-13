@@ -163,8 +163,9 @@ function Stars({ value, size = 16, label }: { value: number; size?: number; labe
 
 function Avatar({ person, size = 40 }: { person: Person; size?: number }) {
   const name = person?.name ?? "RentCreeb user";
-  return person?.image ? (
-    <CdnImg w={size} src={person.image} alt="" className="shrink-0 rounded-full bg-slate-100 object-cover" style={{ width: size, height: size }} />
+  const [broken, setBroken] = useState(false); // a photo that won't load falls back to initials
+  return person?.image && !broken ? (
+    <CdnImg w={size} src={person.image} alt="" onError={() => setBroken(true)} className="shrink-0 rounded-full bg-slate-100 object-cover" style={{ width: size, height: size }} />
   ) : (
     <span className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-violet-100 text-xs font-semibold uppercase text-slate-700" style={{ width: size, height: size }}>
       {name.split(" ").map((w) => w[0]).slice(0, 2).join("")}

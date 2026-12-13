@@ -104,7 +104,7 @@ export default function PropertyLayout({ property, favourites }: { property: any
           <ul className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
             {property?.type && <li className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium capitalize text-blue-700">{String(property.type)}</li>}
             {facts.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium capitalize text-slate-700">
+              <li key={label} className={cn("flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-700", !label.endsWith("m²") && "capitalize")}>
                 <Icon aria-hidden className="size-3.5 text-slate-500" />{label}
               </li>
             ))}

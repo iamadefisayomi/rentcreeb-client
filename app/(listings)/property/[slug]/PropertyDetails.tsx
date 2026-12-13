@@ -16,6 +16,7 @@ import TrustCentre from "@/sections/trust/TrustCentre";
 import type { ListingTrust } from "@/actions/trust";
 import { MoveInCost } from "@/sections/tenant/Tenant";
 import CdnImg from "@/components/CdnImg";
+import { cn } from "@/lib/utils";
 
 const LISTED: Record<string, { label: string; back: string; href: string }> = {
   "for-rent": { label: "For rent", back: "Homes for rent", href: "/for-rent" },
@@ -66,8 +67,9 @@ export default function PropertyDetails({ property, reviews, trust, moveIn }: { 
   const land = Number(p.landArea) || null;
   const rating = Number(p.averageRating) || 0;
   const reviewCount = Number(p.reviewCount) || 0;
-  const place = [p.address, p.city, p.lga, p.state].filter(Boolean).map(words);
-  const locationLine = [...new Set(place)].join(", ");
+  // Address first, then only the area / LGA / state it doesn't already mention.
+  const locationLine = [p.address, p.city, p.lga, p.state].filter(Boolean).map(words)
+    .reduce((acc: string[], part: string) => (acc.join(", ").toLowerCase().includes(part.toLowerCase()) ? acc : [...acc, part]), []).join(", ");
   const available = dateOf(p.availableFrom);
   const updated = dateOf(p.updatedAt);
   const video = youTubeId(p.videoLink);
@@ -147,7 +149,7 @@ export default function PropertyDetails({ property, reviews, trust, moveIn }: { 
                   {facts.map(({ icon: Icon, label, value }) => (
                     <li key={label} className="flex flex-col gap-1 rounded-2xl border bg-white p-3">
                       <Icon aria-hidden className="size-4 text-primary" />
-                      <span className="text-sm font-semibold capitalize text-slate-900">{value}</span>
+                      <span className={cn("text-sm font-semibold text-slate-900", label === "Furnishing" && "capitalize")}>{value}</span>
                       <span className="text-[10px] text-slate-500">{label}</span>
                     </li>
                   ))}
