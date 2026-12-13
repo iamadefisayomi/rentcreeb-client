@@ -45,9 +45,9 @@ export default async function CoTenancyPage({ searchParams }: { searchParams: SP
             </div>
             <form method="get" action="/co-tenancy" className="grid gap-2 rounded-2xl border bg-white p-3 shadow-sm md:grid-cols-[1.6fr_1fr_1fr_auto]">
               <label className="flex items-center gap-2 rounded-lg border px-3"><MapPin className="size-4 text-muted-foreground" />
-                <input name="q" defaultValue={p.q ?? ""} placeholder="Area, LGA or estate" className="h-10 w-full bg-transparent text-xs outline-none" /></label>
-              <input name="max" defaultValue={p.max ?? ""} inputMode="numeric" placeholder="Max contribution (₦)" className="h-10 rounded-lg border px-3 text-xs outline-none" />
-              <select name="model" defaultValue={p.model ?? ""} className="h-10 rounded-lg border bg-white px-3 text-xs outline-none">
+                <input name="q" aria-label="Area, LGA or estate" defaultValue={p.q ?? ""} placeholder="Area, LGA or estate" className="h-10 w-full bg-transparent text-xs outline-none" /></label>
+              <input name="max" aria-label="Maximum monthly contribution in naira" defaultValue={p.max ?? ""} inputMode="numeric" placeholder="Max contribution (₦)" className="h-10 rounded-lg border px-3 text-xs outline-none" />
+              <select name="model" aria-label="Arrangement" defaultValue={p.model ?? ""} className="h-10 rounded-lg border bg-white px-3 text-xs outline-none">
                 <option value="">All arrangements</option>
                 {Object.entries(MODEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>

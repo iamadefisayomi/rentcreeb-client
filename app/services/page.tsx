@@ -266,7 +266,7 @@ export default function ServicesPage() {
         <section className="w-full bg-slate-950 px-4 py-14 md:py-20">
           <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
             <Reveal className="flex flex-col items-center gap-1 text-center">
-              <p className="text-xs font-medium uppercase text-primary">How it works</p>
+              <p className="text-xs font-medium uppercase text-blue-400">How it works</p>
               <h2 className="text-2xl font-semibold text-white md:text-3xl">Renting with RentCreeb</h2>
             </Reveal>
             <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -350,7 +350,7 @@ function RentKeepaSpotlight() {
           {KEEPA_STEPS.map((s, i) => (
             <Reveal as="li" key={s.title} direction="scale" delay={i * 100} className="h-full">
               <div className="flex h-full flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-white/10">
-                <span className="text-[11px] font-semibold text-primary">Step {i + 1}</span>
+                <span className="text-[11px] font-semibold text-blue-400">Step {i + 1}</span>
                 <h3 className="text-sm font-semibold text-white">{s.title}</h3>
                 <p className="text-[11px] leading-relaxed text-slate-400">{s.body}</p>
               </div>

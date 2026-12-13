@@ -51,8 +51,8 @@ const TeamCard = ({ image, name, role, linkedin }: TeamCardProps) => {
           </div>
           <div className="size-[70%] bg-primary rounded-full group-hover:h-full group-hover:bg-gray-300 duration-500"/>
 
-          <Link href={linkedin} target="_blank" className="size-12 rounded-full bg-gray-300 border-4 border-white absolute right-8 bottom-0 flex items-center justify-center">
-            <Linkedin className="size-5 text-primary" />
+          <Link href={linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile (opens in a new tab)" className="size-12 rounded-full bg-gray-300 border-4 border-white absolute right-8 bottom-0 flex items-center justify-center">
+            <Linkedin aria-hidden className="size-5 text-primary" />
           </Link>
         </div>
 

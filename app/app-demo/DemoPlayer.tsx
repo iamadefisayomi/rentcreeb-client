@@ -51,7 +51,7 @@ export default function DemoPlayer() {
         <video
           key={cut}
           ref={ref}
-          className="aspect-video w-full"
+          className="aspect-video w-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-blue-400"
           controls
           playsInline
           preload="metadata"

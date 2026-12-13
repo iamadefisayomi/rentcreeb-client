@@ -177,7 +177,7 @@ export default function RentKeepaPage() {
               {STEPS.map(([Icon, t, b], i) => (
                 <li key={t} className="rc-up h-full" style={stagger(i)}>
                   <div className="flex h-full flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-white/10">
-                    <span className="flex items-center gap-2 text-[11px] font-semibold text-primary"><Icon className="size-4" /> Step {i + 1}</span>
+                    <span className="flex items-center gap-2 text-[11px] font-semibold text-blue-400"><Icon className="size-4" /> Step {i + 1}</span>
                     <h3 className="text-sm font-semibold text-white">{t}</h3>
                     <p className="text-[11px] leading-relaxed text-slate-400">{b}</p>
                   </div>
@@ -328,7 +328,7 @@ function ReadinessExample() {
 function Title({ kicker, title, body, dark }: { kicker: string; title: string; body?: string; dark?: boolean }) {
   return (
     <div className="rc-left flex max-w-2xl flex-col gap-2">
-      <p className="text-xs font-medium uppercase text-primary">{kicker}</p>
+      <p className={`text-xs font-medium uppercase ${dark ? "text-blue-400" : "text-primary"}`}>{kicker}</p>
       <h2 className={`text-2xl font-semibold md:text-3xl ${dark ? "text-white" : "text-slate-800"}`}>{title}</h2>
       {body && <p className={`text-xs leading-relaxed ${dark ? "text-slate-400" : "text-muted-foreground"}`}>{body}</p>}
     </div>

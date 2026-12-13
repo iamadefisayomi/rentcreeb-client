@@ -17,7 +17,7 @@ import { useState } from "react"
     return (
       <AlertDialog onOpenChange={setOpen} open={open}>
         <AlertDialogTrigger asChild>
-          <Button className="bg-background w-12 hover:bg-muted h-10" size='icon'>
+          <Button className="bg-background w-12 hover:bg-muted h-10" size='icon' aria-label="Filters">
             <SlidersHorizontal className="w-4 text-black" />
           </Button>
         </AlertDialogTrigger>

@@ -63,7 +63,7 @@ export default function ApplicationForm() {
       </label>
       {error && <p className="rounded-md border border-red-200 bg-red-50 p-2.5 text-[11px] text-red-700">{error}</p>}
       <Button type="submit" className="h-11 text-xs" loading={pending}>Send application</Button>
-      <p className="text-[11px] text-muted-foreground">Make sure your CV link can be opened by anyone with the link. We use your details only to consider you for roles; see our <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.</p>
+      <p className="text-[11px] text-muted-foreground">Make sure your CV link can be opened by anyone with the link. We use your details only to consider you for roles; see our <Link href="/privacy" className="text-primary underline underline-offset-2">Privacy Policy</Link>.</p>
     </form>
   );
 }

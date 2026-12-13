@@ -38,28 +38,24 @@ const ContactInfo = () => (
     <div className="flex flex-col items-start w-full">
       <ContactLink
         href="tel:+234-816-920-8730"
-        ariaLabel="Our phone"
         title="phone"
         icon={<Phone className="w-4 h-4 text-primary" />}
         text="+234 234 567 823"
       />
       <ContactLink
         href="mailto:enquiry@rentcreeb.com"
-        ariaLabel="Our email"
         title="email"
         icon={<Mail className="w-4 h-4 text-primary" />}
         text="enquiry@rentcreeb.com"
       />
       <ContactLink
         href="https://www.google.com/maps"
-        ariaLabel="Our address"
         title="address"
         icon={<MapPin className="w-4 h-4 text-primary" />}
         text="House 2, Clarence Avenue TX. USA"
       />
       <ContactLink
         href="https://www.google.com/maps"
-        ariaLabel="working hour"
         title="working hour"
         icon={<Timer className="w-4 h-4 text-primary" />}
         text="24 hours / all day"
@@ -70,24 +66,20 @@ const ContactInfo = () => (
 
 const ContactLink = ({
   href,
-  ariaLabel,
   title,
   icon,
   text,
 }: {
   href: string;
-  ariaLabel: string;
   title: string;
   icon: ReactNode;
   text: string;
 }) => (
   <Link
     href={href}
-    aria-label={ariaLabel}
-    title={title}
     className="flex items-center gap-2 font-normal py-6 text-xs w-full border-b"
   >
-    <span className="w-8 h-8 flex items-center justify-center border rounded-full border-primary">{icon}</span>
+    <span aria-hidden className="w-8 h-8 flex items-center justify-center border rounded-full border-primary">{icon}</span>
     <span className="flex flex-col items-start gap-1">
       <h2 className="text-xs font-semibold capitalize">{title}</h2>
       <h3 className="text-[11px] lowercase text-muted-foreground">{text}</h3>

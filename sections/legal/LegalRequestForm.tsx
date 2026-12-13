@@ -95,7 +95,7 @@ export default function LegalRequestForm() {
 
       <label className="flex items-start gap-2 text-[11px] text-slate-700"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="mt-0.5 size-3.5 accent-[hsl(var(--primary))]" />This is time-sensitive (for example, a notice deadline is close).</label>
       <label className="flex items-start gap-2 text-[11px] text-slate-700"><input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-3.5 accent-[hsl(var(--primary))]" />
-        <span>I understand RentCreeb is not a law firm and may share my request with a legal partner to help me. <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link></span>
+        <span>I understand RentCreeb is not a law firm and may share my request with a legal partner to help me. <Link href="/privacy" className="text-primary underline underline-offset-2">Privacy Policy</Link></span>
       </label>
 
       {error && <p className="rounded-md border border-red-200 bg-red-50 p-2.5 text-[11px] text-red-700">{error}</p>}

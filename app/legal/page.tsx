@@ -68,7 +68,7 @@ export default function LegalPage() {
         <section className="w-full bg-slate-950 px-4 py-14 md:py-20">
           <div className="mx-auto flex w-full max-w-8xl flex-col gap-8">
             <div className="flex flex-col items-center gap-1 text-center">
-              <p className="text-xs font-medium uppercase text-primary">How it works</p>
+              <p className="text-xs font-medium uppercase text-blue-400">How it works</p>
               <h2 className="text-2xl font-semibold text-white md:text-3xl">Three simple steps</h2>
             </div>
             <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">

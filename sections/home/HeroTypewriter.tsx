@@ -164,18 +164,24 @@ export default function HeroTypewriter({ headlineClassName = "" }: { headlineCla
       </div>
 
       {/* Message dots */}
-      <div className="flex items-center gap-1.5 pt-1">
+      <div className="flex items-center pt-1">
         {SLIDES.map((s, i) => (
           <button
             key={s.headline}
             type="button"
             aria-label={`Show message ${i + 1}`}
+            aria-current={i === index ? "true" : undefined}
             onClick={() => jumpTo(i)}
-            className={cn(
-              "h-1.5 rounded-full transition-all duration-500",
-              i === index ? "w-6 bg-primary" : "w-1.5 bg-white/40 hover:bg-white/70",
-            )}
-          />
+            className="group flex h-6 min-w-6 items-center justify-center rounded-full"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "block h-1.5 rounded-full transition-all duration-500",
+                i === index ? "w-6 bg-primary" : "w-1.5 bg-white/40 group-hover:bg-white/70",
+              )}
+            />
+          </button>
         ))}
       </div>
     </div>

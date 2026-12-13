@@ -13,9 +13,9 @@ export default function JoinUsItem () {
     <div className="w-full bg-slate-950">
       <div className="w-full max-w-8xl mx-auto flex flex-col items-center md:gap-10 md:justify-normal justify-center px-4 py-8 md:py-32">
         <div className="flex flex-col items-center gap-3 w-full">
-            <h4 className="uppercase text-xs font-medium text-primary  text-center">RentCreeb 2.0 — coming soon</h4>
+            <h4 className="uppercase text-xs font-medium text-blue-400  text-center">RentCreeb 2.0 — coming soon</h4>
             <h1 className="font-semibold capitalize text-3xl text-white">One Platform. Every Property Need.</h1>
-            <p className="text-xs  text-muted-foreground" >RentCreeb 2.0 is a complete property ecosystem built for landlords, tenants, artisans and developers. <br /> One place for verified users, digital agreements, maintenance tracking, and smart rent savings.</p>
+            <p className="text-xs  text-slate-400" >RentCreeb 2.0 is a complete property ecosystem built for landlords, tenants, artisans and developers. <br /> One place for verified users, digital agreements, maintenance tracking, and smart rent savings.</p>
           </div>
 
           <div className='w-full grid grid-cols-1 md:grid-cols-3 gap-4 mx-auto max-w-2xl'>

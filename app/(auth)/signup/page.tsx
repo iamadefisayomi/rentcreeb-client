@@ -44,7 +44,7 @@ export default function Signup() {
       <main className="flex w-full max-w-xl flex-grow items-center justify-center py-8">
         <div className="flex w-full flex-col gap-6 rounded-2xl border bg-white p-6 md:p-8">
           {/* Progress */}
-          <div className="flex items-center gap-2" aria-label={`Step ${step} of 2`}>
+          <div className="flex items-center gap-2" role="progressbar" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} aria-label={`Step ${step} of 2`}>
             {[1, 2].map((n) => <span key={n} className={cn("h-1.5 flex-1 rounded-full", n <= step ? "bg-primary" : "bg-slate-100")} />)}
           </div>
 

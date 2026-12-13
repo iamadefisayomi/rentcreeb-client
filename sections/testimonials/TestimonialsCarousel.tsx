@@ -120,10 +120,11 @@ const DotButton = ({
     <button
       type="button"
       aria-label="Go to testimonial"
-      className={cn("w-1 h-1 md:w-[6px] md:h-[6px] rounded-full bg-gray-400", {
-        "bg-primary": active,
-      })}
+      aria-current={active ? "true" : undefined}
+      className="flex size-6 items-center justify-center rounded-full"
       onClick={onClick}
-    />
+    >
+      <span aria-hidden className={cn("block w-1 h-1 md:w-[6px] md:h-[6px] rounded-full bg-gray-400", { "bg-primary": active })} />
+    </button>
   );
 };

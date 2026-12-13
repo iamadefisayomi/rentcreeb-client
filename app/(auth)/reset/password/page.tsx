@@ -26,7 +26,7 @@ export default function ResetPasswordPage () {
         <div className="w-full min-h-screen px-2 bg-slate-50 relative flex flex-col items-center justify-start">
             <div className="w-full md:grid md:grid-cols-3 flex flex-row-reverse items-center justify-between gap-2 max-w-7xl mx-auto sticky top-0 left-0 py-5 bg-slate-50">
                 <span>
-                    <Button onClick={() => router.back()} size='icon' variant='outline' className="bg-slate-50">
+                    <Button onClick={() => router.back()} size='icon' variant='outline' className="bg-slate-50" aria-label="Go back">
                         <ArrowLeft className="w-4 text-primary" />
                     </Button>
                 </span>

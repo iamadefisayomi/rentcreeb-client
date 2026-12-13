@@ -27,8 +27,9 @@ export function StoreButtons({ className, size = "md" }: { className?: string; s
           <>
             <svg viewBox="0 0 24 24" aria-hidden className={cn("shrink-0 fill-current", size === "sm" ? "size-5" : "size-6")}><path d={s.path} /></svg>
             <span className="flex flex-col items-start leading-none">
-              <span className="text-[9px] uppercase tracking-wide text-slate-300">{live ? s.kicker : "Coming soon to"}</span>
+              <span className="text-[9px] uppercase tracking-wide text-slate-300">{live ? s.kicker : "Coming soon to"}</span>{" "}
               <span className={cn("font-semibold", size === "sm" ? "text-xs" : "text-sm")}>{s.name}</span>
+              {!live && <span className="sr-only">. Join the waitlist</span>}
             </span>
           </>
         );
@@ -37,9 +38,9 @@ export function StoreButtons({ className, size = "md" }: { className?: string; s
           size === "sm" ? "h-11 px-3.5" : "h-12 px-4",
         );
         return live ? (
-          <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" className={cls} aria-label={`${s.kicker} ${s.name}`}>{inner}</a>
+          <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer" className={cls}>{inner}<span className="sr-only"> (opens in a new tab)</span></a>
         ) : (
-          <Link key={s.name} href="/waitlist" className={cls} aria-label={`RentCreeb is coming soon to ${s.name}. Join the waitlist`}>{inner}</Link>
+          <Link key={s.name} href="/waitlist" className={cls}>{inner}</Link>
         );
       })}
     </div>
@@ -59,7 +60,7 @@ export default function AppDownload({ id = "download" }: { id?: string }) {
     <section id={id} className="w-full scroll-mt-20 bg-slate-950 px-4 py-14 md:py-20">
       <div className="mx-auto grid w-full max-w-8xl items-center gap-10 md:grid-cols-2">
         <div className="flex flex-col items-start gap-4">
-          <p className="text-xs font-medium uppercase text-primary">Get the app</p>
+          <p className="text-xs font-medium uppercase text-blue-400">Get the app</p>
           <h2 className="text-2xl font-semibold text-white md:text-3xl">RentCreeb in your pocket, on iPhone and Android.</h2>
           <p className="max-w-md text-xs leading-relaxed text-slate-400">
             Everything on RentCreeb works best in the app: search, inspections, payments, savings, repairs and chat, with your account and history in sync everywhere.

@@ -1,3 +1,4 @@
+import SkipLink from "@/components/SkipLink";
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
@@ -74,6 +75,7 @@ export default async function RootLayout({
         className={cn(poppins.className, "antialiased bg-slate-50")}
       >
           {/* Settings from the admin Control centre: announcement bar, store links, contact details, hidden pages, waitlist popup */}
+          <SkipLink />
           <SiteConfigProvider value={site}>
             <SiteAnnouncement />
             <CustomToast />

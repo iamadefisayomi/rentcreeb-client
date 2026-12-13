@@ -62,7 +62,7 @@ const Statcard = ({label, details}: {label: string, details: string}) => {
     return (
         <div className="flex flex-col items-center justify-center cursor-default w-full p-3 md:aspect-auto md:py-6 aspect-square gap-1 rounded-xl bg-slate-200">
             <h1 className="text-2xl md:text-5xl font-bold uppercase">{label}</h1>
-            <p className="text-[10px] md:text-xs capitalize text-muted-foreground text-center">{details}</p>
+            <p className="text-[10px] md:text-xs capitalize text-slate-600 text-center">{details}</p>
         </div>
     )
 }

@@ -36,7 +36,7 @@ export function Directory({ artisans, categories, q }: { artisans: ArtisanCard[]
           <Link key={k} href={link({ [k]: q[k] ? undefined : "true" })} className={cn("rounded-full border px-3 py-1", q[k] ? "border-slate-800 bg-slate-800 text-white" : "bg-white text-slate-600")}>{l}</Link>
         ))}
       </div>
-      {!artisans.length && <p className="rounded-2xl border border-dashed bg-white p-10 text-center text-xs text-muted-foreground">No artisans match yet. <Link className="text-primary" href="/dashboard/engagement/jobs/new">Post your job</Link> and we’ll send it to the best matches nearby.</p>}
+      {!artisans.length && <p className="rounded-2xl border border-dashed bg-white p-10 text-center text-xs text-muted-foreground">No artisans match yet. <Link className="text-primary underline underline-offset-2" href="/dashboard/engagement/jobs/new">Post your job</Link> and we’ll send it to the best matches nearby.</p>}
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {artisans.map((a) => (
           <li key={a.id}>

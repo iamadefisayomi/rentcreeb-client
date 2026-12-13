@@ -141,7 +141,7 @@ export default function WaitListForm() {
         <div className="flex w-full flex-col gap-2">
           <Button type="submit" className="h-11 w-full text-xs" loading={form.formState.isSubmitting}>Join the waitlist</Button>
           <p className="text-center text-[11px] text-muted-foreground">
-            We’ll only use your details to contact you about RentCreeb. See our <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
+            We’ll only use your details to contact you about RentCreeb. See our <Link href="/privacy" className="text-primary underline underline-offset-2">Privacy Policy</Link>.
           </p>
         </div>
       </form>

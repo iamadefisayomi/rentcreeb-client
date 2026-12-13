@@ -15,7 +15,7 @@ export default function LegalDocument({ doc, extra, extraTitle }: { doc: LegalDo
       <div className="w-full bg-slate-50">
         <header className="w-full bg-slate-950">
           <div className="mx-auto flex w-full max-w-8xl flex-col gap-2 px-4 py-12 md:py-16">
-            <p className="text-xs font-medium uppercase text-primary">Legal</p>
+            <p className="text-xs font-medium uppercase text-blue-400">Legal</p>
             <h1 className="text-2xl font-semibold text-white md:text-3xl">{doc.title}</h1>
             <p className="text-[11px] text-slate-400">Last updated {doc.updated}</p>
           </div>

@@ -16,7 +16,7 @@ export default function BaseLayout ({children, disableFooter=false, disableHeade
     return (
         <div className="w-full flex flex-col min-h-screen relative">
             {!disableHeader && <Header />}
-            <div className="grow">
+            <div id="main-content" tabIndex={-1} className="grow outline-none">
             {children}
                 {/* <PageTransition>{children}</PageTransition> */}
             </div>

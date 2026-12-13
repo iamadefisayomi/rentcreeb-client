@@ -10,7 +10,7 @@ export default function OurServices () {
     <div className="w-full bg-slate-950">
       <div className="w-full max-w-8xl mx-auto flex flex-col items-start md:gap-10 md:justify-normal justify-center px-4 py-8 md:py-32">
         <div className="flex flex-col  items-start gap-3 w-full max-w-lg">
-            <h4 className="uppercase text-xs font-medium text-primary  text-center">why rentcreeb?</h4>
+            <h4 className="uppercase text-xs font-medium text-blue-400  text-center">why rentcreeb?</h4>
             <h1 className="font-semibold text-4xl text-white">A Smarter Way to <br /> Navigate Property. </h1>
           </div>
 

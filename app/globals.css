@@ -137,9 +137,15 @@
 input[type=date] {
   background-color:transparent;
   border: none;
-  outline: none;
   font-family: inherit;
   }
+
+/* Every keyboard-focusable thing shows where focus is (WCAG 2.4.7). Components with their own ring keep it:
+   :where() has no specificity, so any utility class wins. */
+:where(a, button, input, select, textarea, video, summary, [tabindex]):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
 
 @keyframes loading-dots {
   0%, 80%, 100% {
