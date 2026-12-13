@@ -32,6 +32,7 @@ import currency from "currency.js"
 import useAlert from "@/hooks/useAlert"
 import { addToFavourites } from "@/actions/favourites"
 import PropertyLayout from "@/sections/property/propertyLayout"
+import { propertyPath } from "@/lib/listingUrl";
 
 type FavouriteType = NewPropertySchemaType & {
   createdAt?: string
@@ -173,7 +174,7 @@ export default function Favourites({
                     <TableCell
                       className="flex gap-2 cursor-pointer"
                       onClick={() =>
-                        router.push(`/property/${pro._id}`)
+                        router.push(propertyPath(pro))
                       }
                     >
                       <Image

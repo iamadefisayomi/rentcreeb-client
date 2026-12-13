@@ -14,7 +14,8 @@ import { SiteAnnouncement, SiteConfigProvider } from "@/contexts/SiteConfig";
 import { getSiteConfig } from "@/lib/siteConfig";
 
 
-const poppins = Poppins({ subsets: ["latin"], weight: ['100', '200', "300", '400', '500', '600', '700', '800', '900'] });
+// Only the weights the site uses (light to extra-bold); each extra weight is another font file to download.
+const poppins = Poppins({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700", "800"], display: "swap" });
  
 // Zoom stays enabled: blocking pinch-zoom fails WCAG 1.4.4 (resize text) for people with low vision.
 export const viewport: Viewport = {
@@ -66,7 +67,6 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="preload" as="image" href="/hero4.png" fetchPriority="high" />
         {/* Listing photos come from these hosts: open the connection before the first photo is needed. */}
         <link rel="preconnect" href="https://rentcreeb.b-cdn.net" crossOrigin="" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />

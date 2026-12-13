@@ -9,6 +9,7 @@ import { api, ApiError, isNotFound, publicApi } from "@/lib/backend";
 import { fromWebProperty, toWebProperty } from "@/lib/adapters";
 import { uploadImages } from "@/lib/uploads";
 import type { NewPropertySchemaType } from "@/sections/dashboard/formSchemas";
+import { propertyPath } from "@/lib/listingUrl";
 
 const isNewImage = (img: unknown): img is string | File => (typeof img === "string" && img.startsWith("data:")) || (typeof File !== "undefined" && img instanceof File);
 const isUrl = (img: unknown): img is string => typeof img === "string" && /^https?:\/\//.test(img);
@@ -232,10 +233,14 @@ export async function getRandomPropertyImages(limit = 5) {
   }
 }
 
-export type GalleryImage = { url: string; title: string; href: string | null };
+export type GalleryImage = {
+  url: string; title: string; href: string | null;
+  /** Listing details for the gallery's filters and the photo viewer (absent on the stock fallback photos). */
+  listingId?: string; listedIn?: string; area?: string; state?: string; price?: number; period?: string | null; beds?: number; baths?: number; verified?: boolean;
+};
 
-/** Photos from live listings, each linking to its listing. Falls back to stock photos when there are none yet. */
-export async function getGalleryImages(limit = 30): Promise<GalleryImage[]> {
+/** Photos from live listings (up to 4 each), each linking to its listing. Falls back to stock photos when there are none yet. */
+export async function getGalleryImages(limit = 60): Promise<GalleryImage[]> {
   const stock = _properties.map((p) => ({ url: p.image, title: "RentCreeb home", href: null }));
   try {
     const { properties } = await api("/properties", { query: { limit: 50 }, revalidate: LIST_TTL * 5 });
@@ -243,8 +248,13 @@ export async function getGalleryImages(limit = 30): Promise<GalleryImage[]> {
       [...(p.property_media ?? [])]
         .filter((m: any) => (m.media_type ?? "image") === "image" && m.url)
         .sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0))
-        .slice(0, 3)
-        .map((m: any) => ({ url: m.url as string, title: p.title ?? "RentCreeb listing", href: `/property/${p.slug || p.id}` })),
+        .slice(0, 4)
+        .map((m: any) => ({
+          url: m.url as string, title: p.title ?? "RentCreeb listing", href: propertyPath({ id: p.id, title: p.title, city: p.area ?? p.city }),
+          listingId: p.id, listedIn: p.listed_in ?? (p.price_period === "outright" ? "for-sale" : "for-rent"),
+          area: p.area ?? p.city ?? "", state: p.state ?? "", price: Math.round(Number(p.price_kobo ?? 0) / 100), period: p.price_period ?? null,
+          beds: p.bedrooms ?? 0, baths: p.bathrooms ?? 0, verified: !!p.is_verified,
+        })),
     );
     return (images.length ? images : stock).slice(0, limit);
   } catch {

@@ -40,8 +40,9 @@ export default function ListingsLayout({ children }: { children: ReactNode; bgIm
         </section>
 
         <div className="mx-auto flex w-full max-w-8xl items-start gap-6 px-4 py-6 md:py-8">
-          <aside aria-label="Filters" className="sticky top-20 hidden max-h-[calc(100vh-6rem)] w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-3xl md:flex lg:w-72">
-            <div className="overflow-hidden rounded-3xl">
+          <aside aria-label="Filters" className="sticky top-20 hidden w-64 shrink-0 flex-col gap-4 md:flex lg:w-72">
+            {/* The filter panel scrolls on its own (its title row stays pinned), so the help card below stays in view. */}
+            <div tabIndex={0} aria-label="Filter options" className="scrollbar-dark max-h-[max(16rem,calc(100vh-17rem))] overflow-y-auto overscroll-contain rounded-3xl bg-slate-900">
               <HomeFilterForm />
             </div>
             <div className="flex flex-col gap-2 rounded-3xl border bg-white p-5">

@@ -76,12 +76,15 @@ export default function Index() {
       {/* Hero Section */}
       <section className="relative py-20 min-h-[90vh] flex items-center justify-center">
         <Image
-          src="/hero6.svg"
+          src="/home-hero.webp"
           alt="RentCreeb property search"
           fill
           priority
+          sizes="100vw"
           className="object-cover"
         />
+        {/* The darkening that used to be baked into the 3 MB SVG hero */}
+        <div aria-hidden className="absolute inset-0 bg-black/50" />
 
         <div className="relative z-10 py-8 flex flex-col p-6 md:p-0 md:grid grid-cols-4 md:gap-4 gap-8 mx-auto w-full max-w-8xl">
           <div className="col-span-3 flex flex-col items-start justify-between md:gap-4 gap-10">

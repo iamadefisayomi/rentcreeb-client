@@ -140,7 +140,7 @@ function HomeFilterFormInner({ onClose }: { onClose?: () => void }) {
     <Form {...form}>
       <div className="text-white flex flex-col w-full border-b border-b-muted-foreground">
 
-        <div className="w-full flex items-center bg-slate-900 justify-between gap-2 p-4 h-14 border-b border-muted-foreground">
+        <div className="sticky top-0 z-10 w-full flex items-center bg-slate-900 justify-between gap-2 p-4 h-14 border-b border-muted-foreground">
           <h2 className="text-xs font-medium uppercase">
             filter-components
           </h2>

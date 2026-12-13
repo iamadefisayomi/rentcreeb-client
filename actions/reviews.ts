@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { errorMessage } from "@/constants";
 import { api, ApiError, getMyProfile } from "@/lib/backend";
 import { toWebReview } from "@/lib/adapters";
+import { propertyPath } from "@/lib/listingUrl";
 
 /**
  * Reviews are shared with the app. As in the app, a review belongs to a completed inspection: the tenant must have
@@ -39,7 +40,7 @@ export async function addReview({ propertyId, rating, message }: { propertyId: s
     // The backend picks the inspection to attach the review to (same rule as the app).
     const { property } = await api(`/properties/${encodeURIComponent(propertyId)}`);
     const { review } = await api("/reviews", { body: { propertyId: property.id, rating: Math.round(Number(rating)), comment: message || undefined }, auth: "required" });
-    revalidatePath(`/property/${property.slug ?? property.id}`);
+    revalidatePath("/property/[slug]", "page"); // listing addresses carry the title, so refresh the route, not one path
     return { success: true, message: "Review added successfully", data: toWebReview({ ...review, property_id: property.id }) };
   } catch (err: any) {
     if (err instanceof ApiError && err.code === "VERIFICATION_REQUIRED") return errorMessage("Verify your identity (NIN) before leaving a review.");
@@ -73,7 +74,7 @@ export async function replyToReview(reviewId: string, reply: string, propertySlu
   try {
     if (!reply?.trim()) throw new Error("Write a reply first");
     const { review } = await api(`/reviews/${encodeURIComponent(reviewId)}/reply`, { body: { reply: reply.trim() }, auth: "required" });
-    if (propertySlug) revalidatePath(`/property/${propertySlug}`);
+    if (propertySlug) revalidatePath("/property/[slug]", "page");
     return { success: true, message: "Reply posted", data: { reply: review.reply as string, repliedAt: review.replied_at as string } };
   } catch (err: any) {
     if (err instanceof ApiError && err.status === 403) return errorMessage("Only the agent for this listing can reply.");
@@ -121,7 +122,7 @@ export async function getDashboardReviews() {
         date: r.created_at, rating: Number(r.rating), comment: r.comment ?? "", helpful: Number(r.helpful_count ?? 0), flagged: Number(r.flag_count ?? 0) > 0,
         photo: media[0]?.url ?? null, reply: r.reply ?? null, repliedAt: r.replied_at ?? null,
         propertyTitle: r.properties?.title ?? null, propertyArea: r.properties?.area ?? null,
-        propertyHref: r.properties ? `/property/${r.properties.slug ?? r.properties.id}` : null, mine: !agent,
+        propertyHref: r.properties ? propertyPath({ id: r.properties.id, title: r.properties.title, area: r.properties.area }) : null, mine: !agent,
       };
     });
     if (!summary && data.length) {

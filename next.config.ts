@@ -14,7 +14,9 @@ const nextConfig: NextConfig = {
       source: "/:path*",
       headers: [
         { key: "X-Frame-Options", value: "DENY" }, // no framing (clickjacking on payment / account pages)
-        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; object-src 'none'" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; object-src 'none'; upgrade-insecure-requests" },
+        // Pages can't be reached through window.opener by other sites; popups we open (Paystack, Google sign-in) still work.
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },

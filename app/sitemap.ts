@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSiteConfig } from "@/lib/siteConfig";
 import { isHiddenHref } from "@/lib/siteConfigShared";
+import { propertyPath } from "@/lib/listingUrl";
 
 /**
  * /sitemap.xml: the public pages plus approved listings from the API. Rebuilt at most once an hour.
@@ -38,7 +39,10 @@ const STATIC: { path: string; priority: number; changeFrequency: MetadataRoute.S
   { path: "/terms", priority: 0.2, changeFrequency: "yearly" },
 ];
 
-type Listing = { id: string; slug?: string | null; updated_at?: string | null; created_at?: string | null };
+type Listing = {
+  id: string; slug?: string | null; updated_at?: string | null; created_at?: string | null;
+  title?: string | null; area?: string | null; city?: string | null; web_details?: { city?: string | null } | null;
+};
 
 async function listings(): Promise<Listing[]> {
   const out: Listing[] = [];
@@ -61,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${SITE}${p.path === "/" ? "" : p.path}`, lastModified: now, changeFrequency: p.changeFrequency, priority: p.priority,
   }));
   const homes = props.map((p) => ({
-    url: `${SITE}/property/${encodeURIComponent(p.slug || p.id)}`,
+    url: `${SITE}${propertyPath({ id: p.id, title: p.title, city: p.web_details?.city ?? p.area ?? p.city })}`,
     lastModified: new Date(p.updated_at || p.created_at || now),
     changeFrequency: "weekly" as const,
     priority: 0.6,

@@ -14,6 +14,7 @@ import { KIND_INFO, LISTING_STATUS, kindLabel, listingKind, perSuffix, typeLabel
 import { deleteListing, getListingReport, pauseListing, resumeListing, submitListing, type ListingReport, type MyListing } from "@/actions/listings";
 import PromoteButton from "@/sections/promotions/PromoteDialog";
 import CdnImg from "@/components/CdnImg";
+import { propertyPath } from "@/lib/listingUrl";
 
 type Tab = "all" | "active" | "pending" | "paused" | "rejected";
 const MATCH: Record<Tab, (p: MyListing) => boolean> = {
@@ -155,7 +156,7 @@ export default function MyListings({ listings, error }: { listings: MyListing[];
                     <Popover>
                       <PopoverTrigger asChild><button type="button" aria-label="More actions" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><MoreVertical className="size-4" /></button></PopoverTrigger>
                       <PopoverContent align="end" className="flex w-48 flex-col p-1">
-                        {(p.status === "approved" || p.status === "rented") && <Link href={`/property/${p.slug ?? p.id}`} target="_blank" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-slate-100"><ExternalLink className="size-3.5" />View live listing</Link>}
+                        {(p.status === "approved" || p.status === "rented") && <Link href={propertyPath({ id: p.id, title: p.title, area: p.area })} target="_blank" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-slate-100"><ExternalLink className="size-3.5" />View live listing</Link>}
                         <Link href={editHref(p.id)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-slate-100"><PenLine className="size-3.5" />Edit</Link>
                         <button type="button" onClick={() => remove(p)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-slate-100 text-red-600 hover:bg-red-50"><Trash2 className="size-3.5" />Delete</button>
                       </PopoverContent>

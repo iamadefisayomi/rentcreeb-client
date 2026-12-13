@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import dayjs from "dayjs";
-import { ThumbsUp } from "lucide-react";
+import { BadgeCheck, Flag, MessageSquareReply, PenLine, ShieldCheck, Star, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { useAuth } from "@/hooks/useAuth";
 import { addReview, flagReview, replyToReview, toggleReviewHelpful } from "@/actions/reviews";
 import CdnImg from "@/components/CdnImg";
+import Routes from "@/Routes";
 
 export type PropertyReview = {
   _id: string;
@@ -22,67 +24,151 @@ export type PropertyReview = {
 };
 type Person = { _id?: string; name?: string; image?: string | null } | null;
 
-const date = (d?: string | null) => (d ? dayjs(d).format("D MMM, YY") : "");
+const SORTS = [
+  { v: "newest", label: "Newest" }, { v: "helpful", label: "Most helpful" }, { v: "high", label: "Highest rated" }, { v: "low", label: "Lowest rated" },
+] as const;
+const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
+const PAGE = 5;
+const when = (d?: string | null) => (d ? dayjs(d).format("D MMM YYYY") : "");
 
-/** "Reviews" section: reviews of this listing on the left, "Leave a Review" on the right. */
+/**
+ * Reviews of this listing: the average and how the stars split (tap a row to filter), sorting, then each review with
+ * the lister's reply. Only tenants who completed an inspection of this home through RentCreeb can post one.
+ */
 export default function PropertyReviews({ propertyId, propertySlug, agentId, agent, reviews }: {
   propertyId: string; propertySlug?: string; agentId: string | null; agent: Person; reviews: PropertyReview[];
 }) {
   const [items, setItems] = useState(reviews);
+  const [sort, setSort] = useState<(typeof SORTS)[number]["v"]>("newest");
+  const [stars, setStars] = useState(0);
+  const [shown, setShown] = useState(PAGE);
+
+  const count = items.length;
+  const average = count ? items.reduce((a, r) => a + Number(r.rating || 0), 0) / count : 0;
+  const split = [5, 4, 3, 2, 1].map((n) => ({ n, c: items.filter((r) => Math.round(r.rating) === n).length }));
+  const list = useMemo(() => {
+    const out = items.filter((r) => !stars || Math.round(r.rating) === stars);
+    const t = (r: PropertyReview) => new Date(r.createdAt).getTime() || 0;
+    return out.sort((a, b) =>
+      sort === "helpful" ? (b.helpfulCount ?? 0) - (a.helpfulCount ?? 0) || t(b) - t(a)
+        : sort === "high" ? b.rating - a.rating || t(b) - t(a)
+          : sort === "low" ? a.rating - b.rating || t(b) - t(a)
+            : t(b) - t(a));
+  }, [items, sort, stars]);
+
   return (
-    <section className="w-full bg-[#edefff] px-4 py-12 md:py-20 xl:px-0" aria-labelledby="reviews-title">
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col items-center gap-8">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <p className="text-xs font-medium uppercase text-primary">Leave a Review</p>
-          <h2 id="reviews-title" className="text-2xl font-semibold text-[#1c1d38] md:text-3xl">Reviews</h2>
+    <section className="w-full border-t bg-white px-4 py-12 md:py-16" aria-labelledby="reviews-title">
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-12">
+        {/* Summary + write a review */}
+        <div className="flex flex-col gap-5 lg:sticky lg:top-20">
+          <div className="flex flex-col gap-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">From people who visited</p>
+            <h2 id="reviews-title" className="text-2xl font-semibold text-slate-900">Reviews</h2>
+          </div>
+
+          <div className="flex flex-col gap-4 rounded-3xl border bg-slate-50 p-5">
+            <div className="flex items-center gap-4">
+              <span className="text-4xl font-semibold tracking-tight text-slate-900">{count ? average.toFixed(1) : "–"}</span>
+              <span className="flex flex-col gap-1">
+                <Stars value={average} size={16} label={count ? `Average ${average.toFixed(1)} out of 5` : "No ratings yet"} />
+                <span className="text-[11px] text-slate-500">{count ? `${count} review${count === 1 ? "" : "s"}` : "No reviews yet"}</span>
+              </span>
+            </div>
+            {count > 0 && (
+              <ul className="flex flex-col gap-1.5" aria-label="Filter by rating">
+                {split.map(({ n, c }) => (
+                  <li key={n}>
+                    <button type="button" disabled={!c} onClick={() => { setStars((s) => (s === n ? 0 : n)); setShown(PAGE); }} aria-pressed={stars === n}
+                      className={cn("flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-[11px] text-slate-600 transition-colors enabled:hover:bg-white disabled:opacity-50", stars === n && "bg-white ring-1 ring-primary/30")}>
+                      <span className="w-3 text-right font-medium">{n}</span>
+                      <Star aria-hidden className="size-3 fill-amber-400 text-amber-400" />
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
+                        <span className="block h-full rounded-full bg-amber-400" style={{ width: `${count ? (c / count) * 100 : 0}%` }} />
+                      </span>
+                      <span className="w-6 text-right tabular-nums">{c}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="flex items-start gap-2 border-t pt-3 text-[11px] leading-relaxed text-slate-500">
+              <ShieldCheck aria-hidden className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+              Only tenants who inspected this home through RentCreeb can review it, so every review comes from a real visit.
+            </p>
+          </div>
+
+          <ReviewForm propertyId={propertyId} onAdded={(r) => { setItems((cur) => [r, ...cur]); setStars(0); setSort("newest"); }} />
         </div>
 
-        <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,736fr)_minmax(0,480fr)]">
-          <div className="w-full overflow-hidden rounded-2xl bg-[#fbfcff]">
-            {items.length ? (
-              items.map((r) => <ReviewCard key={r._id} review={r} agentId={agentId} agent={agent} propertySlug={propertySlug} />)
-            ) : (
-              <p className="border border-[#dbdffb] px-6 py-12 text-center text-xs text-[#585b8b] rounded-2xl">
-                No reviews yet. Tenants can review this home after inspecting it through RentCreeb.
+        {/* The reviews */}
+        <div className="flex min-w-0 flex-col gap-4">
+          {count > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-slate-600" aria-live="polite">
+                {stars ? <>Showing {list.length} {stars}-star review{list.length === 1 ? "" : "s"} · <button type="button" onClick={() => setStars(0)} className="text-primary underline">Show all</button></> : <>{count} review{count === 1 ? "" : "s"}</>}
               </p>
-            )}
-          </div>
-          <ReviewForm propertyId={propertyId} onAdded={(r) => setItems((cur) => [r, ...cur])} />
+              <label className="flex items-center gap-2 text-[11px] text-slate-600">
+                Sort by
+                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-8 rounded-full border bg-white px-3 text-[11px] text-slate-800">
+                  {SORTS.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
+
+          {count === 0 ? (
+            <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed px-6 py-14 text-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-amber-50"><Star aria-hidden className="size-6 text-amber-400" /></span>
+              <p className="text-sm font-semibold text-slate-900">No reviews yet</p>
+              <p className="max-w-sm text-[11px] leading-relaxed text-slate-500">Inspect this home through RentCreeb and you can be the first to say what it&apos;s really like.</p>
+            </div>
+          ) : (
+            <>
+              <ul className="flex flex-col gap-3">
+                {list.slice(0, shown).map((r) => (
+                  <li key={r._id}><ReviewCard review={r} agentId={agentId} agent={agent} propertySlug={propertySlug} /></li>
+                ))}
+              </ul>
+              {list.length > shown && (
+                <button type="button" onClick={() => setShown((s) => s + PAGE)}
+                  className="self-center rounded-full border px-5 py-2 text-[11px] font-semibold text-slate-800 hover:bg-slate-50">
+                  Show more reviews ({list.length - shown} left)
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-function Stars({ value, size = 16 }: { value: number; size?: number }) {
+function Stars({ value, size = 16, label }: { value: number; size?: number; label?: string }) {
   return (
-    <span className="flex items-center" aria-hidden>
-      {[1, 2, 3, 4, 5].map((n) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={n} src={`/property-detail/${n <= Math.round(value) ? "star-filled" : "star-outline"}.svg`} alt="" width={size} height={size} style={{ width: size, height: size }} />
-      ))}
+    <span className="flex items-center gap-0.5" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const fill = Math.max(0, Math.min(1, value - (n - 1)));
+        return (
+          <span key={n} className="relative inline-block" style={{ width: size, height: size }}>
+            <Star className="absolute inset-0 text-slate-300" style={{ width: size, height: size }} strokeWidth={1.5} />
+            <span className="absolute inset-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
+              <Star className="fill-amber-400 text-amber-400" style={{ width: size, height: size }} strokeWidth={1.5} />
+            </span>
+          </span>
+        );
+      })}
     </span>
   );
 }
 
-function Avatar({ person }: { person: Person }) {
+function Avatar({ person, size = 40 }: { person: Person; size?: number }) {
   const name = person?.name ?? "RentCreeb user";
   return person?.image ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <CdnImg w={40} src={person.image} alt="" className="size-10 shrink-0 rounded-full bg-white object-cover" />
+    <CdnImg w={size} src={person.image} alt="" className="shrink-0 rounded-full bg-slate-100 object-cover" style={{ width: size, height: size }} />
   ) : (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e4e7fd] text-xs font-semibold uppercase text-[#323460]">
+    <span className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-violet-100 text-xs font-semibold uppercase text-slate-700" style={{ width: size, height: size }}>
       {name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
     </span>
-  );
-}
-
-function NameDate({ person, when }: { person: Person; when?: string | null }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 leading-none">
-      <p className="truncate text-xs font-semibold text-[#1c1d38]">{person?.name ?? "RentCreeb user"}</p>
-      {when && <p className="text-[11px] text-[#585b8b]">{date(when)}</p>}
-    </div>
   );
 }
 
@@ -95,10 +181,13 @@ function ReviewCard({ review, agentId, agent, propertySlug }: { review: Property
   const [replying, setReplying] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [flagged, setFlagged] = useState(false);
+  const [more, setMore] = useState(false);
   const isAgent = !!user && !!agentId && user.id === agentId;
+  const mine = !!user && typeof review.userId === "object" && review.userId?._id === user.id;
+  const long = (review.message?.length ?? 0) > 320;
 
   const needLogin = () => (user ? false : (setAlert("Sign in to continue", "info"), true));
-
   const onHelpful = async () => {
     if (needLogin()) return;
     const res = await toggleReviewHelpful(review._id);
@@ -108,9 +197,11 @@ function ReviewCard({ review, agentId, agent, propertySlug }: { review: Property
   const onFlag = async () => {
     if (needLogin()) return;
     const res = await flagReview(review._id);
+    if (res.success) setFlagged(true);
     setAlert(res.message ?? "Reported", res.success ? "success" : "error");
   };
   const onReply = async () => {
+    if (!draft.trim()) return setAlert("Write a reply first", "warning");
     setBusy(true);
     const res = await replyToReview(review._id, draft, propertySlug);
     setBusy(false);
@@ -121,64 +212,72 @@ function ReviewCard({ review, agentId, agent, propertySlug }: { review: Property
   };
 
   return (
-    <article className="flex flex-col gap-2 border border-[#dbdffb] px-4 py-4">
-      <div className="flex items-center justify-between gap-3">
+    <article className="flex flex-col gap-3 rounded-3xl border bg-white p-5">
+      <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar person={author} />
-          <NameDate person={author} when={review.createdAt} />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-slate-900">
+              {author?.name ?? "RentCreeb user"}{mine && <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600">You</span>}
+            </p>
+            <p className="flex items-center gap-1 text-[10px] text-emerald-700"><BadgeCheck aria-hidden className="size-3" />Verified inspection</p>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5" aria-label={`${review.rating} out of 5 stars`}>
-          <span className="text-sm font-medium leading-none text-[#1c1d38]">{Number(review.rating).toFixed(1)}</span>
-          <Stars value={review.rating} size={13} />
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Stars value={review.rating} size={13} label={`${review.rating} out of 5 stars`} />
+          <time dateTime={review.createdAt} className="text-[10px] text-slate-500">{when(review.createdAt)}</time>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-col gap-3 sm:px-[52px]">
-        {review.message && <p className="text-xs leading-relaxed text-[#242549]">{review.message}</p>}
-
-        <div className="flex items-center gap-5 text-[11px] leading-none text-[#585b8b]">
-          <button type="button" onClick={onHelpful} className={cn("flex items-center gap-2 hover:text-[#1c1d38]", helpful.on && "text-primary")}>
-            <ThumbsUp className="size-3.5" strokeWidth={1.5} /> Helpful{helpful.count > 0 ? ` (${helpful.count})` : ""}
-          </button>
-          <button type="button" onClick={onFlag} className="flex items-center gap-2 hover:text-[#1c1d38]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/property-detail/flag.svg" alt="" width={16} height={16} className="size-3.5" /> Flag
-          </button>
-          {isAgent && (
-            <button type="button" onClick={() => { setReplying((v) => !v); setDraft(reply.text ?? ""); }} className="flex items-center gap-2 hover:text-[#1c1d38]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/property-detail/reply.svg" alt="" width={16} height={16} className="size-3.5" /> Reply
-            </button>
-          )}
+      {review.message ? (
+        <div className="flex flex-col gap-1">
+          <p className={cn("whitespace-pre-line text-xs leading-relaxed text-slate-700", long && !more && "line-clamp-4")}>{review.message}</p>
+          {long && <button type="button" onClick={() => setMore((m) => !m)} className="self-start text-[11px] font-semibold text-primary underline underline-offset-2">{more ? "Show less" : "Read more"}</button>}
         </div>
+      ) : <p className="text-[11px] italic text-slate-500">Rated {WORDS[Math.round(review.rating)]?.toLowerCase() || `${review.rating} stars`}, no comment.</p>}
 
-        {replying && (
-          <div className="flex flex-col gap-2">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={3}
-              maxLength={1000}
-              placeholder="Write a reply to this review"
-              className="w-full rounded-xl border-2 border-[#edefff] bg-[#f8f9ff] px-3 py-2 text-xs text-[#1c1d38] outline-none placeholder:text-[#8589bb] focus:border-primary"
-            />
-            <div className="flex gap-2 self-end">
+      {reply.text && !replying && (
+        <div className="flex gap-3 rounded-2xl bg-slate-50 p-4">
+          <Avatar person={agent} size={32} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-[11px] font-semibold text-slate-900">Response from {agent?.name ?? "the lister"} <span className="font-normal text-slate-500">· {when(reply.at)}</span></p>
+            <p className="whitespace-pre-line text-xs leading-relaxed text-slate-700">{reply.text}</p>
+          </div>
+        </div>
+      )}
+
+      {replying && (
+        <div className="flex flex-col gap-2">
+          <label className="sr-only" htmlFor={`reply-${review._id}`}>Your reply</label>
+          <textarea id={`reply-${review._id}`} value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={1000}
+            placeholder="Thank them, or explain what you've done about it"
+            className="w-full rounded-2xl border bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-primary focus:bg-white" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] text-slate-500">{draft.length}/1000 · posting again replaces your reply</span>
+            <span className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={() => setReplying(false)}>Cancel</Button>
               <Button size="sm" loading={busy} onClick={onReply}>Post reply</Button>
-            </div>
+            </span>
           </div>
-        )}
+        </div>
+      )}
 
-        {reply.text && !replying && (
-          <div className="flex flex-col gap-2 pt-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Avatar person={agent} />
-              <NameDate person={agent} when={reply.at} />
-            </div>
-            <p className="text-xs leading-relaxed text-[#242549] sm:pl-[52px]">{reply.text}</p>
-          </div>
+      <footer className="flex items-center gap-1 border-t border-slate-100 pt-3 text-[11px] text-slate-600">
+        <button type="button" onClick={onHelpful} aria-pressed={helpful.on}
+          className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1.5 hover:bg-slate-100", helpful.on && "bg-primary/10 text-primary")}>
+          <ThumbsUp aria-hidden className="size-3.5" />Helpful{helpful.count > 0 ? ` (${helpful.count})` : ""}
+        </button>
+        {isAgent && (
+          <button type="button" onClick={() => { setReplying((v) => !v); setDraft(reply.text ?? ""); }} className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 hover:bg-slate-100">
+            <MessageSquareReply aria-hidden className="size-3.5" />{reply.text ? "Edit reply" : "Reply"}
+          </button>
         )}
-      </div>
+        {!mine && (
+          <button type="button" onClick={onFlag} disabled={flagged} className="ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-60">
+            <Flag aria-hidden className="size-3.5" />{flagged ? "Reported" : "Report"}
+          </button>
+        )}
+      </footer>
     </article>
   );
 }
@@ -186,75 +285,86 @@ function ReviewCard({ review, agentId, agent, propertySlug }: { review: Property
 function ReviewForm({ propertyId, onAdded }: { propertyId: string; onAdded: (r: PropertyReview) => void }) {
   const { user } = useAuth();
   const { setAlert } = useAlert();
+  const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
-  const reset = () => { setRating(0); setComment(""); };
+  if (!user) {
+    return (
+      <div className="flex flex-col gap-3 rounded-3xl border p-5">
+        <p className="text-xs font-semibold text-slate-900">Visited this home?</p>
+        <p className="text-[11px] leading-relaxed text-slate-500">Sign in with the account you booked your inspection with to leave a review.</p>
+        <Link href={Routes.login} className="flex h-10 items-center justify-center rounded-xl bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800">Sign in to review</Link>
+      </div>
+    );
+  }
+  if (user.role && user.role !== "tenant") {
+    return <p className="rounded-3xl border p-5 text-[11px] leading-relaxed text-slate-500">Reviews come from tenants after an inspection. Listers can reply to reviews of their own homes.</p>;
+  }
+  if (done) {
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+        <BadgeCheck aria-hidden className="size-6 text-emerald-600" />
+        <p className="text-xs font-semibold text-emerald-900">Thanks, your review is live</p>
+        <p className="text-[11px] text-emerald-800">It helps the next person decide.</p>
+      </div>
+    );
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary text-xs font-semibold text-white hover:bg-primary/90">
+        <PenLine aria-hidden className="size-4" />Write a review
+      </button>
+    );
+  }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return setAlert("Sign in to leave a review", "info");
     if (!rating) return setAlert("Choose a star rating", "warning");
     setBusy(true);
     const res = await addReview({ propertyId, rating, message: comment.trim() || undefined });
     setBusy(false);
     if (!res?.success) return setAlert(res?.message ?? "Could not post your review", "warning");
     onAdded({ ...(res.data as any), userId: { _id: user.id, name: user.name, image: user.image } });
-    reset();
-    setAlert("Thanks! Your review is live.", "success");
+    setDone(true);
   };
-
-  const field = "h-11 w-full rounded-xl border-2 border-[#edefff] bg-[#f8f9ff] px-4 text-xs text-[#1c1d38] outline-none placeholder:text-[#8589bb] read-only:cursor-default";
-  const label = "text-xs font-medium text-[#585b8b]";
+  const shown = hover || rating;
 
   return (
-    <form onSubmit={submit} className="flex w-full flex-col gap-4 rounded-2xl border border-[#dbdffb] bg-[#fbfcff] p-5 shadow-[0px_0px_80px_0px_rgba(94,97,135,0.15)]">
-      <div className="flex items-start justify-between">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold text-[#1c1d38]">Leave a Review</h3>
-          <p className="text-xs text-[#585b8b]">Share your inspection experience.</p>
-        </div>
-        <button type="button" onClick={reset} aria-label="Clear the form" className="rounded-md p-0.5 hover:bg-[#edefff]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/property-detail/close.svg" alt="" width={24} height={24} className="size-5" />
-        </button>
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-3xl border p-5 shadow-sm">
+      <div className="flex items-center gap-3">
+        <Avatar person={{ name: user.name, image: user.image }} size={32} />
+        <p className="text-[11px] text-slate-500">Posting as <b className="text-slate-900">{user.name}</b></p>
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className={cn(label, "mb-2")}>Rating</legend>
-        <div className="flex items-center gap-2" onMouseLeave={() => setHover(0)}>
+        <legend className="mb-2 text-xs font-semibold text-slate-900">How was it?</legend>
+        <div role="radiogroup" aria-label="Your rating" className="flex items-center gap-1" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={rating === n} onClick={() => setRating(n)} onMouseEnter={() => setHover(n)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/property-detail/${n <= (hover || rating) ? "star-filled" : "star-outline"}.svg`} alt="" width={24} height={24} className="size-5" />
+            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}, ${WORDS[n]}`}
+              onClick={() => setRating(n)} onMouseEnter={() => setHover(n)} className="rounded-md p-0.5 transition-transform hover:scale-110">
+              <Star aria-hidden className={cn("size-7", n <= shown ? "fill-amber-400 text-amber-400" : "text-slate-300")} strokeWidth={1.5} />
             </button>
           ))}
+          <span className="ml-2 text-[11px] font-medium text-slate-600" aria-live="polite">{WORDS[shown]}</span>
         </div>
       </fieldset>
 
-      {/* The review is posted from your RentCreeb account; these show which account that is. */}
-      <label className="flex flex-col gap-2"><span className={label}>Name</span>
-        <input className={field} readOnly value={user?.name ?? ""} placeholder="Your Name" />
-      </label>
-      <label className="flex flex-col gap-2"><span className={label}>Email</span>
-        <input className={field} readOnly value={user?.email ?? ""} placeholder="Your Email" />
-      </label>
-      <label className="flex flex-col gap-2"><span className={label}>Phone number</span>
-        <input className={field} readOnly value={user?.phone ?? ""} placeholder="Your phone number" />
-      </label>
-      <label className="flex flex-col gap-2"><span className={label}>Comment</span>
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          maxLength={1000}
-          placeholder="What should others know?"
-          className="h-24 w-full resize-none rounded-xl border-2 border-[#edefff] bg-[#f8f9ff] p-4 text-xs text-[#1c1d38] outline-none placeholder:text-[#8589bb] focus:border-primary"
-        />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs font-semibold text-slate-900">Your review <span className="font-normal text-slate-500">(optional)</span></span>
+        <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={5}
+          placeholder="What was the home like in person? The area, water and power, how the lister handled the visit…"
+          className="w-full resize-none rounded-2xl border bg-slate-50 p-3 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-primary focus:bg-white" />
+        <span className="self-end text-[10px] text-slate-500">{comment.length}/1000</span>
       </label>
 
-      <Button type="submit" loading={busy} className="h-12 w-full rounded-xl text-xs font-medium">Submit Review</Button>
-      {!user && <p className="-mt-2 text-center text-[11px] text-[#585b8b]">Sign in with the account you booked the inspection with.</p>}
+      <div className="flex gap-2">
+        <Button type="button" variant="ghost" className="h-11 flex-1 rounded-xl text-xs" onClick={() => { setOpen(false); setRating(0); setComment(""); }}>Cancel</Button>
+        <Button type="submit" loading={busy} className="h-11 flex-[2] rounded-xl text-xs font-semibold">Post review</Button>
+      </div>
     </form>
   );
 }

@@ -234,3 +234,29 @@ input[type=date] {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Slim scrollbar for dark panels (listing filters). Chrome/Edge/Safari use the ::-webkit-scrollbar styles below, which
+   only apply when scrollbar-color is unset, so this element opts out of the site-wide value; Firefox gets matching colours. */
+.scrollbar-dark {
+  scrollbar-gutter: stable;
+}
+@supports selector(::-webkit-scrollbar) {
+  .scrollbar-dark { scrollbar-color: auto; scrollbar-width: auto; }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-dark { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / 0.45) transparent; }
+}
+.scrollbar-dark::-webkit-scrollbar { width: 10px; background: transparent; }
+/* Track starts below the pinned 56px title row and stops short of the rounded bottom corner. */
+.scrollbar-dark::-webkit-scrollbar-track { background: transparent; margin: 60px 0 18px; border-radius: 9999px; }
+.scrollbar-dark::-webkit-scrollbar-thumb {
+  background-color: rgb(148 163 184 / 0.35);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 9999px;
+  min-height: 40px;
+}
+.scrollbar-dark:hover::-webkit-scrollbar-thumb { background-color: rgb(148 163 184 / 0.6); }
+.scrollbar-dark::-webkit-scrollbar-thumb:hover,
+.scrollbar-dark::-webkit-scrollbar-thumb:active { background-color: #3b82f6; }
+.scrollbar-dark::-webkit-scrollbar-corner { background: transparent; }

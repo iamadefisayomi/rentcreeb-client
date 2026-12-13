@@ -8,6 +8,7 @@ import { BadgeCheck, Bath, BedDouble, Camera, ChevronLeft, ChevronRight, Home, M
 import { cn, isCdnImage } from "@/lib/utils";
 import { cdnLoader } from "@/lib/img";
 import LoveButton from "./LoveButton";
+import { propertyPath } from "@/lib/listingUrl";
 
 const PERIOD: Record<string, string> = { yearly: "year", annually: "year", year: "year", quarterly: "quarter", monthly: "month", month: "month", weekly: "week", daily: "night", nightly: "night" };
 const LISTED: Record<string, { label: string; tone: string }> = {
@@ -32,7 +33,7 @@ const isNew = (d?: string | Date) => !!d && Date.now() - new Date(d).getTime() <
  * facts. The whole card opens the listing; the save button and photo arrows sit above that link.
  */
 export default function PropertyLayout({ property, favourites }: { property: any; favourites?: string[] }) {
-  const href = `/property/${property?.slug ?? property?._id}`.toLowerCase();
+  const href = propertyPath(property ?? {});
   const images: string[] = (property?.images ?? []).filter((x: unknown) => typeof x === "string" && x);
   const forSale = property?.listedIn === "for-sale";
   const per = forSale ? null : PERIOD[String(property?.paymentFrequency ?? "").toLowerCase()] ?? (property?.listedIn === "short-let" ? "night" : "year");
