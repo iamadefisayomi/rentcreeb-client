@@ -132,7 +132,8 @@ const mapList = (list: any[] = []) => list.map((p) => toWebProperty(p, p.owner))
 const toCard = (p: any) => ({
   _id: p._id, slug: p.slug, title: p.title, images: (p.images ?? []).slice(0, 6), listedIn: p.listedIn, views: p.views, isVerified: p.isVerified, sponsored: !!p.sponsored, promotion: p.promotion ?? null,
   paymentFrequency: p.paymentFrequency, price: p.price, bedrooms: p.bedrooms, bathrooms: p.bathrooms, floorArea: p.floorArea, landArea: p.landArea,
-  address: p.address, city: p.city, state: p.state,
+  address: p.address, city: p.city, state: p.state, type: p.type, furnished: p.furnished, averageRating: p.averageRating, reviewCount: p.reviewCount,
+  inspectionFee: p.inspectionFee, isAvailable: p.isAvailable, backendStatus: p.backendStatus, createdAt: p.createdAt,
   description: p.description && p.description.length > 220 ? `${p.description.slice(0, 217).trimEnd()}…` : p.description,
 });
 
@@ -211,11 +212,11 @@ export async function getProperties({
   page?: number;
 }) {
   try {
-    const { properties: rows } = await api("/properties", { query: searchQuery(filters, limit, page), revalidate: LIST_TTL });
-    return { properties: mapList(rows).map(toCard) };
+    const { properties: rows, total } = await api("/properties", { query: searchQuery(filters, limit, page), revalidate: LIST_TTL });
+    return { properties: mapList(rows).map(toCard) as any[], total: typeof total === "number" ? total : null };
   } catch (err: any) {
     console.error("getProperties failed:", err.message);
-    return { properties: [] as any[] };
+    return { properties: [] as any[], total: null };
   }
 }
 

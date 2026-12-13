@@ -4,96 +4,129 @@ import { ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
-import { Home } from "lucide-react";
+import { BadgeCheck, Bath, BedDouble, Camera, ChevronLeft, ChevronRight, Home, MapPin, Ruler, Sofa, Sparkles, Star } from "lucide-react";
 import { cn, isCdnImage } from "@/lib/utils";
 import { cdnLoader } from "@/lib/img";
 import LoveButton from "./LoveButton";
 
-const PERIOD: Record<string, string> = { yearly: "Year", annually: "Year", year: "Year", monthly: "Month", month: "Month", weekly: "Week", daily: "Night", nightly: "Night" };
-const BADGE: Record<string, string> = { "for-rent": "For rent", "for-sale": "For sale", "short-let": "Short let" };
+const PERIOD: Record<string, string> = { yearly: "year", annually: "year", year: "year", quarterly: "quarter", monthly: "month", month: "month", weekly: "week", daily: "night", nightly: "night" };
+const LISTED: Record<string, { label: string; tone: string }> = {
+  "for-rent": { label: "For rent", tone: "bg-white/95 text-slate-900" },
+  "for-sale": { label: "For sale", tone: "bg-emerald-500 text-white" },
+  "short-let": { label: "Short let", tone: "bg-violet-500 text-white" },
+};
 
-/** Badge on the photo: "Popular" for listings with many views, otherwise verified / how it's listed. */
-function badgeFor(p: any) {
-  // Paid placements are always labelled (master plan §13: sponsored placements must be labelled).
+/** Paid placements are always labelled (sponsored placements must be labelled); then popularity. */
+function placementFor(p: any): string | null {
   if (p?.sponsored) return "Sponsored";
   if (p?.promotion === "premium") return "Premium";
   if (p?.promotion === "featured" || p?.promotion === "spotlight") return "Featured";
   if (Number(p?.views ?? 0) >= 50) return "Popular";
-  if (p?.isVerified) return "Verified";
-  return BADGE[p?.listedIn] ?? "For rent";
+  return null;
 }
 const naira = (n: number) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
+const isNew = (d?: string | Date) => !!d && Date.now() - new Date(d).getTime() < 7 * 86_400_000;
 
 /**
- * Property card (Figma "Card 3", node 7013:10166): photo carousel with badge, arrows and save button; name and
- * address; short description; beds / baths / size; price with the arrow to open the listing. The whole card links
- * to the listing.
+ * Property card: photo carousel (listing type, placement, verified, save), then price, title, location and the key
+ * facts. The whole card opens the listing; the save button and photo arrows sit above that link.
  */
 export default function PropertyLayout({ property, favourites }: { property: any; favourites?: string[] }) {
   const href = `/property/${property?.slug ?? property?._id}`.toLowerCase();
   const images: string[] = (property?.images ?? []).filter((x: unknown) => typeof x === "string" && x);
-  const per = property?.listedIn === "for-sale" ? null : PERIOD[String(property?.paymentFrequency ?? "").toLowerCase()] ?? (property?.paymentFrequency ? String(property.paymentFrequency) : "Year");
-  const size = property?.floorArea ?? property?.landArea;
-  const location = [property?.address, property?.city].filter(Boolean).join(", ") || [property?.city, property?.state].filter(Boolean).join(", ");
+  const forSale = property?.listedIn === "for-sale";
+  const per = forSale ? null : PERIOD[String(property?.paymentFrequency ?? "").toLowerCase()] ?? (property?.listedIn === "short-let" ? "night" : "year");
+  const size = Number(property?.floorArea ?? property?.landArea) || null;
+  const location = [property?.address, property?.city, property?.state].filter(Boolean).join(", ") || "Nigeria";
+  const listed = LISTED[property?.listedIn] ?? LISTED["for-rent"];
+  const rented = property?.backendStatus === "rented";
+  const rating = Number(property?.averageRating) || 0;
+  const reviews = Number(property?.reviewCount) || 0;
+  const furnished = typeof property?.furnished === "string" && property.furnished && !/^un/i.test(property.furnished) ? property.furnished : null;
+
+  const facts = [
+    { icon: BedDouble, label: `${property?.bedrooms ?? 0} bed${property?.bedrooms === 1 ? "" : "s"}`, show: (property?.bedrooms ?? 0) > 0 },
+    { icon: Bath, label: `${property?.bathrooms ?? 0} bath${property?.bathrooms === 1 ? "" : "s"}`, show: (property?.bathrooms ?? 0) > 0 },
+    { icon: Ruler, label: size ? `${size.toLocaleString("en-NG")} m²` : "", show: !!size },
+    { icon: Sofa, label: furnished ? String(furnished).replace(/[-_]/g, " ") : "", show: !!furnished },
+  ].filter((f) => f.show);
 
   return (
-    <article className="group/card relative flex w-full flex-col gap-4 overflow-hidden rounded-[22px] bg-[#fbfcff] px-2 pb-6 pt-2 shadow-[0px_0px_50px_0px_rgba(94,97,135,0.15)] transition-shadow hover:shadow-[0px_0px_50px_0px_rgba(94,97,135,0.28)]">
-      <ImageSlider images={images} title={property?.title} badge={badgeFor(property)}
-        component={<LoveButton propertyId={property?._id} favourites={favourites} />} />
+    <article className="group/card relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/10">
+      <ImageSlider
+        images={images}
+        title={property?.title}
+        topLeft={
+          <>
+            <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-sm", listed.tone)}>{listed.label}</span>
+            {placementFor(property) && (
+              <span className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm">
+                <Sparkles aria-hidden className="size-3" />{placementFor(property)}
+              </span>
+            )}
+            {!placementFor(property) && isNew(property?.createdAt) && (
+              <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-semibold text-slate-900 shadow-sm">New</span>
+            )}
+          </>
+        }
+        component={<LoveButton propertyId={property?._id} favourites={favourites} className="size-9 shadow-md" />}
+        overlay={rented ? <span className="rounded-full bg-slate-900/85 px-3 py-1.5 text-[11px] font-semibold text-white">{forSale ? "Sold" : "Let"}</span> : null}
+      />
 
-      <div className="flex w-full flex-col gap-5">
-        <div className="flex flex-col gap-2 px-3">
-          <h3 className="truncate text-sm font-semibold capitalize leading-none tracking-[-0.01em] text-[#1c1d38]">
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="flex min-w-0 items-baseline gap-1">
+            <span className="truncate text-lg font-semibold tracking-tight text-slate-900">{naira(property?.price)}</span>
+            {per && <span className="shrink-0 text-[11px] text-slate-500">/ {per}</span>}
+          </p>
+          {reviews > 0 && rating > 0 && (
+            <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-700" aria-label={`Rated ${rating.toFixed(1)} out of 5 from ${reviews} review${reviews === 1 ? "" : "s"}`}>
+              <Star aria-hidden className="size-3.5 fill-amber-400 text-amber-400" />{rating.toFixed(1)}
+              <span className="text-slate-500">({reviews})</span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold capitalize leading-snug text-slate-900">
             {/* The whole card opens the listing (the stretched link sits under the buttons). */}
-            <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{property?.title}</Link>
+            <Link href={href} className="line-clamp-1 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{property?.title || "Property"}</Link>
+            {property?.isVerified && <BadgeCheck aria-label="Verified listing" className="size-4 shrink-0 text-primary" />}
           </h3>
-          <p className="flex min-w-0 items-center gap-1">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/card/map-pin.svg" alt="" width={16} height={16} className="size-4 shrink-0" />
-            <span className="truncate text-[11px] font-medium capitalize leading-none text-[#585b8b]">{location || "Nigeria"}</span>
+          <p className="flex min-w-0 items-center gap-1 text-[11px] text-slate-500">
+            <MapPin aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate capitalize">{location}</span>
           </p>
         </div>
 
-        {property?.description ? (
-          <p className="line-clamp-3 px-3 text-[11px] leading-[1.45] tracking-[-0.02em] text-[#585b8b]">{property.description}</p>
-        ) : null}
+        {(facts.length > 0 || property?.type) && (
+          <ul className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
+            {property?.type && <li className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium capitalize text-blue-700">{String(property.type)}</li>}
+            {facts.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-medium capitalize text-slate-700">
+                <Icon aria-hidden className="size-3.5 text-slate-500" />{label}
+              </li>
+            ))}
+          </ul>
+        )}
 
-        <div className="flex h-5 items-center justify-between gap-2 px-3">
-          <Fact icon="bed" label={`${property?.bedrooms ?? 0} Bed${property?.bedrooms === 1 ? "" : "s"}`} />
-          <Fact icon="bath" label={`${property?.bathrooms ?? 0} Bathroom${property?.bathrooms === 1 ? "" : "s"}`} />
-          <Fact icon="square-meters" label={size ? `${Number(size).toLocaleString("en-NG")} m²` : "—"} />
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[#c7ccf3] px-3 pt-4">
-          <p className="flex min-w-0 items-end gap-0.5 whitespace-nowrap">
-            <span className="truncate text-xl font-semibold leading-none tracking-[-0.02em] text-[#1c1d38]">{naira(property?.price)}</span>
-            {per && <span className="text-[11px] leading-none tracking-[-0.02em] text-[#7276a8]">/{per}</span>}
+        {property?.inspectionFee != null && !forSale && (
+          <p className="text-[10px] text-slate-500">
+            {Number(property.inspectionFee) > 0 ? <>Inspection {naira(property.inspectionFee)}, held until your visit is confirmed</> : "Free inspection"}
           </p>
-          <Link href={href} aria-label={`View ${property?.title ?? "property"}`} tabIndex={-1}
-            className="relative z-10 flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[#2e62ff] transition-transform group-hover/card:translate-x-0.5 hover:bg-[#2552d9]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/card/arrow.svg" alt="" width={24} height={24} className="size-6" />
-          </Link>
-        </div>
+        )}
       </div>
     </article>
   );
 }
 
-function Fact({ icon, label }: { icon: string; label: string }) {
-  return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/icons/card/${icon}.svg`} alt="" width={20} height={20} className="size-5 shrink-0" />
-      <span className="truncate whitespace-nowrap text-[11px] leading-[1.4] tracking-[-0.02em] text-[#585b8b]">{label}</span>
-    </span>
-  );
-}
-
-/** Photo area: 200px, rounded 16px; badge top-left, arrows top-right, save button bottom-right, dots at the bottom. */
-export function ImageSlider({ images = [], component, badge, title }: { images?: string[]; component: ReactElement; badge?: string; title?: string }) {
-  // Only the cover photo is in the page at first; the others are added when someone starts browsing this card
-  // (hovering the photo or using an arrow), so a grid of 20 cards doesn't download 100+ photos up front.
+/**
+ * Photo area (4:3): only the cover loads at first; the rest load when someone starts browsing this card, so a grid of
+ * 20 cards doesn't download 100+ photos up front. Arrows show on hover or keyboard focus.
+ */
+export function ImageSlider({ images = [], component, badge, topLeft, overlay, title }: {
+  images?: string[]; component: ReactElement; badge?: string; topLeft?: ReactElement; overlay?: ReactElement | null; title?: string;
+}) {
   const [all, setAll] = useState(false);
   const shown = all ? images : images.slice(0, 1);
   const [ref, api] = useEmblaCarousel({ loop: images.length > 1 });
@@ -119,49 +152,60 @@ export function ImageSlider({ images = [], component, badge, title }: { images?:
   }, [api, all]);
 
   return (
-    <div className="relative h-[200px] w-full shrink-0 overflow-hidden rounded-2xl bg-[#d3d7f7]" onPointerEnter={() => images.length > 1 && setAll(true)}>
+    <div className="group/photo relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-slate-100" onPointerEnter={() => images.length > 1 && setAll(true)}>
       {images.length ? (
         <div ref={ref} className="size-full overflow-hidden">
           <div className="flex h-full">
             {shown.map((src, i) => (
               <div key={src + i} className="relative h-full min-w-0 flex-[0_0_100%]">
-                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 768px) 100vw, 33vw" loader={isCdnImage(src) ? cdnLoader : undefined} loading="lazy" className="object-cover" />
+                <Image src={src} alt={`${title ?? "Property"} photo ${i + 1}`} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                  loader={isCdnImage(src) ? cdnLoader : undefined} loading="lazy"
+                  className="object-cover text-transparent transition-transform duration-700 group-hover/card:scale-105" />
               </div>
             ))}
           </div>
         </div>
-      ) : <div className="flex size-full items-center justify-center"><Home className="size-8 text-white/80" /></div>}
+      ) : (
+        <div className="flex size-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-slate-100 to-blue-50 text-slate-400">
+          <Home aria-hidden className="size-8" /><span className="text-[10px]">No photos yet</span>
+        </div>
+      )}
 
-      {/* Top: badge + arrows */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between p-2">
-        {badge ? (
-          <span className="flex items-center gap-1 rounded-2xl bg-[#2e62ff] px-2.5 py-2 text-[11px] font-medium capitalize leading-none tracking-[-0.02em] text-[#fcfdfe]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/card/stars.svg" alt="" width={12} height={12} className="size-3" />{badge}
-          </span>
-        ) : <span />}
-        {images.length > 1 && (
-          <span className="pointer-events-auto flex items-center gap-2">
-            {([-1, 1] as const).map((d) => (
-              <button key={d} type="button" onClick={(e) => go(e, d)} aria-label={d < 0 ? "Previous photo" : "Next photo"}
-                className="flex size-7 items-center justify-center rounded-full bg-[#fbfcff] transition-transform hover:scale-105">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/icons/card/${d < 0 ? "chevron-left" : "chevron-right"}.svg`} alt="" width={20} height={20} className="size-5" />
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent" />
 
-      {/* Bottom: photo position + save */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between p-2">
-        {images.length > 1 ? (
-          <span className="flex gap-1 pl-1">
-            {images.slice(0, 6).map((_, i) => <span key={i} className={cn("h-1.5 rounded-full bg-white/70 transition-all", i === Math.min(index, 5) ? "w-4 bg-white" : "w-1.5")} />)}
-          </span>
-        ) : <span />}
+      {/* Top: labels + save */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3">
+        <span className="flex flex-wrap items-center gap-1.5">
+          {topLeft ?? (badge ? <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold text-white">{badge}</span> : null)}
+        </span>
         <span className="pointer-events-auto">{component}</span>
       </div>
+
+      {overlay && <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/40 backdrop-grayscale">{overlay}</div>}
+
+      {/* Arrows: visible on hover or when focused */}
+      {images.length > 1 && (
+        <div className="pointer-events-none absolute inset-y-0 inset-x-2 z-20 flex items-center justify-between">
+          {([-1, 1] as const).map((d) => (
+            <button key={d} type="button" onClick={(e) => go(e, d)} aria-label={d < 0 ? "Previous photo" : "Next photo"}
+              className="pointer-events-auto flex size-8 items-center justify-center rounded-full bg-white/95 text-slate-800 opacity-0 shadow-md transition-all hover:scale-105 focus-visible:opacity-100 group-hover/photo:opacity-100 [@media(hover:none)]:opacity-100">
+              {d < 0 ? <ChevronLeft aria-hidden className="size-4" /> : <ChevronRight aria-hidden className="size-4" />}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Bottom: photo position + count */}
+      {images.length > 1 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between p-3">
+          <span className="flex gap-1">
+            {images.slice(0, 6).map((_, i) => <span key={i} className={cn("h-1.5 rounded-full bg-white/60 transition-all", i === Math.min(index, 5) ? "w-4 bg-white" : "w-1.5")} />)}
+          </span>
+          <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white">
+            <Camera aria-hidden className="size-3" />{images.length}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

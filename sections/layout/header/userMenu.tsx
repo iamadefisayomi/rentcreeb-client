@@ -1,7 +1,8 @@
 "use client";
 
 import { memo } from "react";
-import { LoaderCircle, LogOut, Settings } from "lucide-react";
+import { BadgeCheck, LayoutDashboard, LifeBuoy, LoaderCircle, LogOut, MessageSquare, Settings, type LucideIcon } from "lucide-react";
+import { roleLabel } from "@/lib/roles";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,6 +26,13 @@ export const NoUser = memo(() => (
 ));
 NoUser.displayName = "NoUser";
 
+const QUICK_LINKS: { label: string; href: string; icon: LucideIcon }[] = [
+  { label: "Dashboard", href: Routes.dashboard.home, icon: LayoutDashboard },
+  { label: "Messages", href: Routes.dashboard.engagement.message, icon: MessageSquare },
+  { label: "Verification", href: Routes.dashboard["account management"].verification, icon: BadgeCheck },
+  { label: "Help & contact", href: Routes.contact, icon: LifeBuoy },
+];
+
 // Main UserMenu component
 const UserMenu = memo(() => {
 
@@ -42,7 +50,7 @@ const UserMenu = memo(() => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Avatar className="w-10 h-10 border-2 border-muted p-[1px] cursor-pointer ">
+        <Avatar role="button" tabIndex={0} aria-label="Account menu" className="w-10 h-10 border-2 border-muted p-[1px] cursor-pointer ">
           <AvatarImage
             src={user.image || ""}
             className="w-full h-full object-cover rounded-full"
@@ -59,7 +67,9 @@ const UserMenu = memo(() => {
           </Avatar>
           <div className="flex flex-col gap-2 w-full">
             <div>
-              <p className="text-xs capitalize">{user.name || "Guest"}</p>
+              <p className="flex items-center gap-2 text-xs capitalize">{user.name || "Guest"}
+                {roleLabel(user.role) && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium normal-case text-primary">{roleLabel(user.role)}</span>}
+              </p>
               <p className="text-muted-foreground text-[11px] lowercase">{user.email}</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -84,8 +94,15 @@ const UserMenu = memo(() => {
             </div>
           </div>
         </div>
+        <nav aria-label="Account shortcuts" className="grid grid-cols-2 gap-1 border-t p-2">
+          {QUICK_LINKS.map(({ label, href, icon: Icon }) => (
+            <Link key={href} href={href} className="flex items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-medium text-slate-700 hover:bg-muted hover:text-primary">
+              <Icon aria-hidden className="size-4 text-primary" /> {label}
+            </Link>
+          ))}
+        </nav>
         <div className="w-full flex items-center justify-center border-t p-4 bg-muted rounded-b-md">
-          <p className="text-[10px] text-muted-foreground">RentCreeb &copy; 2025 All Rights Reserved.</p>
+          <p className="text-[10px] text-muted-foreground">RentCreeb &copy; {new Date().getFullYear()} All Rights Reserved.</p>
         </div>
       </PopoverContent>
     </Popover>

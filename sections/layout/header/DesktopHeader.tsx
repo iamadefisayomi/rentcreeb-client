@@ -55,7 +55,9 @@ export function DesktopNavigation() {
     <NavigationMenu viewport={false}>
       <NavigationMenuList>
         {visibleNav.map((item) => {
-          const isActive = pathname === item.href;
+          const isActive = item.menu
+            ? Object.values(item.menu).some((m) => pathname === m.href || pathname.startsWith(`${m.href}/`))
+            : pathname === item.href || (item.href !== "/" && !!item.href && pathname.startsWith(`${item.href}/`));
 
           return (
             <NavigationMenuItem key={item.title}>

@@ -1,11 +1,19 @@
 import * as yup from 'yup'
 
+/** Topics on the contact form (sent as the email subject so the team can triage). */
+export const CONTACT_TOPICS = ["General question", "Payments & refunds", "Listings & inspections", "RentKeepa", "My account", "Partnerships", "Press"] as const;
+
 export const contactFormSchema = yup.object({
-    name: yup.string().required('Name is required'),
-    message: yup.string().required('Your message is required'),
+    name: yup.string().trim().required('Name is required'),
+    message: yup.string().trim().min(10, 'Please tell us a little more (at least 10 characters)').max(5000, 'Please keep it under 5,000 characters').required('Your message is required'),
+    topic: yup.string().oneOf([...CONTACT_TOPICS]).required(),
     email: yup.string().email('Invalid email format').required('Email is required'),
     desiredDate: yup.string().optional(),
-    desiredTime: yup.string().optional()
+    desiredTime: yup.string().optional(),
+    phone: yup.string().trim().max(30, 'That number looks too long').optional().test('callback-phone', 'Add a phone number so we can call you back', function (v) {
+        const { desiredDate, desiredTime } = this.parent as { desiredDate?: string; desiredTime?: string };
+        return !(desiredDate || desiredTime) || !!v;
+    }),
 });
 
 

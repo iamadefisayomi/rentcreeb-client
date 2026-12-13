@@ -3,7 +3,8 @@ import DesktopHeader from "./DesktopHeader";
 import MobileHeader from "./MobileHeader";
 
 export default function Header() {
-  const deviceType = useResponsive();
+  // The full top menu needs about 1100px; below that (tablets too) the compact header is used.
+  const deviceType = useResponsive(1100);
 
   if (deviceType === null) return null;
 

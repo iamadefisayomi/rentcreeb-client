@@ -2,16 +2,16 @@
 
 import { useSyncExternalStore } from "react";
 
-const getSnapshot = () => (window.matchMedia("(max-width: 768px)").matches ? "mobile" : "desktop");
-
-export default function useResponsive(): "mobile" | "desktop" {
+/** "mobile" at or below `maxMobile` px (default 768), else "desktop". SSR assumes desktop. */
+export default function useResponsive(maxMobile = 768): "mobile" | "desktop" {
+  const query = `(max-width: ${maxMobile}px)`;
   return useSyncExternalStore(
     (callback) => {
-      const mediaQuery = window.matchMedia("(max-width: 768px)");
+      const mediaQuery = window.matchMedia(query);
       mediaQuery.addEventListener("change", callback);
       return () => mediaQuery.removeEventListener("change", callback);
     },
-    getSnapshot,
-    () => "desktop" // Default value for SSR
+    () => (window.matchMedia(query).matches ? "mobile" : "desktop"),
+    () => "desktop",
   );
 }

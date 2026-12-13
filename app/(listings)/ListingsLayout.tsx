@@ -1,140 +1,92 @@
 "use client";
 
-import { _myPropertySort } from "@/_data/_propertyDefault";
-import LayoutWithImageHeader from "@/components/layoutWithImageHeader";
-import { ShowToolTip } from "@/components/showTooTip";
-import { cn } from "@/lib/utils";
-import PropertyNotFound from "@/sections/listings/propertyNotFound";
+import { ReactNode, useTransition } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { MessageCircleQuestion } from "lucide-react";
+import BaseLayout from "@/sections/layout";
 import HomeFilterForm from "@/sections/SearchForms/HomeFilterForm";
 import { HomeSearchBox } from "@/sections/SearchForms/HomeSearchBox";
-import { Grid2X2, List } from "lucide-react";
-import { ReactNode } from "react";
-import { motion } from "framer-motion";
-import usePageSettings from "@/contexts/usePageSettings";
+import Routes from "@/Routes";
 import SortProperties from "./SortPropertyDropdown";
-import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, useTransition } from "react";
 
-export default function ListingsLayout({
-  children,
-  bgImage,
-  className,
-}: {
-  children: ReactNode;
-  bgImage?: string;
-  className?: string;
-}) {
-  const { pageViewStyle } = usePageSettings();
+const TABS = [
+  { href: Routes.rent, title: "Homes for rent", body: "Verified rentals with the full cost to move in. Book an inspection safely: your fee is held until the visit is confirmed." },
+  { href: Routes.buy, title: "Homes for sale", body: "Houses, apartments and land for sale from verified agents and owners." },
+  { href: "/short-let", title: "Short lets", body: "Furnished homes for nightly, weekly and monthly stays." },
+];
+
+/** Shared shell of /for-rent, /for-sale and /short-let: header with search, filters on the left, results on the right. */
+export default function ListingsLayout({ children }: { children: ReactNode; bgImage?: string; className?: string }) {
+  const pathname = usePathname() ?? "";
+  const current = TABS.find((t) => pathname.startsWith(t.href)) ?? TABS[0];
 
   return (
-    <LayoutWithImageHeader
-      bgImage={bgImage || "/for-rent.svg"}
-      className={className}
-      component={
-        <div className="p-4 w-full flex items-center justify-center absolute top-52 md:relative z-20 md:top-0">
-          <HomeSearchBox />
-        </div>
-      }
-    >
-      <div className={cn("w-full flex flex-col mx-auto gap-4", pageViewStyle === "list" && "max-w-8xl")}>
-        {pageViewStyle === "list" && <PageViewStyleAndSort />}
-
-        <div className="w-full flex-grow">
-          <div className="py-32 md:hidden flex" />
-          <div className="w-full mx-auto flex items-start pb-10 gap-4">
-            <div className="w-full hidden flex-col items-start max-w-xs md:flex flex-grow ">
-              <HomeFilterForm />
-              <PropertyNotFound />
+    <BaseLayout>
+      <div className="w-full bg-slate-50">
+        <section className="relative w-full overflow-hidden bg-gradient-to-b from-slate-950 to-slate-900 px-4 pb-6 pt-8 md:pb-8 md:pt-10">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-primary/25 blur-3xl" />
+          <div className="relative mx-auto flex w-full max-w-8xl flex-col gap-5">
+            <div>
+              <div className="flex max-w-2xl flex-col gap-1.5">
+                <h1 className="text-2xl font-semibold text-white md:text-3xl">{current.title}</h1>
+                <p className="text-xs leading-relaxed text-slate-400">{current.body}</p>
+              </div>
             </div>
-
-            <div className="w-full flex flex-col gap-4">
-              {pageViewStyle === "grid" && <PageViewStyleAndSort />}
-
-              {children}
-
+            <div className="w-full">
+              <HomeSearchBox />
             </div>
           </div>
+        </section>
+
+        <div className="mx-auto flex w-full max-w-8xl items-start gap-6 px-4 py-6 md:py-8">
+          <aside aria-label="Filters" className="sticky top-20 hidden max-h-[calc(100vh-6rem)] w-64 shrink-0 flex-col gap-4 overflow-y-auto rounded-3xl md:flex lg:w-72">
+            <div className="overflow-hidden rounded-3xl">
+              <HomeFilterForm />
+            </div>
+            <div className="flex flex-col gap-2 rounded-3xl border bg-white p-5">
+              <MessageCircleQuestion aria-hidden className="size-6 text-primary" />
+              <h2 className="text-sm font-semibold text-slate-900">Can&apos;t find the right home?</h2>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">Tell us what you need and where, and we&apos;ll help you look.</p>
+              <Link href={Routes.contact} className="mt-1 text-[11px] font-medium text-primary underline underline-offset-2">Tell us what you&apos;re looking for</Link>
+            </div>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-4">{children}</div>
         </div>
       </div>
-    </LayoutWithImageHeader>
+    </BaseLayout>
   );
 }
 
-const PageViewStyleAndSort = () => {
-  const { pageViewStyle, setPageViewStyle } = usePageSettings();
+/** Results bar: how many homes match, and the sort order (kept in the URL). */
+export function ListingToolbar({ total, shown }: { total: number | null; shown: number }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const sortBy = searchParams.get("sortBy") || "newest";
+  const filters = [...searchParams.keys()].filter((k) => !["sortBy", "page", "limit"].includes(k)).length;
 
-  // ✅ Get current sort from URL or default
-  const defaultSort = searchParams.get("sortBy") || "newest";
-  const [sortBy, setSortBy] = useState(defaultSort);
-
-  // ✅ Update URL query whenever sort changes
-  useEffect(() => {
+  const setSort = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("sortBy", sortBy);
-
-    startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`);
-    });
-  }, [sortBy]);
-
-  const buttonVariants = {
-    inactive: { scale: 1, backgroundColor: "rgba(0,0,0,0)" },
-    active: { scale: 1.05, backgroundColor: "rgba(59,130,246,0.1)" },
+    params.set("sortBy", value);
+    startTransition(() => router.replace(`${pathname}?${params.toString()}`, { scroll: false }));
   };
 
+  const count = total ?? shown;
   return (
-    <div className="w-full grid gap-2 grid-cols-2">
-      {/* View Style Buttons */}
-      <div className="flex items-center gap-4 py-3">
-        <ShowToolTip title="Grid view">
-          <motion.button
-            aria-label="Grid view"
-            aria-pressed={pageViewStyle === "grid"}
-            onClick={() => setPageViewStyle("grid")}
-            className={cn(
-              "px-2 py-1 rounded-sm text-muted-foreground transition-colors border-2 border-blue-100",
-              pageViewStyle === "grid" && "text-primary"
-            )}
-            initial="inactive"
-            animate={pageViewStyle === "grid" ? "active" : "inactive"}
-            variants={buttonVariants}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          >
-            <Grid2X2 className="w-5" />
-          </motion.button>
-        </ShowToolTip>
-
-        <ShowToolTip title="List view">
-          <motion.button
-            aria-label="List view"
-            aria-pressed={pageViewStyle === "list"}
-            onClick={() => setPageViewStyle("list")}
-            className={cn(
-              "px-2 py-1 rounded-sm text-muted-foreground transition-colors border-2 border-blue-100",
-              pageViewStyle === "list" && "text-primary"
-            )}
-            initial="inactive"
-            animate={pageViewStyle === "list" ? "active" : "inactive"}
-            variants={buttonVariants}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          >
-            <List className="w-5" />
-          </motion.button>
-        </ShowToolTip>
-      </div>
-
-      {/* Sort Dropdown */}
-      <div className="flex items-center justify-end">
-        <SortProperties
-          currentSort={sortBy}
-          onSortChange={setSortBy}
-          isPending={isPending}
-        />
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-slate-600" aria-live="polite">
+        <span className="text-sm font-semibold text-slate-900">{count.toLocaleString("en-NG")}</span> {count === 1 ? "home" : "homes"}
+        {filters > 0 && (
+          <>
+            {" "}match your search ·{" "}
+            <Link href={pathname ?? "/"} className="text-primary underline underline-offset-2">Clear filters</Link>
+          </>
+        )}
+      </p>
+      <SortProperties currentSort={sortBy} onSortChange={setSort} isPending={isPending} />
     </div>
   );
-};
+}

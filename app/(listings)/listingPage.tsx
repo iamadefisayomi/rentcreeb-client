@@ -18,10 +18,10 @@ export async function ListingPage({ listedIn, searchParams }: ListingsProps & { 
   ) as Partial<SearchPropertySchemaType>;
 
   // Independent requests: run them together instead of one after the other.
-  const [favs, { properties }] = await Promise.all([
+  const [favs, { properties, total }] = await Promise.all([
     getUserFavourites().then((r) => r.data ?? []),
     getProperties({ filters: { ...filters, listedIn }, page, limit }),
   ]);
 
-  return <ClientListProperties initialProperties={properties} initialPage={page} favs={favs} limit={limit} />;
+  return <ClientListProperties initialProperties={properties} initialPage={page} favs={favs} limit={limit} total={total} />;
 }
