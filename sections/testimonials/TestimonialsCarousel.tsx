@@ -39,9 +39,8 @@ export default function TestimonialsCarousel ({ items }: { items: TestimonialIte
     };
   }, [api]);
 
-  const plugin = React.useRef(
-    Autoplay({ delay: 2000, stopOnInteraction: true })
-  );
+  // Created once; state (not a ref) so it can be read while rendering.
+  const [plugin] = React.useState(() => Autoplay({ delay: 2000, stopOnInteraction: true }));
 
   const handleSetActive = (index: number) => api?.scrollTo(index);
 
@@ -58,10 +57,10 @@ export default function TestimonialsCarousel ({ items }: { items: TestimonialIte
             </div>
     
             <Carousel
-              plugins={[plugin.current]}
+              plugins={[plugin]}
               className="w-full"
-              onMouseEnter={plugin.current.stop}
-              onMouseLeave={plugin.current.reset}
+              onMouseEnter={plugin.stop}
+              onMouseLeave={plugin.reset}
               opts={{loop: true}}
               setApi={setApi} // Set the API using the setApi function
             >

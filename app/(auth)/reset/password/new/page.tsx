@@ -60,7 +60,7 @@ export default function NewPasswordPage() {
               <div className="flex flex-col items-center gap-2 text-center">
                 <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary"><Lock className="size-6" /></span>
                 <h1 className="text-2xl font-semibold text-slate-800">Choose a new password</h1>
-                <p className="text-xs text-muted-foreground">Pick a strong password you don't use anywhere else.</p>
+                <p className="text-xs text-muted-foreground">Pick a strong password you don&apos;t use anywhere else.</p>
               </div>
 
               {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
@@ -98,7 +98,7 @@ export default function NewPasswordPage() {
             <div className="flex flex-col items-center gap-3 text-center">
               <span className="flex size-14 items-center justify-center rounded-full bg-amber-50 text-amber-600"><Hourglass className="size-6" /></span>
               <h1 className="text-2xl font-semibold text-slate-800">This link has expired</h1>
-              <p className="text-xs text-muted-foreground">Reset links work once and only for 1 hour. Request a new one and we'll email it to you straight away.</p>
+              <p className="text-xs text-muted-foreground">Reset links work once and only for 1 hour. Request a new one and we&apos;ll email it to you straight away.</p>
               <Button asChild className="mt-2 h-11 w-full text-xs"><Link href="/reset/password">Request a new link</Link></Button>
               <Button asChild variant="outline" className="h-11 w-full text-xs"><Link href={Routes.login}>Back to sign in</Link></Button>
             </div>

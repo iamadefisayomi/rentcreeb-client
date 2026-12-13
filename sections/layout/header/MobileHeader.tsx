@@ -279,7 +279,7 @@ export default function MobileHeader() {
   );
 }
 
-export function DashboardNav({ setOpen }: { setOpen: Function }) {
+export function DashboardNav({ setOpen }: { setOpen: (open: boolean) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth();

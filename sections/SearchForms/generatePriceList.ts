@@ -25,8 +25,8 @@ export const generatePriceList = (): { value: number; label: string }[] => {
   ];
 
   ranges.forEach(({ max, step }) => {
-    let lastPrice = prices[prices.length - 1].value;
-    let start = lastPrice === 0 ? 100_000 : lastPrice + step;
+    const lastPrice = prices[prices.length - 1].value;
+    const start = lastPrice === 0 ? 100_000 : lastPrice + step;
 
     for (let price = start; price <= max; price += step) {
       addPrice(price);

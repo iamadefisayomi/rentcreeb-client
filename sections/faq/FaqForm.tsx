@@ -31,7 +31,7 @@ export default function FaqForm () {
     return (
         <Form {...form}>
             <form  onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col items-start gap-2 md:gap-4 sm:max-w-sm md:max-w-xs shadow-[4px_3px_44px_3px_rgba(0,_0,_0,_0.1)]  w-full border rounded-2xl px-3 md:p-10 py-8 bg-white">
-                <h2 className='text-md text-slate-800 font-bold text-center w-full p-0 -mb-2'>Didn't find any answer?</h2>
+                <h2 className='text-md text-slate-800 font-bold text-center w-full p-0 -mb-2'>Didn&apos;t find any answer?</h2>
                 <FormField
                     control={form.control}
                     name="name"

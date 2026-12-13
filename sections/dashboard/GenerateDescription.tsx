@@ -39,7 +39,7 @@ export default function GenerateDescription({ description, property, className, 
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />Write the description with AI</AlertDialogTitle>
           <AlertDialogDescription className="text-[11px]">
-            We use the details you've entered (type, rooms, location, amenities, price). Add anything else worth mentioning below. Always check the result before publishing.
+            We use the details you&apos;ve entered (type, rooms, location, amenities, price). Add anything else worth mentioning below. Always check the result before publishing.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

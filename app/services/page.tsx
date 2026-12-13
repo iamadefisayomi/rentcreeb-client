@@ -404,7 +404,7 @@ function RentKeepaSpotlight() {
 
         <Reveal direction="fade">
           <p className="text-[10px] leading-relaxed text-slate-500">
-            RentCreeb is not a lender. Savings and any financing are provided with licensed financial partners under their own terms; financing is optional, subject to availability, eligibility and the partner's approval, and is never guaranteed.
+            RentCreeb is not a lender. Savings and any financing are provided with licensed financial partners under their own terms; financing is optional, subject to availability, eligibility and the partner&apos;s approval, and is never guaranteed.
           </p>
         </Reveal>
       </div>

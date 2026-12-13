@@ -1,0 +1,32 @@
+# Website CI: lint, production build (which type-checks) and a dependency audit on every push and pull request.
+name: website-ci
+on:
+  push:
+    branches: [main, rentcreeb-initial]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: website-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      # Public production API: the build pre-renders pages that read site settings; it falls back to defaults if unreachable.
+      RENTCREEB_API_URL: https://rentcreeb-backend-v1.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint (errors fail, warnings reported)
+        run: npm run lint -- --quiet
+      - name: Production build
+        run: npm run build
+      - name: Dependency audit (critical blocks the build)
+        run: npm audit --omit=dev --audit-level=critical

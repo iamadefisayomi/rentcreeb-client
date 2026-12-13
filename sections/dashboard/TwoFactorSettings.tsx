@@ -77,7 +77,7 @@ export default function TwoFactorSettings({ initial }: { initial: TwoFactorStatu
                 })}
               </div>
             </>
-          ) : <p className="text-[11px] text-slate-700">We'll send a code to confirm it's you. After this, signing in only needs your password.</p>}
+          ) : <p className="text-[11px] text-slate-700">We&apos;ll send a code to confirm it&apos;s you. After this, signing in only needs your password.</p>}
           <div className="flex gap-2">
             <Button className="h-9 text-[11px]" loading={busy} disabled={mode === "enable" && !st.methods[method].available} onClick={send}>Send code</Button>
             <Button variant="ghost" className="h-9 text-[11px]" onClick={reset}>Cancel</Button>

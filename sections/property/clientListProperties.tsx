@@ -110,7 +110,7 @@ export default function ClientListProperties({
         </div>
         <h2 className="text-2xl font-bold text-foreground">No properties found</h2>
         <p className="text-muted-foreground mt-2 max-w-md">
-          We couldn't find any listings matching your current filters. Try adjusting your price range or location.
+          We couldn&apos;t find any listings matching your current filters. Try adjusting your price range or location.
         </p>
         <Button 
           variant="outline" 

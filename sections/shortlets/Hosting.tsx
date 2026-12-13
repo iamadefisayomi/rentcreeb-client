@@ -213,7 +213,7 @@ function CalendarDialog({ listing, onClose }: { listing: any; onClose: () => voi
           })}
           {!days && <p className="col-span-7 py-8 text-center text-xs text-muted-foreground">Loading…</p>}
         </div>
-        <p className="text-[10px] text-muted-foreground">Tap nights to select them. Booked nights can't be changed; grey nights are blocked.</p>
+        <p className="text-[10px] text-muted-foreground">Tap nights to select them. Booked nights can&apos;t be changed; grey nights are blocked.</p>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button variant="outline" className="h-8 text-[11px]" disabled={!sel.size} loading={busy} onClick={() => apply(false)}>Block {sel.size || ""}</Button>
           <Button variant="outline" className="h-8 text-[11px]" disabled={!sel.size} loading={busy} onClick={() => apply(true)}>Open (normal price)</Button>

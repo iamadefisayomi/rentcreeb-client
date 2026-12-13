@@ -35,7 +35,7 @@ export default function AccountInformation ({title, user}: {title: string, user:
     const lastName = lastNameParts.join(" ");
     const form = useForm<yup.InferType<typeof accountInformationSchema>>({
         resolver: yupResolver(accountInformationSchema),
-        defaultValues: {firstName, lastName: lastName, email: user?.email!, phone: user?.phone, whatsapp: user?.whatsapp, username: user?.username, gender: user?.gender || '' }
+        defaultValues: {firstName, lastName: lastName, email: user?.email ?? '', phone: user?.phone, whatsapp: user?.whatsapp, username: user?.username, gender: user?.gender || '' }
       })
     const watchedValues = useWatch({ control: form.control });
     const [dataChanged, setDataChanged] = useState(false)

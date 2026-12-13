@@ -269,7 +269,7 @@ function CancelDialog({ open, onClose, plan }: { open: boolean; onClose: () => v
       <DialogContent className="max-w-md rounded-2xl">
         <DialogHeader><DialogTitle className="text-base">Cancel rent goal?</DialogTitle>
           <DialogDescription className="text-xs">
-            {saved > 0 ? <>You've already saved <b className="text-slate-800">{naira(saved)}</b> toward this goal. </> : null}
+            {saved > 0 ? <>You&apos;ve already saved <b className="text-slate-800">{naira(saved)}</b> toward this goal. </> : null}
             Cancelling stops your savings plan and removes this goal from your active RentKeepa plans.{saved > 0 ? " Your savings will not be lost." : ""} There is no cancellation fee.
           </DialogDescription></DialogHeader>
         <div className="flex flex-col gap-2">

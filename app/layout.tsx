@@ -15,10 +15,10 @@ import { getSiteConfig } from "@/lib/siteConfig";
 
 const poppins = Poppins({ subsets: ["latin"], weight: ['100', '200', "300", '400', '500', '600', '700', '800', '900'] });
  
+// Zoom stays enabled: blocking pinch-zoom fails WCAG 1.4.4 (resize text) for people with low vision.
 export const viewport: Viewport = {
-  maximumScale: 1,
-  userScalable: false,
-  minimumScale: 1,
+  width: "device-width",
+  initialScale: 1,
 }
  
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: '%s | RentCreeb® - Your Trusted Home Rental Partner',
     default: 'RentCreeb® - Find Your Perfect Home',
   },
-  manifest: "../manifest.json",
+  metadataBase: new URL("https://www.rentcreeb.com"),
   description: 'RentCreeb® is your trusted platform for finding and renting homes. Explore a wide range of properties tailored to your needs. Secure, easy, and fast house renting.',
   keywords: 'house renting, home rental, RentCreeb, property rental, apartment renting, find homes, secure renting, trusted rental service',
   authors: [{ name: 'RentCreeb® Team', url: 'https://www.rentcreeb.com' }],
@@ -37,12 +37,20 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://www.rentcreeb.com/og-image.jpg',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'RentCreeb® - Find Your Perfect Home',
       },
     ],
+    siteName: 'RentCreeb',
+    locale: 'en_NG',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'RentCreeb® - Find Your Perfect Home',
+    description: 'Verified homes, secure payments and tools for renting in Nigeria.',
+    images: ['/og-image.jpg'],
   },
 };
 

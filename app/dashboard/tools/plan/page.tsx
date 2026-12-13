@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const { data: user } = await getCurrentUser();
   if (!user) redirect(Routes.login);
   const tabs = audiencesFor((user as any).backendRole);
-  if (!tabs.length) return <p className="rounded-2xl border bg-white p-5 text-xs text-muted-foreground">Renting on RentCreeb is free, so there's no plan to manage.</p>;
+  if (!tabs.length) return <p className="rounded-2xl border bg-white p-5 text-xs text-muted-foreground">Renting on RentCreeb is free, so there&apos;s no plan to manage.</p>;
   const audience = (tabs.includes(sp.audience as Audience) ? sp.audience : tabs[0]) as Audience;
 
   // Back from Paystack: confirm first so the page shows the new plan straight away.

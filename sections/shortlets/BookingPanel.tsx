@@ -51,7 +51,7 @@ export default function BookingPanel({ propertyId, nightlyKobo, maxGuests, minNi
     <div className="flex flex-col items-center gap-2 rounded-2xl border bg-white p-6 text-center">
       <CheckCircle2 className="size-10 text-emerald-600" />
       <p className="text-sm font-semibold text-slate-800">Request sent ({sent})</p>
-      <p className="text-xs text-muted-foreground">The host will accept or decline soon. You'll only pay once they accept. Track it in My stays.</p>
+      <p className="text-xs text-muted-foreground">The host will accept or decline soon. You&apos;ll only pay once they accept. Track it in My stays.</p>
       <Button className="mt-2 h-10 w-full text-xs" onClick={() => router.push("/dashboard/engagement/stays")}>Go to My stays</Button>
     </div>
   );

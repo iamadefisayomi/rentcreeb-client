@@ -37,7 +37,7 @@ export default function MyStays({ stays, error, justPaid }: { stays: StayBooking
         <div><h1 className="text-2xl font-semibold text-slate-800">My stays</h1><p className="text-xs text-muted-foreground">Your shortlet bookings, check-in details and receipts.</p></div>
         <Button asChild variant="outline" className="h-9 text-xs"><Link href="/stays">Find a place to stay</Link></Button>
       </div>
-      {justPaid && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Payment received. Your booking is confirmed as soon as Paystack tells us (usually seconds). You'll get a notification.</p>}
+      {justPaid && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Payment received. Your booking is confirmed as soon as Paystack tells us (usually seconds). You&apos;ll get a notification.</p>}
       {error && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
       {!error && !stays.length && (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-white p-10 text-center">
@@ -108,7 +108,7 @@ function StayDialog({ id, onClose }: { id: string; onClose: () => void }) {
               <div><p className="text-[10px] uppercase text-muted-foreground">Check-out</p><p className="font-medium">{fmtDay(b.checkOut)}, by {b.policy?.checkOutTime}</p></div>
             </div>
 
-            {b.status === "pending_host" && <p className="rounded-lg bg-amber-50 p-2 text-amber-800">Waiting for the host to accept{b.requestExpiresAt ? ` (by ${new Date(b.requestExpiresAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })})` : ""}. You haven't been charged.</p>}
+            {b.status === "pending_host" && <p className="rounded-lg bg-amber-50 p-2 text-amber-800">Waiting for the host to accept{b.requestExpiresAt ? ` (by ${new Date(b.requestExpiresAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })})` : ""}. You haven&apos;t been charged.</p>}
             {b.status === "awaiting_payment" && (
               <div className="flex flex-col gap-2 rounded-lg bg-amber-50 p-3 text-amber-900">
                 <p>Pay {naira(b.totalKobo)} to confirm{b.holdExpiresAt ? ` before ${new Date(b.holdExpiresAt).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}` : ""}, or the dates are released.</p>
@@ -140,7 +140,7 @@ function StayDialog({ id, onClose }: { id: string; onClose: () => void }) {
             {/* Actions */}
             <div className="flex flex-wrap gap-2">
               {b.conversationId && <Button asChild variant="outline" className="h-9 text-xs"><Link href={`/dashboard/engagement/message/${b.conversationId}`}><MessageSquare className="mr-1 size-3.5" />Message host</Link></Button>}
-              {b.status === "confirmed" && b.checkinStatus === "not_checked_in" && b.checkIn <= today && <Button className="h-9 text-xs" loading={pending} onClick={() => run(() => checkInStay(id))}><LogIn className="mr-1 size-3.5" />I've arrived</Button>}
+              {b.status === "confirmed" && b.checkinStatus === "not_checked_in" && b.checkIn <= today && <Button className="h-9 text-xs" loading={pending} onClick={() => run(() => checkInStay(id))}><LogIn className="mr-1 size-3.5" />I&apos;ve arrived</Button>}
               {b.status === "confirmed" && b.checkinStatus === "checked_in" && <Button variant="outline" className="h-9 text-xs" loading={pending} onClick={() => run(() => checkOutStay(id))}><LogOut className="mr-1 size-3.5" />Check out</Button>}
               {b.status === "confirmed" && <Button variant="outline" className="h-9 text-xs" onClick={() => setMode("report")}><AlertTriangle className="mr-1 size-3.5" />Report a problem</Button>}
               {b.status === "completed" && !d.review && <Button className="h-9 text-xs" onClick={() => setMode("review")}><Star className="mr-1 size-3.5" />Review your stay</Button>}
@@ -162,7 +162,7 @@ function CancelBox({ p, paid, pending, onConfirm, onBack }: { p: any; paid: bool
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50/50 p-3">
       <p className="font-semibold text-slate-800">Cancel this booking?</p>
-      {paid ? <p>You'll get <b>{naira(p.refundKobo)}</b> back to your card or bank (5–10 working days). {p.note}</p> : <p>You haven't paid, so nothing is charged.</p>}
+      {paid ? <p>You&apos;ll get <b>{naira(p.refundKobo)}</b> back to your card or bank (5–10 working days). {p.note}</p> : <p>You haven&apos;t paid, so nothing is charged.</p>}
       <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2} placeholder="Reason (optional)" className="rounded-lg border bg-white p-2 outline-none" />
       <div className="flex gap-2"><Button variant="destructive" className="h-9 text-xs" loading={pending} onClick={() => onConfirm(reason.trim() || undefined)}>Yes, cancel</Button><Button variant="ghost" className="h-9 text-xs" onClick={onBack}>Keep booking</Button></div>
     </div>
@@ -173,11 +173,11 @@ function ReportBox({ pending, onSend, onBack }: { pending: boolean; onSend: (iss
   const [msg, setMsg] = useState("");
   return (
     <div className="flex flex-col gap-2 rounded-xl border p-3">
-      <p className="font-semibold text-slate-800">What's wrong?</p>
+      <p className="font-semibold text-slate-800">What&apos;s wrong?</p>
       <select value={issue} onChange={(e) => setIssue(e.target.value)} className="rounded-lg border p-2 outline-none">{ISSUES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       {issue === "safety" && <p className="rounded-lg bg-red-50 p-2 text-red-700">If anyone is in danger, call 112 first.</p>}
       <textarea value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={2000} rows={3} placeholder="Tell us what happened" className="rounded-lg border p-2 outline-none" />
-      <p className="text-[10px] text-muted-foreground">The host's payout is paused until RentCreeb Support looks at your report.</p>
+      <p className="text-[10px] text-muted-foreground">The host&apos;s payout is paused until RentCreeb Support looks at your report.</p>
       <div className="flex gap-2"><Button className="h-9 text-xs" disabled={msg.trim().length < 5} loading={pending} onClick={() => onSend(issue, msg.trim())}>Send report</Button><Button variant="ghost" className="h-9 text-xs" onClick={onBack}>Back</Button></div>
     </div>
   );

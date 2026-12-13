@@ -64,7 +64,7 @@ export default function ChatIdWindow({ chatId, initial }: { chatId: string; init
   const keepOffset = useRef<number | null>(null); // keep the reading position when older messages are added on top
   const stick = useRef(true); // follow new messages only when the user is at the bottom
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mountedAt = useRef(Date.now()); // only messages newer than this get the entrance animation
+  const [mountedAt] = useState(() => Date.now()); // only messages newer than this get the entrance animation
   const { setAlert } = useAlert();
   const [viewer, setViewer] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -262,7 +262,7 @@ export default function ChatIdWindow({ chatId, initial }: { chatId: string; init
             const label = !prev || !day.isSame(dayjs(prev.createdAt), 'day');
             const first = !joins(prev, m);
             const last = !joins(m, next);
-            const fresh = new Date(m.createdAt as Date).getTime() > mountedAt.current - 1000;
+            const fresh = new Date(m.createdAt as Date).getTime() > mountedAt - 1000;
 
             const legacy = !m.attachment && isUrl(m.content) && m.messageType === 'image';
             const photo = m.preview ?? (m.attachment?.type.startsWith('image/') ? m.attachmentUrl : legacy ? String(m.content) : null);

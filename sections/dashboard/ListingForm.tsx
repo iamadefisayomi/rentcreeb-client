@@ -512,7 +512,7 @@ export default function ListingForm({ listing }: { listing?: any }) {
                 </li>
               ))}
             </ul>
-            <p className="flex gap-2 rounded-xl bg-primary/5 p-3 text-[11px] text-slate-700"><Info className="size-4 shrink-0 text-primary" /><span><b>Listing review:</b> every listing is checked within 24 hours before it goes live. You'll get a notification once it's approved.</span></p>
+            <p className="flex gap-2 rounded-xl bg-primary/5 p-3 text-[11px] text-slate-700"><Info className="size-4 shrink-0 text-primary" /><span><b>Listing review:</b> every listing is checked within 24 hours before it goes live. You&apos;ll get a notification once it&apos;s approved.</span></p>
           </div>
         </div>
       )}
