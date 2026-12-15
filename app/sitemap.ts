@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getSiteConfig } from "@/lib/siteConfig";
 import { isHiddenHref } from "@/lib/siteConfigShared";
 import { propertyPath } from "@/lib/listingUrl";
+import { getOpenRoles } from "@/lib/careers";
 
 /**
  * /sitemap.xml: the public pages plus approved listings from the API. Rebuilt at most once an hour.
@@ -59,7 +60,7 @@ async function listings(): Promise<Listing[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [site, props] = await Promise.all([getSiteConfig(), listings()]);
+  const [site, props, roles] = await Promise.all([getSiteConfig(), listings(), getOpenRoles()]);
   const now = new Date();
   const pages = STATIC.filter((p) => !isHiddenHref(p.path, site.hiddenPages)).map((p) => ({
     url: `${SITE}${p.path === "/" ? "" : p.path}`, lastModified: now, changeFrequency: p.changeFrequency, priority: p.priority,
@@ -70,5 +71,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" as const,
     priority: 0.6,
   }));
-  return [...pages, ...homes];
+  // Open roles (only while /careers isn't hidden).
+  const jobs = isHiddenHref("/careers", site.hiddenPages) ? [] : roles.map((r) => ({
+    url: `${SITE}/careers/${r.id}`, lastModified: new Date(r.postedAt || now), changeFrequency: "weekly" as const, priority: 0.5,
+  }));
+  return [...pages, ...homes, ...jobs];
 }

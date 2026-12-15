@@ -3,7 +3,7 @@
 import { api, ApiError } from "@/lib/backend";
 
 /**
- * Legal support requests and career applications from the website. Both go through the backend's contact form
+ * Legal support requests from the website (career applications have their own flow: actions/careers.ts). They go through the backend's contact form
  * (/web/contact): the RentCreeb inbox gets the details with reply-to set to the sender, and the sender gets a
  * confirmation email. No database row or file upload: CVs are shared as links.
  */
@@ -31,18 +31,5 @@ export async function requestLegalSupport(d: {
   return send(`Legal support: ${d.topic}${d.urgent ? " (time-sensitive)" : ""}`, {
     name: d.name, email: d.email, phone: d.phone,
     message: body([["Request type", "Legal support"], ["Topic", d.topic], ["I am a", d.role], ["Property location", d.location], ["Time-sensitive", d.urgent ? "Yes" : "No"]], d.details),
-  });
-}
-
-export async function applyForCareer(d: {
-  name: string; email: string; phone?: string; team: string; location?: string; profileUrl?: string; cvUrl?: string; message: string;
-}) {
-  if (!d.name?.trim() || !d.email?.trim() || !d.message?.trim()) return { success: false as const, message: "Add your name, email and a short note about yourself." };
-  for (const u of [d.profileUrl, d.cvUrl]) {
-    if (u && !/^https?:\/\/\S+$/i.test(u.trim())) return { success: false as const, message: "Links must start with http:// or https://" };
-  }
-  return send(`Career application: ${d.team}`, {
-    name: d.name, email: d.email, phone: d.phone,
-    message: body([["Request type", "Career application"], ["Team", d.team], ["Location", d.location], ["LinkedIn / portfolio", d.profileUrl], ["CV link", d.cvUrl]], d.message),
   });
 }
