@@ -4,6 +4,7 @@ import { ArrowRight, Briefcase, FileText, HeartHandshake, Lightbulb, MessageSqua
 import BaseLayout from "@/sections/layout";
 import OpenRoles from "@/sections/careers/OpenRoles";
 import FindApplication from "@/sections/careers/FindApplication";
+import MyApplications from "@/sections/careers/MyApplications";
 import { getOpenRoles } from "@/lib/careers";
 import Routes from "@/Routes";
 
@@ -21,8 +22,8 @@ const VALUES: [LucideIcon, string, string][] = [
 ];
 
 const STEPS: [LucideIcon, string, string][] = [
-  [FileText, "Apply online", "Pick a role, upload your CV and tell us about yourself. No account needed."],
-  [MessageSquare, "Hear from us", "You get a private link to follow your application and message our team."],
+  [FileText, "Apply online", "Sign in with Google, pick a role, upload your CV and tell us about yourself."],
+  [MessageSquare, "Hear from us", "Follow your application and message our team from your account."],
   [Briefcase, "Interview", "Meet the team by video, phone or in person. You confirm the time online."],
   [HeartHandshake, "Offer & onboarding", "Review and accept your offer online, then we get you set up."],
 ];
@@ -107,6 +108,7 @@ export default async function CareersPage() {
 
         <section id="find-application" className="w-full scroll-mt-20 bg-slate-50 px-4 py-12 md:py-16">
           <div className="mx-auto grid w-full max-w-8xl items-start gap-4 md:grid-cols-3">
+            <MyApplications className="md:col-span-3" />
             <FindApplication />
             <div className="flex flex-col gap-2 rounded-2xl border bg-white p-5">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Wrench className="size-4 text-primary" /> Are you an artisan?</h3>

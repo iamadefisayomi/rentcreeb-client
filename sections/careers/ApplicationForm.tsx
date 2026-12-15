@@ -5,6 +5,8 @@ import Link from "next/link";
 import { CheckCircle2, FileText, Link2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { submitApplication } from "@/actions/careers";
+import { authClient } from "@/auth-client";
+import SignInToApply from "./SignInToApply";
 
 export const TEAMS = ["Engineering", "Product & design", "Customer support & operations", "Partnerships & sales", "Marketing & community", "Field operations (verification, artisan onboarding)", "Not sure yet"];
 
@@ -14,10 +16,18 @@ const MAX = 10 * 1024 * 1024;
 const size = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /**
- * Apply for a role (roleId set) or send a general application. No account needed. The CV is uploaded (PDF / Word,
- * up to 10 MB) or shared as a link. On success the applicant gets an email with a private link to follow the application.
+ * Apply for a role (roleId set) or send a general application. Needs a RentCreeb account: signed-out visitors see a
+ * Google sign-in modal first (SignInToApply), then come back here with their name and email filled in. The CV is
+ * uploaded (PDF / Word, up to 10 MB) or shared as a link. Applications show under "Your applications" on /careers.
  */
 export default function ApplicationForm({ roleId, roleTitle }: { roleId?: string; roleTitle?: string }) {
+  const { data: session, isPending } = authClient.useSession();
+  if (isPending) return <div id="apply" className="h-64 scroll-mt-24 animate-pulse rounded-2xl border bg-white" aria-busy="true" />;
+  if (!session?.user) return <div id="apply" className="scroll-mt-24"><SignInToApply roleTitle={roleTitle} /></div>;
+  return <div id="apply" className="scroll-mt-24"><Form roleId={roleId} roleTitle={roleTitle} user={session.user} /></div>;
+}
+
+function Form({ roleId, roleTitle, user }: { roleId?: string; roleTitle?: string; user: { name: string; email: string } }) {
   const [cv, setCv] = useState<File | null>(null);
   const [useLink, setUseLink] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -57,7 +67,7 @@ export default function ApplicationForm({ roleId, roleTitle }: { roleId?: string
         <CheckCircle2 className="size-12 text-emerald-600" />
         <h3 className="text-base font-semibold text-slate-800">Application sent</h3>
         <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-          Thank you for applying{roleTitle ? ` for ${roleTitle}` : ""}. We have emailed you a confirmation with a private link where you can follow your application, read messages from us and reply.
+          Thank you for applying{roleTitle ? ` for ${roleTitle}` : ""}. We have emailed you a confirmation. You can follow your application, read messages from us and reply from your application page, or any time under &ldquo;Your applications&rdquo; on the careers page.
         </p>
         {done.statusUrl && <Link href={done.statusUrl} className="inline-flex h-10 items-center rounded-lg bg-primary px-5 text-xs font-medium text-white hover:bg-primary/90">View your application</Link>}
         <Link href="/careers" className="text-[11px] font-medium text-primary hover:underline">See other open roles</Link>
@@ -69,13 +79,13 @@ export default function ApplicationForm({ roleId, roleTitle }: { roleId?: string
     <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border bg-white p-5 md:p-7" noValidate>
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold text-slate-800">{roleTitle ? "Apply for this role" : "Send a general application"}</h2>
-        <p className="text-xs text-muted-foreground">No account needed. It takes about 3 minutes.</p>
+        <p className="text-xs text-muted-foreground">Signed in as <b className="font-medium text-slate-700">{user.email}</b>. It takes about 3 minutes.</p>
       </div>
       {/* Honeypot: hidden from people, bots fill it in. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5"><span className={label}>Full name *</span><input name="name" required autoComplete="name" maxLength={120} className={field} /></label>
-        <label className="flex flex-col gap-1.5"><span className={label}>Email *</span><input name="email" required type="email" autoComplete="email" maxLength={200} className={field} /></label>
+        <label className="flex flex-col gap-1.5"><span className={label}>Full name *</span><input name="name" required autoComplete="name" maxLength={120} defaultValue={user.name} className={field} /></label>
+        <label className="flex flex-col gap-1.5"><span className={label}>Email *</span><input name="email" required type="email" autoComplete="email" maxLength={200} defaultValue={user.email} readOnly={!!user.email} className={field + (user.email ? " cursor-not-allowed text-slate-500" : "")} title={user.email ? "Your account email: we contact you here" : undefined} /></label>
         <label className="flex flex-col gap-1.5"><span className={label}>Phone</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} className={field} /></label>
         <label className="flex flex-col gap-1.5"><span className={label}>Where are you based?</span><input name="location" placeholder="e.g. Lagos" maxLength={120} className={field} /></label>
       </div>

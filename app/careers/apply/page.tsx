@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Send RentCreeb a general application. Upload your CV and tell us where you could help.",
 };
 
-/** General application (not for a specific role). No sign-in needed. */
+/** General application (not for a specific role). Google sign-in first (see ApplicationForm). */
 export default function GeneralApplicationPage() {
   return (
     <BaseLayout>

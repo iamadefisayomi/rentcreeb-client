@@ -7,8 +7,10 @@ import Routes from "@/Routes";
 
 /**
  * Identity (NIN) verification on the website: the same backend checks as the app (/verification), so a user
- * verified here is verified in the app too. Selfies arrive as data URLs from the camera and are sent as files.
+ * verified here is verified in the app too. The NIN, selfie and liveness check run on ninja.ng's secure page: we start
+ * a check, send the person there, and ninja.ng brings them back to /dashboard/account/verification/complete.
  */
+export type NinCheck = { id: string; status: "pending" | "verified" | "in_review" | "failed"; url: string | null; expiresAt: string | null; reason: string | null; message: string | null; at?: string };
 export type VerificationState = {
   status: "unverified" | "partially_verified" | "verified";
   ninVerified: boolean;
@@ -17,6 +19,8 @@ export type VerificationState = {
   attemptsRemaining: number | null; // null = paid checks (no cap)
   feeKobo: number;                  // 0 = free
   paidChecks: number;               // paid for, not used yet
+  pending: NinCheck | null;         // started on ninja.ng, not finished
+  last: NinCheck | null;            // latest finished check
 };
 
 export type NinResult =
@@ -42,6 +46,7 @@ export async function getVerification(): Promise<{ success: true; data: Verifica
         status: s.status ?? "unverified", ninVerified: !!profile?.nin_verified, inReview: !!s.inReview,
         attemptsUsed: Number(s.attemptsUsed ?? 0), attemptsRemaining: s.attemptsRemaining ?? null,
         feeKobo: Number(s.fee?.feeKobo ?? 0), paidChecks: Number(s.fee?.paidChecks ?? 0),
+        pending: s.pending ?? null, last: s.last ?? null,
       },
     };
   } catch (err) {
@@ -61,39 +66,24 @@ export async function payForNinCheck(): Promise<{ success: true; url: string | n
   }
 }
 
-function dataUrlToBlob(dataUrl: string) {
-  const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(dataUrl);
-  if (!m) throw new Error("The selfie could not be read. Please take it again.");
-  const bytes = Buffer.from(m[2], "base64");
-  if (bytes.length > 8 * 1024 * 1024) throw new Error("The selfie is too large. Please take it again.");
-  return new Blob([new Uint8Array(bytes)], { type: m[1] });
-}
-
-/** Run the NIN + selfie check. Optional details (as on the NIN slip) improve the match. */
-export async function submitNinCheck(d: {
-  nin: string; selfie: string; consent: boolean; firstName?: string; middleName?: string; lastName?: string; dateOfBirth?: string; gender?: "male" | "female" | "";
-}): Promise<NinResult> {
+/** Start a NIN check on ninja.ng. Returns the secure page to send the person to. */
+export async function startNinCheck(d: {
+  nin: string; consent: boolean; firstName: string; middleName?: string; lastName: string; dateOfBirth: string; gender?: "male" | "female" | "";
+}): Promise<{ outcome: "redirect"; url: string } | NinResult> {
   try {
     const nin = String(d.nin).replace(/\D/g, "");
     if (nin.length !== 11) return { outcome: "error", message: "Your NIN must be 11 digits." };
     if (!d.consent) return { outcome: "error", message: "Please agree to the identity check to continue." };
-    const form = new FormData();
-    form.append("nin", nin);
-    form.append("consent", "true");
-    form.append("selfie", dataUrlToBlob(d.selfie), "selfie.jpg");
-    for (const k of ["firstName", "middleName", "lastName", "dateOfBirth", "gender"] as const) if (d[k]) form.append(k, String(d[k]).trim());
-
-    const res = await api<{ status: string; message?: string }>("/verification/nin", { method: "POST", body: form, auth: "required" });
-    revalidatePath(PAGE);
-    revalidatePath(Routes.dashboard.home);
-    if (res?.status === "in_review") return { outcome: "in_review", message: res.message ?? "Our team will review your check and confirm by email, usually within 24 hours." };
-    return { outcome: "verified", message: "Your identity is verified. You now have full access to RentCreeb." };
+    if (!d.firstName?.trim() || !d.lastName?.trim() || !d.dateOfBirth) return { outcome: "error", message: "Enter your first name, last name and date of birth as on your NIN slip." };
+    const body: Record<string, string | boolean> = { nin, consent: true };
+    for (const k of ["firstName", "middleName", "lastName", "dateOfBirth", "gender"] as const) if (d[k]) body[k] = String(d[k]).trim();
+    const res = await api<{ check: NinCheck }>("/verification/nin/start", { method: "POST", body, auth: "required" });
+    if (!res.check?.url) return { outcome: "error", message: "We could not open the verification page. Please try again." };
+    return { outcome: "redirect", url: res.check.url };
   } catch (e) {
     if (e instanceof ApiError) {
-      const det = (e.details ?? {}) as { attemptsRemaining?: number; feeKobo?: number };
+      const det = (e.details ?? {}) as { feeKobo?: number };
       if (e.code === "ALREADY_VERIFIED") return { outcome: "verified", message: "Your identity is already verified." };
-      if (e.code === "FACE_MISMATCH") return { outcome: "mismatch", message: "We could not match your selfie to your NIN record.", attemptsRemaining: det.attemptsRemaining };
-      if (e.code === "NIN_NOT_FOUND" || e.status === 404) return { outcome: "not_found", message: "We could not find that NIN. Please check the number and try again.", attemptsRemaining: det.attemptsRemaining };
       if (e.code === "PAYMENT_REQUIRED" || e.status === 402) return { outcome: "payment_required", message: e.message, feeKobo: Number(det.feeKobo ?? 0) };
       if (e.code === "VERIFICATION_LOCKED" || e.status === 429) return { outcome: "locked", message: "You have used all your automatic attempts. Ask for a manual review below." };
       return { outcome: "error", message: e.message };

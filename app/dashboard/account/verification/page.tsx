@@ -16,8 +16,8 @@ const WHY = [
   [Lock, "A safer platform", "Verification keeps scammers and fake listings off RentCreeb."],
 ] as const;
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
-  const [{ data: user }, state, { paid }] = await Promise.all([getCurrentUser(), getVerification(), searchParams]);
+export default async function Page({ searchParams }: { searchParams: Promise<{ paid?: string; checked?: string }> }) {
+  const [{ data: user }, state, { paid, checked }] = await Promise.all([getCurrentUser(), getVerification(), searchParams]);
   if (!user) redirect(Routes.login);
   return (
     <div className="flex w-full flex-col gap-4">
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         <h1 className="text-sm font-semibold text-slate-800">Identity verification</h1>
         <p className="text-xs text-muted-foreground">One verification works on the website and in the RentCreeb app.</p>
       </div>
-      <VerificationCenter state={state.success ? state.data : null} returnedFromPayment={paid === "1"} />
+      <VerificationCenter state={state.success ? state.data : null} returnedFromPayment={paid === "1"} returnedFromCheck={checked === "1"} />
       <section className="grid gap-3 sm:grid-cols-2">
         {WHY.map(([Icon, t, b]) => (
           <div key={t} className="flex items-start gap-3 rounded-2xl border bg-white p-4">

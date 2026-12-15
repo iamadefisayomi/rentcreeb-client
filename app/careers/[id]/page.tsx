@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: `${role.title} | RentCreeb Careers`, description: role.summary, openGraph: { title: `${role.title} at RentCreeb`, description: role.summary } };
 }
 
-/** One open role: full description and the application form (no sign-in needed). */
+/** One open role: full description (public) and the application form (Google sign-in first). */
 export default async function RolePage({ params }: { params: Promise<{ id: string }> }) {
   const role = await getRole((await params).id);
   if (!role) notFound();

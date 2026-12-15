@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { api, ApiError } from "@/lib/backend";
 
 /**
- * Careers: applying (with a CV file) and the applicant's private application page. No account is needed: the
- * backend identifies an application by the secret token in the link we email to the applicant.
+ * Careers: applying (with a CV file, signed in) and the applicant's private application page, identified by the secret
+ * token in its link (also listed for the account under "Your applications").
  */
 type Result<T = undefined> = { success: true; message: string; data?: T } | { success: false; message: string };
 
@@ -14,7 +14,16 @@ const CV_TYPES = ["application/pdf", "application/msword", "application/vnd.open
 const ATTACH_TYPES = [...CV_TYPES, "image/jpeg", "image/png", "image/webp"];
 const ext = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
 
+export type MyApplication = { id: string; roleId: string | null; roleTitle: string; stage: string; stageLabel: string; appliedAt: string; updatedAt: string; statusUrl: string };
+
+/** The signed-in account's applications (empty when signed out). */
+export async function getMyApplications(): Promise<MyApplication[] | null> {
+  try { return (await api<{ applications: MyApplication[] }>("/web/careers/mine", { auth: "required" })).applications ?? []; }
+  catch { return null; }
+}
+
 function failure(err: unknown): { success: false; message: string } {
+  if (err instanceof ApiError && err.status === 401) return { success: false, message: "Please sign in again to apply." };
   if (err instanceof ApiError && err.status === 429) return { success: false, message: "Too many attempts. Please wait a little and try again." };
   if (err instanceof ApiError && err.code === "MIGRATION_REQUIRED") return { success: false, message: "Applications are not open yet. Please try again later or email enquiry@rentcreeb.com." };
   return { success: false, message: err instanceof Error ? err.message : "Something went wrong. Please try again." };
@@ -47,7 +56,7 @@ export async function submitApplication(form: FormData): Promise<Result<{ status
   const link = out.get("cvLink"); const profile = out.get("profileUrl");
   for (const u of [link, profile]) if (typeof u === "string" && !/^https?:\/\/\S+$/i.test(u)) return { success: false, message: "Links must start with http:// or https://" };
   try {
-    const r = await api<{ ok: boolean; statusUrl?: string }>("/web/careers/apply", { method: "POST", body: out, auth: "none" });
+    const r = await api<{ ok: boolean; statusUrl?: string }>("/web/careers/apply", { method: "POST", body: out, auth: "required" });
     return { success: true, message: "Application received", data: { statusUrl: r.statusUrl ?? null } };
   } catch (e) {
     return failure(e);
