@@ -167,3 +167,22 @@ export async function getUnreadMessagesGrouped() {
     return [];
   }
 }
+
+/**
+ * "Message" on an agent's public profile: open (or reuse) a direct chat with the agent and send the first message.
+ * All contact stays on RentCreeb (profiles show no phone or email; phone numbers are removed from these chats).
+ */
+export async function messageAgent(agentId: string, content: string): Promise<{ success: true; chatId: string } | { success: false; message: string; signIn?: boolean }> {
+  try {
+    if (!UUID.test(agentId)) return { success: false, message: 'Agent not found' };
+    const text = String(content ?? '').trim();
+    if (text.length < 2) return { success: false, message: 'Type a message first.' };
+    const { data: user } = await getCurrentUser();
+    if (!user) return { success: false, signIn: true, message: 'Sign in to message this agent.' };
+    const { conversation: c } = await api('/conversations/open', { body: { contextType: 'agent', contextId: agentId }, auth: 'required' });
+    await api(`/conversations/${c.id}/messages`, { body: { body: text.slice(0, 4000) }, auth: 'required' });
+    return { success: true, chatId: c.id };
+  } catch (e) {
+    return { success: false, message: e instanceof Error ? e.message : 'Could not send your message' };
+  }
+}

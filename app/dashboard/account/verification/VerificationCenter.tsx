@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { BadgeCheck, Camera, CheckCircle2, Clock, ExternalLink, FileUp, IdCard, Lock, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { payForNinCheck, requestManualReview, startNinCheck, type NinResult, type VerificationState } from "@/actions/verification";
+import { confirmNinPayment, payForNinCheck, requestManualReview, startNinCheck, type NinResult, type VerificationState } from "@/actions/verification";
+
+/** Details typed before paying, so the check can start by itself when Paystack sends the person back. Kept for this tab only. */
+const SAVED = "rc_nin_details";
 
 const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
 const field = "h-11 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-primary";
@@ -13,13 +16,27 @@ const label = "text-xs font-medium text-slate-700";
 
 type Step = "intro" | "details" | "submitting" | "result";
 
-export default function VerificationCenter({ state, returnedFromPayment, returnedFromCheck }: { state: VerificationState | null; returnedFromPayment: boolean; returnedFromCheck: boolean }) {
+export default function VerificationCenter({ state, returnedFromPayment, paymentReference, returnedFromCheck }: { state: VerificationState | null; returnedFromPayment: boolean; paymentReference?: string; returnedFromCheck: boolean }) {
   const router = useRouter();
+  // Back from Paystack: confirm the payment with Paystack ourselves (never wait for its webhook), then start the check
+  // with the details typed before paying and open ninja.ng straight away.
+  const [resume, setResume] = useState<{ busy: boolean; error?: string } | null>(returnedFromPayment ? { busy: true } : null);
+  const ran = useRef(false);
   useEffect(() => {
-    if (!returnedFromPayment) return;
-    const t = setTimeout(() => router.replace("/dashboard/account/verification"), 3000); // let the payment webhook land
-    return () => clearTimeout(t);
-  }, [returnedFromPayment, router]);
+    if (!returnedFromPayment || ran.current) return;
+    ran.current = true;
+    (async () => {
+      const paid = paymentReference ? await confirmNinPayment(paymentReference) : { success: true as const };
+      if (!paid.success) return setResume({ busy: false, error: paid.message });
+      let saved: any = null;
+      try { saved = JSON.parse(sessionStorage.getItem(SAVED) ?? "null"); } catch { /* nothing saved */ }
+      if (!saved?.firstName || !saved?.dateOfBirth) { setResume(null); router.replace("/dashboard/account/verification"); return; } // details form, check paid
+      const r = await startNinCheck(saved);
+      if (r.outcome === "redirect") { sessionStorage.removeItem(SAVED); window.location.href = r.url; return; }
+      setResume({ busy: false, error: r.message });
+      router.replace("/dashboard/account/verification");
+    })();
+  }, [returnedFromPayment, paymentReference, router]);
   // Back from ninja.ng: the result usually lands within seconds. Re-read the status (which asks ninja.ng) for up to ~1 minute.
   const polls = useRef(0);
   const waiting = returnedFromCheck && !!state?.pending;
@@ -57,8 +74,14 @@ export default function VerificationCenter({ state, returnedFromPayment, returne
 
   return (
     <div className="flex flex-col gap-4">
-      {returnedFromPayment && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">Payment received. You can run your NIN check now.</p>}
-      {state.pending ? <PendingCheck state={state} waiting={waiting && polls.current < 15} />
+      {resume?.busy && (
+        <Card><div className="flex flex-col items-center gap-3 py-8 text-center">
+          <span className="size-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+          <p className="text-xs font-medium text-slate-700">Payment received. Opening the secure verification page…</p>
+        </div></Card>
+      )}
+      {resume?.error && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{resume.error}</p>}
+      {resume?.busy ? null : state.pending ? <PendingCheck state={state} waiting={waiting && polls.current < 15} />
         : <>
           {state.last?.status === "failed" && state.last.message && state.last.reason !== "REPLACED" && (
             <p className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"><XCircle className="mt-0.5 size-4 shrink-0" /><span><b>Your last check did not pass.</b> {state.last.message}</span></p>
@@ -100,7 +123,8 @@ function PendingCheck({ state, waiting }: { state: VerificationState; waiting: b
 function NinFlow({ state }: { state: VerificationState }) {
   const [step, setStep] = useState<Step>("intro");
   const [consent, setConsent] = useState(false);
-  const [d, setD] = useState({ nin: "", firstName: "", middleName: "", lastName: "", dateOfBirth: "", gender: "" as "" | "male" | "female" });
+  // Prefilled from the profile; the NIN is typed once, on ninja.ng's page (it can't be pre-filled there).
+  const [d, setD] = useState({ firstName: state.profile.firstName, middleName: "", lastName: state.profile.lastName, dateOfBirth: state.profile.dateOfBirth });
   const [result, setResult] = useState<NinResult | null>(null);
   const [paying, startPay] = useTransition();
   const [payError, setPayError] = useState<string | null>(null);
@@ -108,15 +132,16 @@ function NinFlow({ state }: { state: VerificationState }) {
 
   const needsPayment = state.feeKobo > 0 && state.paidChecks < 1;
   const locked = state.attemptsRemaining === 0;
-  const ninOk = /^\d{11}$/.test(d.nin);
-  const detailsOk = ninOk && !!d.firstName.trim() && !!d.lastName.trim() && !!d.dateOfBirth;
+  const detailsOk = !!d.firstName.trim() && !!d.lastName.trim() && !!d.dateOfBirth;
   const go = (s: Step) => { setStep(s); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
+  // Pay, then come back and start: the details are kept in this tab so the check opens by itself after Paystack.
   const pay = () => startPay(async () => {
     setPayError(null);
+    try { sessionStorage.setItem(SAVED, JSON.stringify({ ...d, consent })); } catch { /* private mode: they fill the form again */ }
     const res = await payForNinCheck();
     if (!res.success) return void setPayError(res.message);
-    if (res.url) window.location.href = res.url; else window.location.reload(); // already paid: refresh the status
+    if (res.url) window.location.href = res.url; else await submit(); // a paid check was already waiting
   });
 
   const submit = async () => {
@@ -141,7 +166,7 @@ function NinFlow({ state }: { state: VerificationState }) {
             We confirm your identity with the National Identity Management Commission (NIMC) through our licensed verification partner, ninja.ng. You enter your details here, then take a selfie and a quick liveness check on their secure page. It takes about two minutes and works on any phone or computer with a camera.
           </p>
           <ul className="grid gap-2 sm:grid-cols-3">
-            {[[IdCard, "Your 11-digit NIN", "From your NIN slip or ID card"], [Camera, "A selfie and liveness check", "Good light, face the camera"], [ShieldCheck, "Your consent", "To check your details with NIMC"]].map(([Icon, t, s]) => {
+            {[[ShieldCheck, "Confirm your details", "Name and date of birth, filled in for you"], [IdCard, "Enter your NIN once", "On ninja.ng's secure page"], [Camera, "Selfie and liveness check", "Good light, face the camera"]].map(([Icon, t, s]) => {
               const I = Icon as typeof IdCard;
               return <li key={t as string} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3"><I className="mt-0.5 size-4 shrink-0 text-primary" /><span><span className="block text-xs font-medium text-slate-800">{t as string}</span><span className="text-[11px] text-muted-foreground">{s as string}</span></span></li>;
             })}
@@ -161,8 +186,6 @@ function NinFlow({ state }: { state: VerificationState }) {
           {payError && <p className="text-[11px] text-red-600">{payError}</p>}
           {locked ? (
             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-800">You have used all your automatic attempts. Please ask for a manual review below.</p>
-          ) : needsPayment ? (
-            <Button className="h-11 text-xs" disabled={!consent} loading={paying} onClick={pay}>Pay {naira(state.feeKobo)} and continue</Button>
           ) : (
             <Button className="h-11 text-xs" disabled={!consent} onClick={() => go("details")}>Start verification</Button>
           )}
@@ -172,23 +195,18 @@ function NinFlow({ state }: { state: VerificationState }) {
 
       {step === "details" && (
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5"><span className={label}>NIN (11 digits) *</span>
-            <input inputMode="numeric" autoComplete="off" maxLength={11} value={d.nin} onChange={(e) => setD({ ...d, nin: e.target.value.replace(/\D/g, "").slice(0, 11) })} className={cn(field, "tracking-[0.2em]")} placeholder="00000000000" />
-            {d.nin && !ninOk && <span className="text-[11px] text-red-600">Enter all 11 digits</span>}
-          </label>
-          <p className="text-[11px] text-muted-foreground">Enter these exactly as they appear on your NIN slip: they are matched with your NIMC record.</p>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <p className="text-[11px] text-muted-foreground">Check these match your NIN slip exactly: they are matched with your NIMC record. You will enter your NIN on the next page.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5"><span className={label}>First name *</span><input value={d.firstName} onChange={(e) => setD({ ...d, firstName: e.target.value })} className={field} /></label>
             <label className="flex flex-col gap-1.5"><span className={label}>Middle name</span><input value={d.middleName} onChange={(e) => setD({ ...d, middleName: e.target.value })} className={field} /></label>
             <label className="flex flex-col gap-1.5"><span className={label}>Last name *</span><input value={d.lastName} onChange={(e) => setD({ ...d, lastName: e.target.value })} className={field} /></label>
             <label className="flex flex-col gap-1.5"><span className={label}>Date of birth *</span><input type="date" max={new Date().toISOString().slice(0, 10)} value={d.dateOfBirth} onChange={(e) => setD({ ...d, dateOfBirth: e.target.value })} className={field} /></label>
-            <label className="flex flex-col gap-1.5"><span className={label}>Gender</span>
-              <select value={d.gender} onChange={(e) => setD({ ...d, gender: e.target.value as any })} className={field}><option value="">Select</option><option value="female">Female</option><option value="male">Male</option></select>
-            </label>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="h-11 text-xs" onClick={() => go("intro")}>Back</Button>
-            <Button className="h-11 flex-1 text-xs" disabled={!detailsOk} onClick={submit}>Continue to selfie <ExternalLink className="ml-1 size-3.5" /></Button>
+            {needsPayment
+              ? <Button className="h-11 flex-1 text-xs" disabled={!detailsOk} loading={paying} onClick={pay}>Pay {naira(state.feeKobo)} and continue <ExternalLink className="ml-1 size-3.5" /></Button>
+              : <Button className="h-11 flex-1 text-xs" disabled={!detailsOk} onClick={submit}>Continue <ExternalLink className="ml-1 size-3.5" /></Button>}
           </div>
         </div>
       )}

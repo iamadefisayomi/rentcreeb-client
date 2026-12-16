@@ -12,6 +12,7 @@ import { getUserTrust } from "@/actions/trust";
 import QRCode from "qrcode";
 import { NEXT_PUBLIC_BASE_URL } from "@/constants";
 import CdnImg from "@/components/CdnImg";
+import ContactAgent from "@/sections/agents/ContactAgent";
 
 const load = cache((id: string) => getAgentProfile(id));
 const ROLE_LABEL: Record<string, string> = { agent: "Agent", estate_manager: "Estate manager", landlord: "Landlord" };
@@ -68,7 +69,9 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
               </div>
               {a.specializations.length > 0 && <div className="flex flex-wrap gap-1.5">{a.specializations.map((s) => <span key={s} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] text-slate-600">{s}</span>)}</div>}
             </div>
-            <div className="grid grid-cols-3 gap-2 self-start md:grid-cols-1">
+            <div className="flex flex-col gap-3 self-start">
+            <ContactAgent agentId={a.id} name={a.name} />
+            <div className="grid grid-cols-3 gap-2 md:grid-cols-1">
               {[
                 [Star, summary && summary.count ? summary.average.toFixed(1) : "—", summary && summary.count ? `${summary.count} review${summary.count === 1 ? "" : "s"}` : "No reviews yet"],
                 [Building2, String(a.listingsCount), "Live listings"],
@@ -77,6 +80,7 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
                 const I = Icon as typeof Star;
                 return <div key={l as string} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><I className="size-4 text-primary" /><span><span className="block text-sm font-semibold text-slate-800">{v as string}</span><span className="text-[10px] text-muted-foreground">{l as string}</span></span></div>;
               })}
+            </div>
             </div>
           </section>
 
@@ -111,7 +115,6 @@ export default async function AgentPage({ params }: { params: Promise<{ id: stri
             {listings.length ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{listings.map((p: any) => <PropertyLayout key={p._id} property={p} />)}</div>
             ) : <p className="rounded-2xl border bg-white p-6 text-center text-xs text-muted-foreground">No live listings right now.</p>}
-            {listings.length > 0 && <p className="text-[11px] text-muted-foreground">To message {a.name.split(" ")[0]}, open a listing and tap Message or Book inspection.</p>}
           </section>
 
           <section className="flex flex-col gap-3">

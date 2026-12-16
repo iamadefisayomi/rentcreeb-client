@@ -21,6 +21,7 @@ export type VerificationState = {
   paidChecks: number;               // paid for, not used yet
   pending: NinCheck | null;         // started on ninja.ng, not finished
   last: NinCheck | null;            // latest finished check
+  profile: { firstName: string; lastName: string; dateOfBirth: string }; // prefills the check form
 };
 
 export type NinResult =
@@ -47,10 +48,23 @@ export async function getVerification(): Promise<{ success: true; data: Verifica
         attemptsUsed: Number(s.attemptsUsed ?? 0), attemptsRemaining: s.attemptsRemaining ?? null,
         feeKobo: Number(s.fee?.feeKobo ?? 0), paidChecks: Number(s.fee?.paidChecks ?? 0),
         pending: s.pending ?? null, last: s.last ?? null,
+        profile: { firstName: profile?.first_name ?? "", lastName: profile?.last_name ?? "", dateOfBirth: profile?.date_of_birth ? String(profile.date_of_birth).slice(0, 10) : "" },
       },
     };
   } catch (err) {
     return { success: false, message: err instanceof Error ? err.message : "Could not load your verification status" };
+  }
+}
+
+/** Back from Paystack: confirm the payment with Paystack straight away (the webhook can be slow or missing). */
+export async function confirmNinPayment(reference: string): Promise<{ success: true } | { success: false; message: string }> {
+  if (!/^[\w-]{6,80}$/.test(reference)) return { success: false, message: "We could not read the payment reference. Refresh the page." };
+  try {
+    const out = await api<{ status: string }>(`/payments/verify/${encodeURIComponent(reference)}`, { auth: "required" });
+    if (out.status === "success") return { success: true };
+    return { success: false, message: out.status === "pending" ? "Your payment is still processing. Refresh this page in a minute." : "The payment did not go through. You have not been charged; please try again." };
+  } catch (e) {
+    return { success: false, message: e instanceof Error ? e.message : "We could not confirm your payment. Refresh the page." };
   }
 }
 
@@ -68,15 +82,13 @@ export async function payForNinCheck(): Promise<{ success: true; url: string | n
 
 /** Start a NIN check on ninja.ng. Returns the secure page to send the person to. */
 export async function startNinCheck(d: {
-  nin: string; consent: boolean; firstName: string; middleName?: string; lastName: string; dateOfBirth: string; gender?: "male" | "female" | "";
+  consent: boolean; firstName: string; middleName?: string; lastName: string; dateOfBirth: string;
 }): Promise<{ outcome: "redirect"; url: string } | NinResult> {
   try {
-    const nin = String(d.nin).replace(/\D/g, "");
-    if (nin.length !== 11) return { outcome: "error", message: "Your NIN must be 11 digits." };
     if (!d.consent) return { outcome: "error", message: "Please agree to the identity check to continue." };
     if (!d.firstName?.trim() || !d.lastName?.trim() || !d.dateOfBirth) return { outcome: "error", message: "Enter your first name, last name and date of birth as on your NIN slip." };
-    const body: Record<string, string | boolean> = { nin, consent: true };
-    for (const k of ["firstName", "middleName", "lastName", "dateOfBirth", "gender"] as const) if (d[k]) body[k] = String(d[k]).trim();
+    const body: Record<string, string | boolean> = { consent: true };
+    for (const k of ["firstName", "middleName", "lastName", "dateOfBirth"] as const) if (d[k]) body[k] = String(d[k]).trim();
     const res = await api<{ check: NinCheck }>("/verification/nin/start", { method: "POST", body, auth: "required" });
     if (!res.check?.url) return { outcome: "error", message: "We could not open the verification page. Please try again." };
     return { outcome: "redirect", url: res.check.url };
