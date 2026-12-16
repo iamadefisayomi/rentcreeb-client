@@ -99,65 +99,99 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: 'Privacy Policy',
-  updated: '28 November 2026',
+  updated: '16 December 2026',
   intro:
-    'This policy explains what personal data RentCreeb collects, why we collect it, and the choices you have. We process personal data in line with the Nigeria Data Protection Act 2023.',
+    'This policy explains what personal data RentCreeb collects, why, the legal basis we rely on, who we share it with, how long we keep it and the rights you have. RentCreeb is the data controller for the personal data described here, and we process it in line with the Nigeria Data Protection Act 2023 (NDPA), the General Application and Implementation Directive issued under it, and the Nigeria Data Protection Regulation 2019 where it still applies.',
   sections: [
     {
-      heading: 'What we collect',
+      heading: '1. Who we are and how to reach us',
       body: [
-        'Account details: name, email address, phone number, role, profile photo, bio, username, gender and date of birth if you add them.',
-        'Verification data: NIN and a selfie, used only to confirm your identity through our verification partner.',
-        'Activity: listings, bookings, messages, reviews, maintenance requests, and payment records (amount, reference, status). We do not store card numbers.',
-        'RentKeepa: your rent goal (rent amount, due date, savings target and plan) and your savings activity, such as deposits, withdrawals and how consistently you save.',
-        'Device data: app version, device type, push-notification token, and — only when you allow it — your location, camera and photos.',
+        'RentCreeb operates the RentCreeb mobile app and rentcreeb.com, a property marketplace for Nigeria.',
+        'Our Data Protection Officer handles every privacy question, request and complaint. Email enquiry@rentcreeb.com with the subject "Data protection", or use Settings → Help & Support in the app. We reply within 30 days at the latest.',
       ],
     },
     {
-      heading: 'How we use it',
+      heading: '2. What we collect',
       body: [
-        'To run your account and the services you ask for, such as bookings, payments, payment protection and RentKeepa.',
-        'To keep RentCreeb safe: verifying identities, preventing fraud and scams, and investigating reports.',
-        'To send you notifications you have chosen in Notification Settings.',
-        'With your consent, to understand how the app is used (analytics), personalise property suggestions, and send promotional offers. You can change these choices any time in Cookie Preferences.',
+        'Account details: name, email address, phone number, role, password (stored only as a secure hash), profile photo, bio, username, and gender and date of birth if you add them.',
+        'Identity verification: your NIN, the details returned by NIMC for it (name, date of birth, gender and NIMC photo), and the selfie you take for the face check. We store the NIN only as a one-way fingerprint and its last 3 digits.',
+        'Activity: listings, bookings, inspections, applications, tenancies, messages and calls, reviews, maintenance and artisan jobs, support requests and reports.',
+        'Money: payment records (amount, reference, status, channel), wallet and RentKeepa savings activity, and your payout bank account. Card numbers are entered on our payment provider’s page and never reach RentCreeb.',
+        'Device and usage: app version, device type, push-notification token, and — only when you allow it — your location, camera, microphone and photos. On rentcreeb.com, a random visitor ID and the pages you view (only after you accept analytics).',
+        'From others: a landlord, agent or co-tenant may add your name, phone or email when they invite you, record a payment or create a tenancy, and a referee may confirm a reference you asked for.',
       ],
     },
     {
-      heading: 'Who we share it with',
+      heading: '3. Why we use it and our legal basis',
       body: [
-        'Other users, as needed for a transaction — for example your name and rating are shown to an agent when you book an inspection.',
-        'Service providers who act on our instructions: payment processing (Paystack), identity verification, cloud hosting and storage, email and SMS delivery.',
-        'Financial partners for RentKeepa: a savings partner that holds or processes your savings, and — only if you ask to explore rent financing and give your explicit consent — a lender, who receives the savings information shown to you before you agree. We do not share unrelated information, and your savings history is not presented as a credit score.',
-        'Authorities, where the law requires it or to protect users from harm.',
+        'To provide the service you sign up for (contract, NDPA s.25(1)(b)): your account, listings, bookings, payments, payment protection, wallet, RentKeepa, messaging, tenancies and support.',
+        'To meet legal duties (s.25(1)(c)): keeping financial and tax records, anti-fraud and anti-money-laundering checks, and answering lawful requests from regulators and law enforcement.',
+        'For our legitimate interests (s.25(1)(e)), balanced against your rights: keeping RentCreeb safe (fraud and scam detection, investigating reports, securing accounts), and service messages about things you are part of.',
+        'With your consent (s.25(1)(a) and s.26), which you can withdraw at any time without affecting what happened before: analytics, personalised suggestions, marketing messages, location, and identity verification.',
+        'Identity verification uses sensitive personal data (your NIMC record and a face comparison, which is biometric). We do this only with your explicit consent, given when you start a check (s.30). Verification is optional, but some features — such as listing properties or getting paid — need a verified identity.',
+      ],
+    },
+    {
+      heading: '4. Automated decisions',
+      body: [
+        'When you verify your identity, a computer compares your selfie with your NIMC photo and your details with your NIMC record, and decides whether the check passes. If it does not pass, you can ask for a person to review it (Request manual review in the app), give your side and challenge the result (NDPA s.37). We do not make any other decision about you by automated means alone that has legal or similarly significant effects.',
+      ],
+    },
+    {
+      heading: '5. Who we share it with',
+      body: [
+        'Other users, only as a transaction needs — for example your name, photo and rating are shown to an agent when you book an inspection, and a landlord sees an application you send.',
+        'Service providers (data processors) that act only on our instructions, under written contracts that require them to protect your data (NDPA s.29): payments (Paystack), identity verification with NIMC (BytID, and ninja.ng as a backup), database and sign-in (Supabase), file storage (Bunny.net), servers (Render), email (Resend), SMS (Sendchamp) and push notifications (Expo). Google, if you choose Google sign-in.',
+        'Financial partners for RentKeepa: a savings partner that holds or processes your savings, and — only if you ask to explore rent financing and give your explicit consent — a lender, who receives the savings information shown to you before you agree. Your savings history is not presented as a credit score.',
+        'Authorities and courts, where the law requires it, and others when needed to protect someone from harm or fraud.',
+        'A buyer or successor if RentCreeb’s business is sold or merged, under this same policy.',
         'We never sell your personal data.',
       ],
     },
     {
-      heading: 'How long we keep it',
+      heading: '6. Transfers outside Nigeria',
       body: [
-        'We keep your data while your account is active. When you delete your account we anonymise your profile straight away, but keep payment and transaction records for as long as financial regulations require.',
+        'Some of our providers store or process data outside Nigeria, for example in the European Union or the United States. We transfer personal data abroad only where the NDPA allows it (s.41–43): to countries or under contractual safeguards that give adequate protection, or where a transfer is needed to perform our contract with you. You can ask us for details of the safeguards we use.',
       ],
     },
     {
-      heading: 'Your rights',
+      heading: '7. How long we keep it',
       body: [
-        'You can access, correct or delete your data, object to or restrict certain processing, withdraw consent, and request a copy of your data. Use Settings → Privacy Settings → Request my data, or contact support.',
-        'If you are unhappy with how we handle your data, you can complain to the Nigeria Data Protection Commission (NDPC).',
+        'Account and activity data: while your account is open. When you delete your account we immediately anonymise your profile, delete your identity photos and NIMC record, payout bank details, uploaded documents, saved searches and notifications, and stop all marketing.',
+        'Identity checks: uploaded ID documents and manual-review selfies are deleted 30 days after the check. Your NIMC record and face-check photos are kept while your account is open, so we can show your verification and investigate fraud, and deleted when you close it.',
+        'Payment, wallet and transaction records: at least six years after the transaction, as Nigerian company and tax law requires, even after the account is closed (under the anonymised profile).',
+        'Records other people rely on — completed tenancies, bookings, reviews and messages you sent them — stay with the anonymised profile, so their history is not broken.',
+        'Website analytics: up to 400 days. One-time sign-in codes: deleted a day after they expire.',
       ],
     },
     {
-      heading: 'Security',
+      heading: '8. Your rights',
       body: [
-        'Data is encrypted in transit, sign-in tokens are kept in your phone’s secure storage, and access to personal data inside RentCreeb is limited to staff who need it.',
+        'Under the NDPA (s.34–38) you can: be told how we use your data; get a copy of it (Settings → Privacy Settings → Request My Data emails it to you as a file you can move to another service, and rentcreeb.com → Dashboard → Privacy & data lets you download it); correct it (edit your profile, or ask us); have it deleted (Settings → Privacy Settings → Delete Account, or ask us); restrict or object to processing, including all direct marketing; withdraw consent at any time (Settings → Privacy Settings → Cookie & Tracking Preferences); and not be subject to a purely automated decision (see section 4).',
+        'Exercising your rights is free. We may ask you to confirm who you are first, and we reply within 30 days at the latest.',
+        'If you are unhappy with how we handle your data, please tell us first so we can put it right. You also have the right to complain to the Nigeria Data Protection Commission (NDPC) at ndpc.gov.ng.',
       ],
     },
     {
-      heading: 'Children',
-      body: ['RentCreeb is not intended for anyone under 18 and we do not knowingly collect their data.'],
+      heading: '9. Security and breaches',
+      body: [
+        'Data is encrypted in transit, our database is encrypted at rest, sign-in tokens are kept in your phone’s secure storage, passwords are hashed, identity photos are stored privately and shown only through short-lived links, and access to personal data inside RentCreeb is limited to staff who need it, with admin actions logged.',
+        'If a breach of your personal data is likely to put your rights at risk, we will report it to the NDPC within 72 hours of becoming aware of it and tell you without undue delay, in plain language, with what happened and what you can do (NDPA s.40).',
+      ],
     },
     {
-      heading: 'Changes to this policy',
-      body: ['If we make significant changes we will tell you in the app. The date at the top shows when it was last updated.'],
+      heading: '10. Cookies and similar technologies',
+      body: [
+        'The app and website use strictly necessary storage to keep you signed in, secure payments and remember settings. Analytics, personalisation and marketing are used only if you say yes — the app asks once and the website shows a banner, with "Only essential" as easy to choose as "Accept all". You can change your choice any time.',
+      ],
+    },
+    {
+      heading: '11. Children',
+      body: ['RentCreeb is only for people aged 18 or over. We do not knowingly collect data from anyone under 18, and an identity check confirms age; if we learn we hold a child’s data we delete it (NDPA s.31).'],
+    },
+    {
+      heading: '12. Changes to this policy',
+      body: ['If we make significant changes we will tell you in the app before they take effect. The date at the top shows when it was last updated.'],
     },
   ],
 };

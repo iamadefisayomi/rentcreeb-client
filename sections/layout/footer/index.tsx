@@ -6,6 +6,7 @@ import { Facebook, Twitter, Instagram, Linkedin, Music2, Youtube, Phone, MapPin,
 import { isHiddenHref, useSiteConfig } from "@/contexts/SiteConfig";
 import Link from "next/link";
 import Routes from "@/Routes";
+import { openCookieSettings } from "@/lib/consent";
 import { StoreButtons } from "@/components/AppDownload";
 
 
@@ -54,6 +55,7 @@ const Footer: React.FC = () => {
             <li><Link href={Routes.privacy} className="hover:text-white">privacy policy</Link></li>
             <li><Link href={Routes.terms} className="hover:text-white">terms of service</Link></li>
             <li><Link href={`${Routes.privacy}#cookies-and-similar-technologies`} className="hover:text-white">cookie policy</Link></li>
+            <li><button type="button" onClick={openCookieSettings} className="capitalize hover:text-white">cookie settings</button></li>
           </ul>
         </div>
       </div>

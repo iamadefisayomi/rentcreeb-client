@@ -31,13 +31,13 @@ export default function VerificationCenter({ state, returnedFromPayment, payment
       let saved: any = null;
       try { saved = JSON.parse(sessionStorage.getItem(SAVED) ?? "null"); } catch { /* nothing saved */ }
       if (!saved?.firstName || !saved?.dateOfBirth) { setResume(null); router.replace("/dashboard/account/verification"); return; } // details form, check paid
-      const r = await startNinCheck(saved);
+      const r = await startNinCheck({ ...saved, returnUrl: `${window.location.origin}/dashboard/account/verification?checked=1` });
       if (r.outcome === "redirect") { sessionStorage.removeItem(SAVED); window.location.href = r.url; return; }
       setResume({ busy: false, error: r.message });
       router.replace("/dashboard/account/verification");
     })();
   }, [returnedFromPayment, paymentReference, router]);
-  // Back from ninja.ng: the result usually lands within seconds. Re-read the status (which asks ninja.ng) for up to ~1 minute.
+  // Back from the check (ninja.ng or Bytid's face check): the result usually lands within seconds. Re-read the status (which asks ninja.ng) for up to ~1 minute.
   const polls = useRef(0);
   const waiting = returnedFromCheck && !!state?.pending;
   useEffect(() => {
@@ -108,7 +108,7 @@ function PendingCheck({ state, waiting }: { state: VerificationState; waiting: b
         <span className="flex size-14 items-center justify-center rounded-full bg-blue-50 text-primary">{waiting ? <span className="size-7 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /> : <Clock className="size-8" />}</span>
         <h2 className="text-sm font-semibold text-slate-800">{waiting ? "Getting your result…" : "Your NIN check is in progress"}</h2>
         <p className="max-w-md text-xs text-muted-foreground">
-          {waiting ? "This usually takes a few seconds. You can leave this page: we will also let you know by notification." : "If you have not finished the steps on our verification partner's page yet, continue there. If you already finished, your result will show here shortly."}
+          {waiting ? "We are matching your face with your NIN photo. This usually takes a few seconds. You can leave this page: we will also let you know by notification." : "If you have not finished the steps on our verification partner's page yet, continue there. If you already finished, your result will show here shortly."}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           {p.url && <Button className="h-10 text-xs" onClick={() => { window.location.href = p.url!; }}><ExternalLink className="mr-1 size-3.5" /> Continue verification</Button>}
@@ -123,8 +123,9 @@ function PendingCheck({ state, waiting }: { state: VerificationState; waiting: b
 function NinFlow({ state }: { state: VerificationState }) {
   const [step, setStep] = useState<Step>("intro");
   const [consent, setConsent] = useState(false);
-  // Prefilled from the profile; the NIN is typed once, on ninja.ng's page (it can't be pre-filled there).
-  const [d, setD] = useState({ firstName: state.profile.firstName, middleName: "", lastName: state.profile.lastName, dateOfBirth: state.profile.dateOfBirth });
+  // Prefilled from the profile. Bytid: the NIN is typed here, once. ninja.ng: typed on its page (it can't be pre-filled).
+  const askNin = state.provider === "bytid";
+  const [d, setD] = useState({ nin: "", firstName: state.profile.firstName, middleName: "", lastName: state.profile.lastName, dateOfBirth: state.profile.dateOfBirth });
   const [result, setResult] = useState<NinResult | null>(null);
   const [paying, startPay] = useTransition();
   const [payError, setPayError] = useState<string | null>(null);
@@ -132,7 +133,8 @@ function NinFlow({ state }: { state: VerificationState }) {
 
   const needsPayment = state.feeKobo > 0 && state.paidChecks < 1;
   const locked = state.attemptsRemaining === 0;
-  const detailsOk = !!d.firstName.trim() && !!d.lastName.trim() && !!d.dateOfBirth;
+  const ninOk = /^\d{11}$/.test(d.nin);
+  const detailsOk = !!d.firstName.trim() && !!d.lastName.trim() && !!d.dateOfBirth && (!askNin || ninOk);
   const go = (s: Step) => { setStep(s); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   // Pay, then come back and start: the details are kept in this tab so the check opens by itself after Paystack.
@@ -146,7 +148,8 @@ function NinFlow({ state }: { state: VerificationState }) {
 
   const submit = async () => {
     go("submitting");
-    const r = await startNinCheck({ ...d, consent });
+    // Bytid sends the person back here after the face check; loading this page then finishes the check.
+    const r = await startNinCheck({ ...d, nin: askNin ? d.nin : undefined, consent, returnUrl: `${window.location.origin}/dashboard/account/verification?checked=1` });
     if (r.outcome === "redirect") { window.location.href = r.url; return; }
     setResult(r);
     go("result");
@@ -166,7 +169,9 @@ function NinFlow({ state }: { state: VerificationState }) {
             We confirm your identity with the National Identity Management Commission (NIMC) through our licensed verification partner, ninja.ng. You enter your details here, then take a selfie and a quick liveness check on their secure page. It takes about two minutes and works on any phone or computer with a camera.
           </p>
           <ul className="grid gap-2 sm:grid-cols-3">
-            {[[ShieldCheck, "Confirm your details", "Name and date of birth, filled in for you"], [IdCard, "Enter your NIN once", "On ninja.ng's secure page"], [Camera, "Selfie and liveness check", "Good light, face the camera"]].map(([Icon, t, s]) => {
+            {(askNin
+              ? [[IdCard, "Your 11-digit NIN", "From your NIN slip or ID card"], [ShieldCheck, "Confirm your details", "Name and date of birth, filled in for you"], [Camera, "A quick face check", "About 20 seconds, on your camera"]]
+              : [[ShieldCheck, "Confirm your details", "Name and date of birth, filled in for you"], [IdCard, "Enter your NIN once", "On ninja.ng's secure page"], [Camera, "Selfie and liveness check", "Good light, face the camera"]]).map(([Icon, t, s]) => {
               const I = Icon as typeof IdCard;
               return <li key={t as string} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3"><I className="mt-0.5 size-4 shrink-0 text-primary" /><span><span className="block text-xs font-medium text-slate-800">{t as string}</span><span className="text-[11px] text-muted-foreground">{s as string}</span></span></li>;
             })}
@@ -195,7 +200,13 @@ function NinFlow({ state }: { state: VerificationState }) {
 
       {step === "details" && (
         <div className="flex flex-col gap-4">
-          <p className="text-[11px] text-muted-foreground">Check these match your NIN slip exactly: they are matched with your NIMC record. You will enter your NIN on the next page.</p>
+          {askNin && (
+            <label className="flex flex-col gap-1.5"><span className={label}>NIN (11 digits) *</span>
+              <input inputMode="numeric" autoComplete="off" maxLength={11} value={d.nin} onChange={(e) => setD({ ...d, nin: e.target.value.replace(/\D/g, "").slice(0, 11) })} className={cn(field, "tracking-[0.2em]")} placeholder="00000000000" />
+              {d.nin && !ninOk && <span className="text-[11px] text-red-600">Enter all 11 digits</span>}
+            </label>
+          )}
+          <p className="text-[11px] text-muted-foreground">Check these match your NIN slip exactly: they are matched with your NIMC record.{askNin ? " Next comes a quick face check on your camera." : " You will enter your NIN on the next page."}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5"><span className={label}>First name *</span><input value={d.firstName} onChange={(e) => setD({ ...d, firstName: e.target.value })} className={field} /></label>
             <label className="flex flex-col gap-1.5"><span className={label}>Middle name</span><input value={d.middleName} onChange={(e) => setD({ ...d, middleName: e.target.value })} className={field} /></label>

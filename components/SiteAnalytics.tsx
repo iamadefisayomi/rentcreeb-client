@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
+import { hasConsent } from "@/lib/consent";
 
 /**
  * First-party website analytics. Sends page views, time on page and scroll depth, custom events (lib/track.ts),
  * outbound / call / WhatsApp / email clicks, Core Web Vitals and JavaScript errors to /api/a in small batches.
  *
- * Privacy: a random visitor id in localStorage (no cookie, no personal data), sessions end after 30 minutes idle,
+ * Privacy: runs only after the visitor allows analytics in the cookie banner (lib/consent; NDPA 2023). A random
+ * visitor id in localStorage (no cookie, no personal data), sessions end after 30 minutes idle,
  * query strings are not sent except search terms on listing pages (the backend keeps only a whitelist), and nothing
  * is sent when the browser asks not to be tracked (Do Not Track / Global Privacy Control).
  */
@@ -19,7 +21,7 @@ const SESSION_IDLE = 30 * 60_000;
 const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)));
 const optedOut = () => {
   const n = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
-  return n.globalPrivacyControl === true || n.doNotTrack === "1" || (window as unknown as { doNotTrack?: string }).doNotTrack === "1" || n.msDoNotTrack === "1";
+  return !hasConsent("analytics") || n.globalPrivacyControl === true || n.doNotTrack === "1" || (window as unknown as { doNotTrack?: string }).doNotTrack === "1" || n.msDoNotTrack === "1";
 };
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
@@ -78,6 +80,9 @@ const SEARCH_KEYS = ["q", "search", "location", "area", "city", "state", "type",
 export default function SiteAnalytics() {
   const pathname = usePathname();
   const search = useSearchParams();
+  // Re-run the page-view effect when the visitor answers the cookie banner (no reload needed).
+  const [consentTick, setConsentTick] = useState(0);
+  useEffect(() => { const on = () => setConsentTick((t) => t + 1); window.addEventListener("rc:consent", on); return () => window.removeEventListener("rc:consent", on); }, []);
   const page = useRef<{ path: string; start: number; visible: number; since: number | null; scroll: number; reported?: boolean } | null>(null);
 
   useReportWebVitals((m) => {
@@ -103,7 +108,7 @@ export default function SiteAnalytics() {
     push({ type: "pageview", path: pathname, title: document.title?.slice(0, 200), query: Object.keys(query).length ? query : undefined, entry: isNew });
     page.current = { path: pathname, start: Date.now(), visible: 0, since: document.visibilityState === "visible" ? Date.now() : null, scroll: 0 };
     return undefined;
-  }, [pathname, search]);
+  }, [pathname, search, consentTick]);
 
   // Visible time, scroll depth, flush on hide, custom events, clicks and errors: attached once.
   useEffect(() => {

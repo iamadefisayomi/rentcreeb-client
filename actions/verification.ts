@@ -22,6 +22,7 @@ export type VerificationState = {
   pending: NinCheck | null;         // started on ninja.ng, not finished
   last: NinCheck | null;            // latest finished check
   profile: { firstName: string; lastName: string; dateOfBirth: string }; // prefills the check form
+  provider: "bytid" | "ninja";      // bytid: NIN typed here, then Bytid's face check; ninja: ninja.ng's page
 };
 
 export type NinResult =
@@ -47,7 +48,7 @@ export async function getVerification(): Promise<{ success: true; data: Verifica
         status: s.status ?? "unverified", ninVerified: !!profile?.nin_verified, inReview: !!s.inReview,
         attemptsUsed: Number(s.attemptsUsed ?? 0), attemptsRemaining: s.attemptsRemaining ?? null,
         feeKobo: Number(s.fee?.feeKobo ?? 0), paidChecks: Number(s.fee?.paidChecks ?? 0),
-        pending: s.pending ?? null, last: s.last ?? null,
+        pending: s.pending ?? null, last: s.last ?? null, provider: s.provider === "bytid" ? "bytid" : "ninja",
         profile: { firstName: profile?.first_name ?? "", lastName: profile?.last_name ?? "", dateOfBirth: profile?.date_of_birth ? String(profile.date_of_birth).slice(0, 10) : "" },
       },
     };
@@ -82,13 +83,13 @@ export async function payForNinCheck(): Promise<{ success: true; url: string | n
 
 /** Start a NIN check on ninja.ng. Returns the secure page to send the person to. */
 export async function startNinCheck(d: {
-  consent: boolean; firstName: string; middleName?: string; lastName: string; dateOfBirth: string;
+  consent: boolean; nin?: string; firstName: string; middleName?: string; lastName: string; dateOfBirth: string; returnUrl?: string;
 }): Promise<{ outcome: "redirect"; url: string } | NinResult> {
   try {
     if (!d.consent) return { outcome: "error", message: "Please agree to the identity check to continue." };
     if (!d.firstName?.trim() || !d.lastName?.trim() || !d.dateOfBirth) return { outcome: "error", message: "Enter your first name, last name and date of birth as on your NIN slip." };
     const body: Record<string, string | boolean> = { consent: true };
-    for (const k of ["firstName", "middleName", "lastName", "dateOfBirth"] as const) if (d[k]) body[k] = String(d[k]).trim();
+    for (const k of ["nin", "firstName", "middleName", "lastName", "dateOfBirth", "returnUrl"] as const) if (d[k]) body[k] = String(d[k]).trim();
     const res = await api<{ check: NinCheck }>("/verification/nin/start", { method: "POST", body, auth: "required" });
     if (!res.check?.url) return { outcome: "error", message: "We could not open the verification page. Please try again." };
     return { outcome: "redirect", url: res.check.url };

@@ -14,7 +14,7 @@ import { roleLabel } from "@/lib/roles";
 
 /** Pages that lay out their own cards (no outer white box). */
 const FULL_WIDTH = [
-  "/dashboard", "/dashboard/account", "/dashboard/account/verification", "/dashboard/account/password", "/dashboard/account/socials",
+  "/dashboard", "/dashboard/account", "/dashboard/account/verification", "/dashboard/account/password", "/dashboard/account/privacy", "/dashboard/account/socials",
   "/dashboard/engagement/rentkeepa", "/dashboard/engagement/transactions", "/dashboard/settings/notifications",
   "/dashboard/tools/details", "/dashboard/tools/plan", "/dashboard/engagement/reviews", "/dashboard/tools/properties", "/dashboard/tools/add-new", "/dashboard/engagement/stays", "/dashboard/tools/shortlets", "/dashboard/tools/promotions", "/dashboard/tools/team", "/dashboard/engagement/refer", "/dashboard/engagement/jobs",
 ];

@@ -5,7 +5,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import CustomToast from "@/components/CustomToast";
 import LiveChat from "@/contexts/LiveChat";
-import { Analytics } from "@vercel/analytics/next"
+import CookieBanner from "@/components/CookieBanner";
 import { Suspense } from "react";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import ReferralCapture from "@/components/ReferralCapture";
@@ -80,7 +80,8 @@ export default async function RootLayout({
             <SiteAnnouncement />
             <CustomToast />
             <LiveChat />
-            <Analytics/>
+            {/* Asks before any optional tracking; Vercel analytics and SiteAnalytics wait for a yes (lib/consent). */}
+            <CookieBanner />
             <Suspense fallback={null}><SiteAnalytics /><ReferralCapture /></Suspense>
             {site.waitlistPopup ? <WaitlistModal /> : null}
             {children}

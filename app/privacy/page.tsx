@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       extra={
         <>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            RentCreeb uses these categories. Only strictly necessary ones are always on; you can change the others any time in Cookie Preferences in the app.
+            RentCreeb uses these categories. Only strictly necessary ones are always on; the others stay off unless you say yes. Change your choice any time with Cookie settings at the bottom of any page, or in Cookie Preferences in the app.
           </p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {COOKIE_CATEGORIES.map((c) => (
