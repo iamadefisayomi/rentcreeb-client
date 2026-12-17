@@ -118,7 +118,7 @@ export default async function CareersPage() {
             <div className="flex flex-col gap-2 rounded-2xl border bg-white p-5">
               <h3 className="text-sm font-semibold text-slate-800">Questions?</h3>
               <p className="text-[11px] leading-relaxed text-muted-foreground">Email us about careers at RentCreeb and we will get back to you.</p>
-              <a href="mailto:enquiry@rentcreeb.com" className="text-[11px] font-medium text-primary hover:underline">enquiry@rentcreeb.com</a>
+              <a href="mailto:careers@rentcreeb.com" className="text-[11px] font-medium text-primary hover:underline">careers@rentcreeb.com</a>
             </div>
           </div>
         </section>

@@ -19,7 +19,7 @@ export default function Contact() {
   const site = useSiteConfig();
   const { user } = useAuth();
   const visible = (href: string) => !isHiddenHref(href, site.hiddenPages);
-  const email = site.contact.email || "enquiry@rentcreeb.com";
+  const email = site.contact.email || "hello@rentcreeb.com";
   const phone = site.contact.phone;
   const address = site.contact.address;
 
@@ -77,6 +77,12 @@ export default function Contact() {
                 <ContactRow icon={Mail} label="Email" value={email} href={`mailto:${email}`} />
                 {phone && <ContactRow icon={Phone} label="Phone" value={phone} href={`tel:${phone.replace(/[^\d+]/g, "")}`} />}
                 {address && <ContactRow icon={MapPin} label="Office" value={address} />}
+              </ul>
+              {/* Team inboxes for specific requests */}
+              <ul className="grid gap-1.5 border-t border-white/15 pt-4 text-[11px] text-blue-100">
+                {[["Support", "support@rentcreeb.com"], ["Billing", "billings@rentcreeb.com"], ["Partnerships", "partners@rentcreeb.com"], ["Press", "press@rentcreeb.com"], ["Report a scam", "trust@rentcreeb.com"], ["Privacy", "privacy@rentcreeb.com"]].map(([k, v]) => (
+                  <li key={v} className="flex justify-between gap-3"><span>{k}</span><a href={`mailto:${v}`} className="font-medium text-white hover:underline">{v}</a></li>
+                ))}
               </ul>
               {socials.some((s) => site.socials[s.key]) && (
                 <div className="flex gap-2 border-t border-white/15 pt-4">

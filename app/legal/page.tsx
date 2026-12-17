@@ -108,7 +108,7 @@ export default function LegalPage() {
                 </ul>
               </div>
               <p className="px-1 text-[11px] text-muted-foreground">
-                Prefer email? Write to <a href="mailto:enquiry@rentcreeb.com" className="font-medium text-primary hover:underline">enquiry@rentcreeb.com</a>. See also our <Link href={Routes.terms} className="font-medium text-primary hover:underline">Terms of Service</Link>.
+                Prefer email? Write to <a href="mailto:legal@rentcreeb.com" className="font-medium text-primary hover:underline">legal@rentcreeb.com</a>. See also our <Link href={Routes.terms} className="font-medium text-primary hover:underline">Terms of Service</Link>.
               </p>
             </aside>
           </div>

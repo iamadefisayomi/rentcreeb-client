@@ -12,9 +12,9 @@ type Field = [label: string, value: string | undefined | null];
 const body = (fields: Field[], message?: string) =>
   [...fields.filter(([, v]) => v && String(v).trim()).map(([k, v]) => `${k}: ${String(v).trim()}`), ...(message ? ["", message.trim()] : [])].join("\n");
 
-async function send(subject: string, b: { name: string; email: string; phone?: string; message: string }) {
+async function send(subject: string, b: { name: string; email: string; phone?: string; message: string }, inbox?: "legal" | "partners" | "press") {
   try {
-    await api("/web/contact", { body: { ...b, subject }, auth: "none" });
+    await api("/web/contact", { body: { ...b, subject, ...(inbox ? { inbox } : {}) }, auth: "none" });
     return { success: true as const, message: "Thanks! We have received your message and emailed you a confirmation." };
   } catch (err) {
     if (err instanceof ApiError && err.status === 429) return { success: false as const, message: "Too many requests. Please wait a few minutes and try again." };
@@ -31,5 +31,5 @@ export async function requestLegalSupport(d: {
   return send(`Legal support: ${d.topic}${d.urgent ? " (time-sensitive)" : ""}`, {
     name: d.name, email: d.email, phone: d.phone,
     message: body([["Request type", "Legal support"], ["Topic", d.topic], ["I am a", d.role], ["Property location", d.location], ["Time-sensitive", d.urgent ? "Yes" : "No"]], d.details),
-  });
+  }, "legal");
 }

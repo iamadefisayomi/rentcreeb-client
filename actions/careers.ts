@@ -25,7 +25,7 @@ export async function getMyApplications(): Promise<MyApplication[] | null> {
 function failure(err: unknown): { success: false; message: string } {
   if (err instanceof ApiError && err.status === 401) return { success: false, message: "Please sign in again to apply." };
   if (err instanceof ApiError && err.status === 429) return { success: false, message: "Too many attempts. Please wait a little and try again." };
-  if (err instanceof ApiError && err.code === "MIGRATION_REQUIRED") return { success: false, message: "Applications are not open yet. Please try again later or email enquiry@rentcreeb.com." };
+  if (err instanceof ApiError && err.code === "MIGRATION_REQUIRED") return { success: false, message: "Applications are not open yet. Please try again later or email careers@rentcreeb.com." };
   return { success: false, message: err instanceof Error ? err.message : "Something went wrong. Please try again." };
 }
 const tokenOk = (t: string) => /^[\w-]{30,60}$/.test(t);

@@ -109,7 +109,7 @@ export default function AboutPage({ testimonials }: { testimonials?: ReactNode }
   const audiences = AUDIENCES.filter((a) => visible(a.cta.href.split("#")[0]));
   const [tab, setTab] = useState(audiences[0]?.id ?? "tenants");
   const active = audiences.find((a) => a.id === tab) ?? audiences[0];
-  const email = site.contact.email || "enquiry@rentcreeb.com";
+  const email = site.contact.email || "hello@rentcreeb.com";
 
   return (
     <div className="w-full bg-white">

@@ -92,7 +92,7 @@ export default function PrivacyData({ initial }: { initial: PrivacyPrefs | null 
           <Button size="sm" variant="outline" onClick={mail} disabled={mailing}><Mail className="size-4" /> {mailing ? "Sending…" : "Email it to me"}</Button>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          To correct something, edit your <Link href="/dashboard/account" className="font-medium text-primary hover:underline">profile</Link>, or contact us at enquiry@rentcreeb.com (subject “Data protection”).
+          To correct something, edit your <Link href="/dashboard/account" className="font-medium text-primary hover:underline">profile</Link>, or email privacy@rentcreeb.com.
           Read the <Link href="/privacy" className="font-medium text-primary hover:underline">Privacy Policy</Link> for all your rights.
         </p>
       </Card>

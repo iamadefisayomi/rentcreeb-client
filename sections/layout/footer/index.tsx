@@ -68,7 +68,7 @@ const Footer: React.FC = () => {
   );
 };
 
-const DEFAULT_CONTACT = { email: "enquiry@rentcreeb.com", phone: "+234 816 920 8730", address: "123 Victoria Island, Lagos, Nigeria" };
+const DEFAULT_CONTACT = { email: "hello@rentcreeb.com", phone: "+234 816 920 8730", address: "123 Victoria Island, Lagos, Nigeria" };
 
 const footerListMenu = (c: { email: string | null; phone: string | null; address: string | null }): Menu[] => {
   const email = c.email || DEFAULT_CONTACT.email, phone = c.phone || DEFAULT_CONTACT.phone, address = c.address || DEFAULT_CONTACT.address;

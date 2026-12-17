@@ -107,7 +107,7 @@ export const PRIVACY: LegalDoc = {
       heading: '1. Who we are and how to reach us',
       body: [
         'RentCreeb operates the RentCreeb mobile app and rentcreeb.com, a property marketplace for Nigeria.',
-        'Our Data Protection Officer handles every privacy question, request and complaint. Email enquiry@rentcreeb.com with the subject "Data protection", or use Settings → Help & Support in the app. We reply within 30 days at the latest.',
+        'Our Data Protection Officer handles every privacy question, request and complaint: email privacy@rentcreeb.com, or use Settings → Help & Support in the app. We reply within 30 days at the latest. For other questions email support@rentcreeb.com; for billing, billings@rentcreeb.com; for legal notices, legal@rentcreeb.com.',
       ],
     },
     {

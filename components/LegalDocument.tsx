@@ -58,8 +58,10 @@ export default function LegalDocument({ doc, extra, extraTitle }: { doc: LegalDo
             <footer className="flex flex-col gap-1 border-t pt-6 text-[11px] text-muted-foreground">
               <p>
                 Questions? Email{" "}
-                <a href="mailto:enquiry@rentcreeb.com" className="font-medium text-primary hover:underline">enquiry@rentcreeb.com</a>{" "}
-                or use Contact Support in the RentCreeb app.
+                <a href="mailto:support@rentcreeb.com" className="font-medium text-primary hover:underline">support@rentcreeb.com</a>{" "}
+                or use Contact Support in the RentCreeb app. Privacy and data requests:{" "}
+                <a href="mailto:privacy@rentcreeb.com" className="font-medium text-primary hover:underline">privacy@rentcreeb.com</a>. Legal notices:{" "}
+                <a href="mailto:legal@rentcreeb.com" className="font-medium text-primary hover:underline">legal@rentcreeb.com</a>.
               </p>
               <p>
                 See also our <Link href={other.href} className="font-medium text-primary hover:underline">{other.label}</Link>.
