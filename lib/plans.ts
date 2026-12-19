@@ -13,7 +13,7 @@ export const AUDIENCE_LEAD: Record<Audience, string> = {
   manager: "Try it free with 3 units. Paid plans include more units, owner reporting and team workflows. Add extra units any time.",
   developer: "Your profile and drafts are free. A plan lets you publish projects and collect buyer leads.",
   investor: "Discovery is free. Investor Pro adds comparison, portfolio tracking and downloadable analysis.",
-  host: "List and take bookings free (12% commission). A host plan lowers your commission and adds host tools.",
+  host: "List and take bookings free; RentCreeb keeps a commission on each stay. A host plan lowers your commission and adds host tools.",
   artisan: "Free at launch: job alerts, quotes and guaranteed payment on completed jobs.",
 };
 /** Plan families a role can open: its own, plus shortlet hosting for listers. */

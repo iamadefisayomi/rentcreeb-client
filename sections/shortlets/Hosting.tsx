@@ -52,7 +52,7 @@ export default function Hosting({ listings, payoutAccount, bookings, summary, er
 
       {summary?.commissionPct != null && (
         <Link href="/dashboard/tools/plan?audience=host" className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 p-3 text-xs hover:bg-primary/10">
-          <span><b className="text-slate-800">Your booking commission: {summary.commissionPct}%</b> <span className="text-muted-foreground">· {summary.commissionPct >= 12 ? "lower it to 8% or 5% with a host plan" : "from your host plan"}</span></span>
+          <span><b className="text-slate-800">Your booking commission: {summary.commissionPct}%</b> <span className="text-muted-foreground">· {lowerHint(summary) ?? "from your host plan"}</span></span>
           <span className="font-medium text-primary">Host plans ›</span>
         </Link>
       )}
@@ -248,4 +248,12 @@ function ClaimDialog({ b, onClose }: { b: StayBooking; onClose: () => void }) {
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "lower it to 8% or 4% with a host plan" from the host plans' real rates (older servers: the launch wording). */
+function lowerHint(s: { commissionPct?: number; lowerWithPlanPcts?: number[] }): string | null {
+  const l = s.lowerWithPlanPcts;
+  if (!l) return (s.commissionPct ?? 0) >= 12 ? "lower it to 8% or 5% with a host plan" : null;
+  if (!l.length) return null;
+  return `lower it to ${l[0]}%${l.length > 1 ? ` or ${l[l.length - 1]}%` : ""} with a host plan`;
 }

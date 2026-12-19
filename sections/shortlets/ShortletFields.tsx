@@ -85,7 +85,7 @@ export default function ShortletFields({ value: f, onChange }: { value: Shortlet
           <label className="flex flex-col gap-1"><span className={label}>Weekly discount (7+ nights) %</span><input inputMode="numeric" value={f.weeklyPct} onChange={(e) => set("weeklyPct", e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="e.g. 10" className={input} /></label>
           <label className="flex flex-col gap-1"><span className={label}>Monthly discount (28+ nights) %</span><input inputMode="numeric" value={f.monthlyPct} onChange={(e) => set("monthlyPct", e.target.value.replace(/\D/g, "").slice(0, 2))} placeholder="e.g. 25" className={input} /></label>
         </div>
-        <p className="text-[10px] text-muted-foreground">Guests see every fee before paying. RentCreeb keeps a 10% commission from the stay and pays you 24 hours after check-in.</p>
+        <p className="text-[10px] text-muted-foreground">Guests see every fee before paying. RentCreeb keeps its booking commission from the stay (your rate is on the Hosting page) and pays you 24 hours after check-in.</p>
       </div>
 
       <div className={card}>
