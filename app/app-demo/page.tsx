@@ -8,7 +8,8 @@ import Routes from "@/Routes";
 import DemoPlayer from "./DemoPlayer";
 
 export const metadata: Metadata = {
-  title: "App demo: see RentCreeb in action | RentCreeb",
+  alternates: { canonical: "/app-demo" },
+  title: "App demo: see RentCreeb in action",
   description:
     "Watch how RentCreeb connects tenants, landlords, property managers, agents, developers, artisans and investors: discover homes, book inspections, manage properties and plan ahead for rent with RentKeepa.",
   openGraph: {

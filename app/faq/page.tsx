@@ -20,7 +20,7 @@ export default function Faq () {
             <div className="w-full mx-auto max-w-8xl flex-col-reverse px-4 items-center md:flex-row flex md:items-start gap-10 py-20">
                 <div className="w-full flex flex-col items-start gap-2">
                     <h3 className="text-primary text-xs italic uppercase">signature features</h3>
-                    <h1 className="text-2xl font-semibold text-slate-900  max-w-md">Masterful Design: A Showcase of Quality and Craftsmanship</h1>
+                    <h2 className="text-2xl font-semibold text-slate-900  max-w-md">Masterful Design: A Showcase of Quality and Craftsmanship</h2>
 
                     <Accordion type="single" collapsible className="w-full">
                         {

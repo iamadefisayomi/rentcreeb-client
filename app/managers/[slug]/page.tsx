@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await getManagerProfile((await params).slug);
-  return { title: d ? `${d.manager.name} | Property manager on RentCreeb` : "Property manager | RentCreeb", description: d?.manager?.bio?.slice(0, 160) };
+  return { title: d ? `${d.manager.name}, property manager` : "Property manager", description: d?.manager?.bio?.slice(0, 160) };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

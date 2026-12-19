@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import useAlert from "@/hooks/useAlert";
 import { useAuth } from "@/hooks/useAuth";
 import { bookStay, quoteStay, type Quote } from "@/actions/shortlets";
+import { track } from "@/lib/track";
 
 const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
 const today = () => new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
@@ -43,6 +44,7 @@ export default function BookingPanel({ propertyId, nightlyKobo, maxGuests, minNi
     const r = await bookStay({ propertyId, checkIn: f.checkIn, checkOut: f.checkOut, guests: f.guests, note: note.trim() || undefined });
     setBusy(false);
     if (!r.success) return setAlert(r.code === "VERIFICATION_REQUIRED" ? "Verify your identity (NIN) before booking. Go to Account → Verification." : r.message, "error");
+    track(r.data.payUrl ? "checkout_started" : "shortlet_request_sent", { label: "shortlet" });
     if (r.data.payUrl) { window.location.href = r.data.payUrl; return; }
     setSent(r.data.booking.code);
   };

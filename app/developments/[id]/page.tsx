@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const d = await getPublicProject((await params).id);
-  return { title: d ? `${d.project.name} | New development on RentCreeb` : "Development | RentCreeb", description: d?.project?.tagline ?? d?.project?.description?.slice(0, 160) };
+  return { title: d ? `${d.project.name}: new development` : "Development", description: d?.project?.tagline ?? d?.project?.description?.slice(0, 160) };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

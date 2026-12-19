@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" }, // no framing (clickjacking on payment / account pages)
         // Scripts only from this site (and Vercel's analytics): a script injected from any other server is refused.
         // Inline scripts stay allowed (Next.js streams them); 'unsafe-eval' only in development (hot reload needs it).
-        { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; object-src 'none'; script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com; script-src-attr 'none'; upgrade-insecure-requests` },
+        { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; object-src 'none'; script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://www.googletagmanager.com; script-src-attr 'none'; upgrade-insecure-requests` },
         // Pages can't be reached through window.opener by other sites; popups we open (Paystack, Google sign-in) still work.
         { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
         { key: "X-Content-Type-Options", value: "nosniff" },

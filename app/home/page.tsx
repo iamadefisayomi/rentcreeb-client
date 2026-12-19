@@ -28,6 +28,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Noto_Serif } from "next/font/google";
 import { ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
+import { buildMetadata } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMetadata({ path: "/home", title: "One platform for every property need in Nigeria",
+    description: "Rent, buy, short-let, co-tenancy, rent savings and trusted artisans: everything RentCreeb offers tenants, landlords, agents and investors in Nigeria." });
+}
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense, cache } from "react";

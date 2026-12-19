@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await getArtisanPublic((await params).slug);
   const a = d?.artisan; const name = a ? a.businessName || [a.first_name, a.last_name].filter(Boolean).join(" ") : "Artisan";
-  return { title: `${name} | RentCreeb artisan`, description: a ? `${a.skill_category ?? "Artisan"} in ${(a.service_areas ?? []).slice(0, 2).join(", ")}. Verified on RentCreeb.` : undefined };
+  return { title: `${name} · Artisan`, description: a ? `${a.skill_category ?? "Artisan"} in ${(a.service_areas ?? []).slice(0, 2).join(", ")}. Verified on RentCreeb.` : undefined };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

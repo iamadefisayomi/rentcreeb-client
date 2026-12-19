@@ -26,7 +26,15 @@ jobs:
       - run: npm ci
       - name: Lint (errors fail, warnings reported)
         run: npm run lint -- --quiet
+      - name: SEO address rules (unit tests)
+        run: npm run test:seo
       - name: Production build
         run: npm run build
+      - name: SEO regression check (built site, read-only)
+        # Private pages noindex, crawl traps 404, canonicals, titles, robots.txt and sitemaps. See docs/seo/SEO_TEST_RESULTS.md.
+        run: |
+          npx next start -p 3100 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3100/robots.txt && break; sleep 2; done
+          npm run seo:check -- http://localhost:3100
       - name: Dependency audit (critical blocks the build)
         run: npm audit --omit=dev --audit-level=critical

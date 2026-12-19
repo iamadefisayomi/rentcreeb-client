@@ -4,6 +4,8 @@ import DashboardLayout from "./DashboardLayout";
 import PageTransition from "@/components/PageTransition";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+
   description: "Manage all your activities here",
   title: {
     template: '%s | Rent-House® - Your Trusted Home Rental Partner',

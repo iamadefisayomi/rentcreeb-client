@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import CdnImg from "@/components/CdnImg";
 
 export const metadata: Metadata = {
-  title: "Find an agent | RentCreeb",
+  alternates: { canonical: "/agents" },
+  title: "Find an agent",
   description: "Find verified property agents and estate managers in your area. See their listings, ratings and reviews from real inspections.",
 };
 

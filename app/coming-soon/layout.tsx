@@ -2,11 +2,11 @@ import { ReactNode } from "react";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Coming Soon | RentCreeb",
+  title: "Coming Soon",
   description:
     "Exciting features and updates are on the way! Stay tuned as RentCreeb prepares to launch new tools to make property search and management easier than ever.",
   openGraph: {
-    title: "Coming Soon | RentCreeb",
+    title: "Coming Soon",
     description:
       "We’re working hard behind the scenes to bring you the best property listing experience. Check back soon!",
     url: "https://rentcreeb.com/coming-soon",
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Coming Soon | RentCreeb",
+    title: "Coming Soon",
     description:
       "New features are on the way at RentCreeb. Stay tuned for updates!",
     images: ["https://rentcreeb.com/images/coming-soon-banner.png"],

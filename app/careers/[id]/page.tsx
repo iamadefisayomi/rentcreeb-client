@@ -11,8 +11,8 @@ export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const role = await getRole((await params).id).catch(() => null);
-  if (!role) return { title: "Role not found | RentCreeb Careers" };
-  return { title: `${role.title} | RentCreeb Careers`, description: role.summary, openGraph: { title: `${role.title} at RentCreeb`, description: role.summary } };
+  if (!role) return { title: "Role not found · Careers" };
+  return { title: `${role.title} · Careers`, description: role.summary, openGraph: { title: `${role.title} at RentCreeb`, description: role.summary } };
 }
 
 /** One open role: full description (public) and the application form (Google sign-in first). */

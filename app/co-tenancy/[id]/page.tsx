@@ -20,9 +20,9 @@ const PETS: Record<string, string> = { none: "No pets", has_pets: "Has pets", ok
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await getCoListing((await params).id);
-  if (!r.success) return { title: "Co-Tenancy | RentCreeb" };
+  if (!r.success) return { title: "Co-Tenancy" };
   const l = r.data.listing;
-  return { title: `${l.title} · Co-Tenancy | RentCreeb`, description: String(l.description ?? `${MODEL[l.model]} in ${[l.neighbourhood, l.state].filter(Boolean).join(", ")}`).slice(0, 160) };
+  return { title: `${l.title} · Co-Tenancy`, description: String(l.description ?? `${MODEL[l.model]} in ${[l.neighbourhood, l.state].filter(Boolean).join(", ")}`).slice(0, 160) };
 }
 
 /** A co-tenancy listing: rooms and line-by-line costs, the household, permission. Address and applying stay in the app. */

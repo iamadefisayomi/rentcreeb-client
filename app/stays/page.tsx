@@ -5,7 +5,8 @@ import BaseLayout from "@/sections/layout";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Shortlets: furnished stays by the night | RentCreeb",
+  alternates: { canonical: "/stays" },
+  title: "Shortlets: furnished stays by the night",
   description: "Find and book verified furnished apartments, studios and homes for nightly, weekly and monthly stays.",
 };
 

@@ -3,9 +3,10 @@ import { ReactNode } from "react";
 import BaseLayout from "@/sections/layout";
 
 export const metadata: Metadata = {
-  title: "About RentCreeb | Renting in Nigeria, made simple, safe and fair",
+  alternates: { canonical: "/about" },
+  title: { absolute: "About RentCreeb: renting in Nigeria made simple, safe and fair" },
   description:
-    "RentCreeb is one platform for tenants, landlords, agents, property managers, artisans and developers: verified homes, safe inspections, protected payments, RentKeepa rent savings, repairs and more. Meet the team and see what we stand for.",
+    "One platform for tenants, landlords, agents, managers, artisans and developers in Nigeria: verified homes, safe inspections and protected payments. Meet the team.",
   openGraph: {
     title: "About RentCreeb",
     description: "Renting in Nigeria, made simple, safe and fair. Our mission, what we offer and the team behind it.",

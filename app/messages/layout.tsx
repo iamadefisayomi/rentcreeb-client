@@ -5,6 +5,8 @@ import MessageLayout from "@/sections/messages/MessageLayout";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+
   title: "Messages",
   description:
     "Stay connected with agents and tenants through real-time conversations. Manage inquiries, send updates, and keep track of all your property-related messages in one place on the RentCreeb platform.",

@@ -51,9 +51,9 @@ export default function TestimonialsCarousel ({ items }: { items: TestimonialIte
               <h2 className="text-xs uppercase text-primary font-medium text-center">
                 Hear from our
               </h2>
-              <h1 className="text-2xl md:text-3xl md:font-bold capitalize font-semibold text-center">
+              <h2 className="text-2xl md:text-3xl md:font-bold capitalize font-semibold text-center">
                 What Our Users Say
-              </h1>
+              </h2>
             </div>
     
             <Carousel

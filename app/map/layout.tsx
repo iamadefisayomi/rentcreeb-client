@@ -3,7 +3,8 @@ import { ReactNode } from "react";
 import BaseLayout from "@/sections/layout";
 
 export const metadata: Metadata = {
-  title: "Map search: homes near you | RentCreeb",
+  alternates: { canonical: "/map" },
+  title: "Map search: homes near you",
   description: "Search homes for rent and sale on a map of Nigeria. Move the map, pick a neighbourhood and filter by price, bedrooms and type.",
 };
 

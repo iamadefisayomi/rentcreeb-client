@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 /** Figma "Maintenance Mode" (Section 7). Shown by proxy.ts while the RentCreeb backend is in maintenance mode. */
-export const metadata: Metadata = { title: "Maintenance Mode | RentCreeb", description: "RentCreeb is being improved. Please visit us again shortly." };
+export const metadata: Metadata = { robots: { index: false, follow: true }, title: "Maintenance Mode", description: "RentCreeb is being improved. Please visit us again shortly." };
 
 // The illustration is the design's own vector pieces, placed exactly as in Figma (percent insets of a 500×500 box).
 const PARTS: [file: string, inset: string, outer?: string][] = [

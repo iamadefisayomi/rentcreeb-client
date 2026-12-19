@@ -7,4 +7,6 @@ export type TrackProps = Record<string, string | number | boolean | null>;
 export function track(name: string, props: TrackProps = {}) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent("rc:track", { detail: { name, props } }));
+  // Also to Google Analytics when it has been loaded (it only loads after analytics consent).
+  (window as { gtag?: (...a: unknown[]) => void }).gtag?.("event", name, props);
 }

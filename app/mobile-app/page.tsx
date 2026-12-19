@@ -3,7 +3,7 @@ import BaseLayout from "@/sections/layout";
 import MobileAppLanding from "./MobileAppLanding";
 
 export const metadata: Metadata = {
-  title: "The RentCreeb app: real estate in your pocket | RentCreeb",
+  title: "The RentCreeb app: real estate in your pocket",
   description:
     "Find verified homes, book inspections, pay rent, save with RentKeepa and get repairs done, all in the RentCreeb app. Built for tenants, landlords, agents, artisans and investors. Download on the App Store and Google Play.",
   alternates: { canonical: "/" }, // same page as the homepage

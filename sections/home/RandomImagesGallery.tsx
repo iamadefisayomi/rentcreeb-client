@@ -19,7 +19,7 @@ export default function RandomImagesGallery ({images}: ImagesProps) {
                 <Gallery images={images} />
                 <div className='flex flex-col items-start gap-3 max-w-md'>
                     <h4 className="text-primary uppercase text-xs font-medium">The Rentcreeb Difference</h4>
-                    <h1 className="text-2xl md:text-4xl capitalize font-bold text-start">One Vision. Multiple <br /> Solutions. A Better <br /> Rental Experience.</h1>
+                    <h2 className="text-2xl md:text-4xl capitalize font-bold text-start">One Vision. Multiple <br /> Solutions. A Better <br /> Rental Experience.</h2>
                     <p className="text-xs text-muted-foreground">Rentcreeb connects essential rental services through technology, helping tenants, landlords, agents, and property managers navigate the rental journey with greater simplicity and confidence.</p>
                     <Button onClick={() => router.push("/gallery")} className="w-full max-w-[150px] text-xs md:h-12">
                         View all photos

@@ -6,7 +6,8 @@ import ApplicationForm from "@/sections/careers/ApplicationForm";
 import FindApplication from "@/sections/careers/FindApplication";
 
 export const metadata: Metadata = {
-  title: "General application | RentCreeb Careers",
+  alternates: { canonical: "/careers/apply" },
+  title: "General application · Careers",
   description: "Send RentCreeb a general application. Upload your CV and tell us where you could help.",
 };
 

@@ -17,7 +17,8 @@ const TABS = [
 ];
 
 /** Shared shell of /for-rent, /for-sale and /short-let: header with search, filters on the left, results on the right. */
-export default function ListingsLayout({ children }: { children: ReactNode; bgImage?: string; className?: string }) {
+/** On location/category pages (e.g. /for-rent/apartments/lagos) the server passes that page's heading, summary and breadcrumbs. */
+export default function ListingsLayout({ children, heading, intro, crumbs }: { children: ReactNode; heading?: string; intro?: string | null; crumbs?: { name: string; path: string }[] }) {
   const pathname = usePathname() ?? "";
   const current = TABS.find((t) => pathname.startsWith(t.href)) ?? TABS[0];
 
@@ -29,8 +30,20 @@ export default function ListingsLayout({ children }: { children: ReactNode; bgIm
           <div className="relative mx-auto flex w-full max-w-8xl flex-col gap-5">
             <div>
               <div className="flex max-w-2xl flex-col gap-1.5">
-                <h1 className="text-2xl font-semibold text-white md:text-3xl">{current.title}</h1>
-                <p className="text-xs leading-relaxed text-slate-400">{current.body}</p>
+                {crumbs && crumbs.length > 2 ? (
+                  <nav aria-label="Breadcrumb">
+                    <ol className="flex flex-wrap items-center gap-1 text-[11px] text-slate-400">
+                      {crumbs.map((c, i) => (
+                        <li key={c.path} className="flex items-center gap-1">
+                          {i > 0 ? <span aria-hidden>/</span> : null}
+                          {i === crumbs.length - 1 ? <span aria-current="page" className="text-slate-300">{c.name}</span> : <Link href={c.path} className="hover:text-white">{c.name}</Link>}
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
+                ) : null}
+                <h1 className="text-2xl font-semibold text-white md:text-3xl">{heading ?? current.title}</h1>
+                <p className="text-xs leading-relaxed text-slate-400">{intro ?? current.body}</p>
               </div>
             </div>
             <div className="w-full">

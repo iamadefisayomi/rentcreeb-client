@@ -6,7 +6,8 @@ import LegalRequestForm from "@/sections/legal/LegalRequestForm";
 import Routes from "@/Routes";
 
 export const metadata: Metadata = {
-  title: "Legal Services | RentCreeb",
+  alternates: { canonical: "/legal" },
+  title: "Legal Services",
   description:
     "Guidance on tenancy agreements, rent and deposit disputes, notices, property title checks and landlord–tenant rights. RentCreeb connects tenants, landlords and agents with legal professionals.",
 };

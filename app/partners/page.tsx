@@ -4,7 +4,7 @@ import { getPartners } from "@/actions/growth";
 import { Partners } from "@/sections/growth/Growth";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Partner services | RentCreeb", description: "Vetted moving, cleaning, internet, insurance, legal and valuation partners." };
+export const metadata: Metadata = {alternates: { canonical: "/partners" },  title: "Partner services", description: "Vetted moving, cleaning, internet, insurance, legal and valuation partners." };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const { category = "" } = await searchParams;

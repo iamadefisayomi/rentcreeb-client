@@ -6,7 +6,7 @@ import SuccessModal from "@/sections/transactions/SuccessModal";
 
 /** Where Paystack returns an agent after paying for a plan (Figma "Agent / Subscription Successful"). */
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Subscription Successful" };
+export const metadata: Metadata = { robots: { index: false, follow: false }, title: "Subscription Successful" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;

@@ -12,9 +12,10 @@ import { FAQ } from "@/lib/legal";
 import Routes from "@/Routes";
 
 export const metadata: Metadata = {
-  title: "RentKeepa: rent smarter, save consistently, stay housed | RentCreeb",
+  alternates: { canonical: "/rentkeepa" },
+  title: "RentKeepa: rent smarter, save consistently, stay housed",
   description:
-    "RentKeepa by RentCreeb helps tenants plan ahead, save consistently and prepare for rent without last-minute financial scrambling. Set a rent goal, follow a flexible savings plan and track your rent readiness.",
+    "RentKeepa helps tenants save for rent: set a rent goal, follow a flexible savings plan and track your rent readiness, without last-minute scrambling.",
 };
 
 /* ------------------------------------------------------------------ */

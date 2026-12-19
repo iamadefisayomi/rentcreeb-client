@@ -7,7 +7,8 @@ import CdnImg from "@/components/CdnImg";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Co-Tenancy: share a home, split the rent | RentCreeb",
+  alternates: { canonical: "/co-tenancy" },
+  title: "Co-Tenancy: share a home, split the rent",
   description: "Find verified people to share a home with: rooms in existing homes, landlord-managed rooms and groups renting together. Every co-tenant is identity-verified.",
 };
 

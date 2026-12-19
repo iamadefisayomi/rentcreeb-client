@@ -5,7 +5,7 @@ import TrackOnMount from "@/components/TrackOnMount";
 
 /** Where Paystack returns a tenant after paying an inspection fee (Figma "Tenant / Subscription Successful"). */
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Inspection Booked" };
+export const metadata: Metadata = { robots: { index: false, follow: false }, title: "Inspection Booked" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;

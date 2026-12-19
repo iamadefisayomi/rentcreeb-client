@@ -23,9 +23,9 @@ const RATED: Record<string, string> = { professionalism: "Professionalism", comm
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const res = await load((await params).id);
-  if (!res.success) return { title: "Agent | RentCreeb" };
+  if (!res.success) return { title: "Agent" };
   const a = res.data.agent;
-  return { title: `${a.name}${a.agency ? `, ${a.agency}` : ""} | RentCreeb`, description: a.bio?.slice(0, 160) || `${ROLE_LABEL[a.role]} on RentCreeb${a.location ? ` in ${a.location}` : ""}.` };
+  return { title: `${a.name}${a.agency ? `, ${a.agency}` : ""}`, description: a.bio?.slice(0, 160) || `${ROLE_LABEL[a.role]} on RentCreeb${a.location ? ` in ${a.location}` : ""}.` };
 }
 
 export default async function AgentPage({ params }: { params: Promise<{ id: string }> }) {

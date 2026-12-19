@@ -7,7 +7,7 @@ import { getApplication } from "@/lib/careers";
 
 // Private to the applicant: never cached, never indexed, and the link isn't passed on to other sites.
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Your application | RentCreeb Careers", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Your application · Careers", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export default async function ApplicationStatusPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

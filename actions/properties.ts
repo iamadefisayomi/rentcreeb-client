@@ -105,7 +105,7 @@ export type NearbyPlace = { id: string; name: string; category: NearbyCategory; 
 
 export async function getPropertyById(propertyId: string, k = "") {
   try {
-    const { property, agent, reviewsSummary, similar } = await publicApi(`/properties/${encodeURIComponent(propertyId)}`, k ? { query: { k } } : {});
+    const { property, agent, reviewsSummary, similar, seo } = await publicApi(`/properties/${encodeURIComponent(propertyId)}`, k ? { query: { k } } : {});
     const data = {
       ...toWebProperty({ ...property, rating: reviewsSummary?.average, reviewCount: reviewsSummary?.count }, agent)!,
       // Places near the listing (schools, hospitals, transport…), nearest first.
@@ -113,6 +113,8 @@ export async function getPropertyById(propertyId: string, k = "") {
         .map((n) => ({ id: n.id as string, name: n.name as string, category: n.category as NearbyCategory, distanceKm: n.distance_km == null ? null : Number(n.distance_km), rating: n.rating == null ? null : Number(n.rating) }))
         .sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9)),
       similar: mapList(similar ?? []).slice(0, 4).map(toCard),
+      // Whether search engines may index this page (the backend decides: sold/let, paused, sample or excluded listings may not).
+      seo: (seo ?? { indexable: true, reason: null }) as { indexable: boolean; reason: string | null },
     };
     return { success: true, data };
   } catch (err: any) {
@@ -192,6 +194,8 @@ function searchQuery(filters: Partial<SearchPropertySchemaType & { sortBy: strin
     listedIn: LISTED[String(clean(filters.listedIn ?? (filters as any).listenIn) ?? "").toLowerCase()],
     type: type ? TYPE[type] ?? type : undefined,
     state: clean(filters.state), lga: clean(filters.lga), area: clean(filters.city),
+    // Landing pages (/for-rent/2-bedroom-apartments/lagos/yaba): exact area and exact bedroom count.
+    areaExact: clean((filters as any).areaExact), bedrooms: Number((filters as any).bedroomsExact) > 0 ? Number((filters as any).bedroomsExact) : undefined,
     minPrice: filters.min ? Math.round(Number(filters.min) * 100) : undefined,
     maxPrice: filters.max ? Math.round(Number(filters.max) * 100) : undefined,
     beds: Number(filters.bedrooms) > 0 ? Number(filters.bedrooms) : undefined,

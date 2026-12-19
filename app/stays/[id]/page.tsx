@@ -14,9 +14,9 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<str
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await getShortlet((await params).id);
-  if (!r.success) return { title: "Shortlet | RentCreeb" };
+  if (!r.success) return { title: "Shortlet" };
   const s = r.data.shortlet;
-  return { title: `${s.title} · ₦${Math.round(s.nightlyKobo / 100).toLocaleString("en-NG")}/night | RentCreeb`, description: String(s.description ?? "").slice(0, 160) };
+  return { title: `${s.title} · ₦${Math.round(s.nightlyKobo / 100).toLocaleString("en-NG")}/night`, description: String(s.description ?? "").slice(0, 160) };
 }
 
 /** A shortlet: photos, details, amenities, rules, host, reviews and the booking panel (dates → full price → book). */

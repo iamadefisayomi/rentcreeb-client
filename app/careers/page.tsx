@@ -9,7 +9,8 @@ import { getOpenRoles } from "@/lib/careers";
 import Routes from "@/Routes";
 
 export const metadata: Metadata = {
-  title: "Careers | RentCreeb",
+  alternates: { canonical: "/careers" },
+  title: "Careers",
   description: "Join RentCreeb and help build a simpler, fairer way to rent in Nigeria. See our open roles and apply online in minutes.",
 };
 export const revalidate = 60;

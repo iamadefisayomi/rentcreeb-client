@@ -10,6 +10,9 @@ const API = `${(process.env.RENTCREEB_API_URL || (process.env.NODE_ENV === "deve
 let maintenance = { on: false, at: 0 };
 // Pages hidden in the admin Control centre (by hand, or because their feature is switched off). Checked with maintenance.
 let hiddenPages: string[] = [];
+// Redirects managed in Admin → SEO (exact paths). Only internal destinations are honoured, re-checked here.
+let seoRedirects = new Map<string, { to: string | null; status: number }>();
+const internal = (p: unknown): p is string => typeof p === "string" && /^\/(?!\/)[A-Za-z0-9/_\-.?=&]*$/.test(p);
 const LISTER_ONLY = /^\/dashboard\/tools\/(properties|add-new|details|applications|shortlets)(\/|$)/;
 async function inMaintenance() {
   if (Date.now() - maintenance.at < 60_000) return maintenance.on;
@@ -18,6 +21,11 @@ async function inMaintenance() {
     const j = r.ok ? await r.json() : null;
     maintenance = { on: !!j?.maintenance, at: Date.now() };
     hiddenPages = Array.isArray(j?.site?.hiddenPages) ? j.site.hiddenPages.filter((p: unknown) => typeof p === "string" && p.startsWith("/") && p !== "/") : [];
+    const seo = await fetch(`${API}/seo/config`, { cache: "no-store", signal: AbortSignal.timeout(3000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (seo && Array.isArray(seo.redirects)) {
+      seoRedirects = new Map(seo.redirects.filter((x: any) => internal(x.from_path) && (x.status === 410 || internal(x.to_path)))
+        .map((x: any) => [String(x.from_path).replace(/\/+$/, "") || "/", { to: x.to_path ?? null, status: Number(x.status) }]));
+    }
   } catch {
     maintenance = { on: false, at: Date.now() }; // backend unreachable: let pages show their own errors
   }
@@ -36,6 +44,13 @@ export default async function proxy(req: NextRequest) {
   }
   if (path === "/maintenance" && !req.nextUrl.searchParams.has("preview") && !(await inMaintenance())) {
     return NextResponse.redirect(new URL("/", req.url));
+  }
+
+  // Admin-managed redirects: 301/302 to another page on this site, or 410 Gone for pages removed for good.
+  const red = seoRedirects.get(path.replace(/\/+$/, "") || "/");
+  if (red) {
+    if (red.status === 410) return new NextResponse("This page has been removed.", { status: 410, headers: { "X-Robots-Tag": "noindex" } });
+    if (red.to) return NextResponse.redirect(new URL(red.to, req.url), red.status === 302 ? 302 : 301);
   }
 
   // Hidden pages go to the homepage (admins can still open them to check).

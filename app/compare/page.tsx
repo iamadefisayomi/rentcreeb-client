@@ -7,7 +7,7 @@ import CdnImg from "@/components/CdnImg";
 import { propertyPath } from "@/lib/listingUrl";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Compare properties | RentCreeb", description: "Compare up to four rentals side by side, including the full cost to move in." };
+export const metadata: Metadata = { robots: { index: false, follow: true }, title: "Compare properties", description: "Compare up to four rentals side by side, including the full cost to move in." };
 const naira = (k: number | null | undefined) => (k == null ? "Not stated" : `₦${Math.round(Number(k) / 100).toLocaleString("en-NG")}`);
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {
