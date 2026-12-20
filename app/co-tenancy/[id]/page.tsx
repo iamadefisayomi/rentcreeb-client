@@ -96,7 +96,7 @@ export default async function CoListingPage({ params }: Props) {
                   );
                 })}
                 {l.utilities_note && <p className="text-xs text-slate-700"><span className="font-medium">Utilities:</span> {l.utilities_note}</p>}
-                {l.placementFeeKobo ? <p className="text-xs text-muted-foreground">RentCreeb charges a {naira(l.placementFeeKobo)} placement fee only if you move in. Browsing and applying are free.</p> : null}
+                {l.placementFeeLabel || l.placementFeeKobo ? <p className="text-xs text-muted-foreground">RentCreeb charges a {l.placementFeeLabel ?? naira(l.placementFeeKobo)} placement fee only if you move in. Browsing and applying are free.</p> : null}
               </section>
             )}
 

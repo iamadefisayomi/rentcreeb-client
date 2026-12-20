@@ -50,9 +50,9 @@ export default function Hosting({ listings, payoutAccount, bookings, summary, er
           <span>Add a payout bank account in the RentCreeb app (Wallet → Withdraw) before guests can book. Your shortlets stay hidden from search until then.</span></p>
       )}
 
-      {summary?.commissionPct != null && (
+      {summary && (summary.commissionLabel || summary.commissionPct != null) && (
         <Link href="/dashboard/tools/plan?audience=host" className="flex items-center justify-between gap-3 rounded-xl bg-primary/5 p-3 text-xs hover:bg-primary/10">
-          <span><b className="text-slate-800">Your booking commission: {summary.commissionPct}%</b> <span className="text-muted-foreground">· {lowerHint(summary) ?? "from your host plan"}</span></span>
+          <span><b className="text-slate-800">Your booking commission: {summary.commissionLabel ?? `${summary.commissionPct}%`}</b> <span className="text-muted-foreground">· {(summary.commissionLabel ? summary.planHint?.replace(/^L/, "l") : lowerHint(summary)) ?? "from your host plan"}</span></span>
           <span className="font-medium text-primary">Host plans ›</span>
         </Link>
       )}
